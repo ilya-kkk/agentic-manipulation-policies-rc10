@@ -1,16 +1,16 @@
 """Save one frame from each camera and report the fused cloud size."""
 import json
-import urllib.request
 from pathlib import Path
 
-BASE = "http://127.0.0.1:8710/s/rc10"
+from bridge_http import Session
+
+session = Session("save views")
 OUT = Path("/ws/artifacts/bridge")
 OUT.mkdir(parents=True, exist_ok=True)
 
 
 def get(path):
-    with urllib.request.urlopen(BASE + path, timeout=90) as response:
-        return response.read()
+    return session.raw(path)[1]
 
 
 def main():

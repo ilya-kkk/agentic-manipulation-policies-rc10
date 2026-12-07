@@ -31,7 +31,8 @@ from tf2_ros import Buffer, TransformListener
 
 from rc10_examples.client import ARM, FINGERS, RC10
 
-from .cartesian import gripper_bit, gripper_track, motion_slices, request_key, sample_path, slice_samples
+from .cartesian import gripper_bit, gripper_changes, gripper_track, motion_slices, request_key, sample_path, slice_samples
+from .plans import CONSUMED, CANCELLED, FAILED, INVALIDATED, PlanRecord, PlanRegistry
 from builtin_interfaces.msg import Duration
 from trajectory_msgs.msg import JointTrajectoryPoint
 from rclpy.serialization import serialize_message
@@ -140,7 +141,8 @@ class Bridge:
         self.frame_lock = threading.Lock()
         self.joints = None
         self.lock = threading.Lock()
-        self.plans = {}
+        self.registry = PlanRegistry(ttl=float(os.environ.get("AMP_PLAN_TTL_S", "60")))
+        self.motion_epoch = 0
         self.contact_object = None
         self.acm_previous = {}
         self.attached_id = None
@@ -794,21 +796,51 @@ class Bridge:
                 display_source = None
             else:
                 raise ValueError("expected cartesian path or single free_space goal")
-            if not any(item[0] == "arm" for item in phases):
+            start_pose = np.asarray(self.geometry.query(positions, ARM)["tcp_pose"], float)
+            requested = np.asarray([float(v) for v in wp["pos"]], float)
+            asked_quat = np.asarray([float(v) for v in wp["quat"]], float)
+            asked_m = float(np.linalg.norm(requested - start_pose[:3]))
+            asked_rot = float((Rotation.from_quat(asked_quat[[1, 2, 3, 0]])
+                               * Rotation.from_quat(start_pose[[4, 5, 6, 3]]).inv()).magnitude())
+            stationary = asked_m < 0.002 and asked_rot < 0.02 and not gripper_changes(cmd, waypoints)
+            if stationary:
+                phases = []
+            elif not any(item[0] == "arm" for item in phases):
                 raise ValueError("trajectory has no arm motion")
             times, qs, samples = self._path_report(times, qs)
             plan_id = uuid.uuid4().hex[:12]
-            self.plans = {plan_id: {"request": request_key(waypoints, interp, speed_scale, motion_mode),
-                                    "phases": phases}}
+            scene = scene if scene is not None else ()
+            stored = self.registry.add(PlanRecord(
+                plan_id=plan_id, episode_id=self.episode_token or "",
+                created_monotonic=0, expires_monotonic=0,
+                request_fingerprint=request_key(waypoints, interp, speed_scale, motion_mode),
+                requested_waypoints=list(waypoints), interpolation=str(interp),
+                speed_scale=None if speed_scale is None else float(speed_scale),
+                motion_mode=str(motion_mode),
+                initial_robot_state=tuple(positions.items()), initial_gripper_state=int(cmd),
+                scene_revision=scene, attached_objects=scene[1] if len(scene) > 1 else (),
+                trajectory_payload=b"", duration=float(times[-1]), stationary=stationary,
+            ))
+            stamped = []
+            for phase in phases:
+                if phase[0] != "arm":
+                    stamped.append(phase)
+                    continue
+                old = phase[1]
+                stamped.append(("arm", Plan(old.payload, stored.created_monotonic, old.start,
+                                            old.scene, stored.expires_monotonic)))
+            stored.execution_phases = stamped
+            if stamped and stamped[0][0] == "arm":
+                stored.trajectory_payload = stamped[0][1].payload
             self.last_preview = plan_id
             goal = qs[-1]
             quat = list(wp["quat"])
             tcp_goal = [float(wp["pos"][0]), float(wp["pos"][1]), float(wp["pos"][2]),
                         float(quat[1]), float(quat[2]), float(quat[3]), float(quat[0])]
-            if display_source is None:
+            if display_source is None and phases:
                 display = phases[0][1]
             else:
-                display = self._arm_plan(display_source[0], display_source[1], positions, scene)[0]
+                display = self._arm_plan(times, qs, positions, scene)[0]
             self._remember(plan_id, display, goal, tcp_goal)
             tracked = gripper_track(times, cmd, waypoints)
             pose_errors = []
@@ -839,45 +871,57 @@ class Bridge:
                 "duration": None, "min_duration": None, "q": q_now, "tcp_fk": [], "message": message}
 
     def execute(self, plan_id=None, waypoints=None, interp="minjerk", speed_scale=None, motion_mode="cartesian"):
-        # The AMP SDK posts the same waypoints again and does not send plan_id.
-        # Reuse the preview when they match so execution is that checked trajectory.
+        """Run a stored preview when plan_id is set. Raw waypoints plan a new checked path.
+
+        There is no fallback to the most recent preview. A missing id is a new request.
+        """
         waypoints = waypoints or []
-        key = request_key(waypoints, interp, speed_scale, motion_mode) if waypoints else None
-        reused = False
-        entry = self.plans.get(plan_id) if plan_id else None
-        if entry is not None and key is not None and entry["request"] != key:
-            raise ValueError("stale plan: the request does not match this preview")
-        if entry is None and self.last_preview:
-            cached = self.plans.get(self.last_preview)
-            if cached and key is not None and cached["request"] == key:
-                plan_id = self.last_preview
-                entry = cached
-                reused = True
-        if entry is None:
+        if not plan_id:
             preview = self.preview(waypoints, interp, speed_scale, motion_mode)
             if not preview["ok"]:
                 raise ValueError(preview["message"])
             plan_id = preview["plan_id"]
-            entry = self.plans[plan_id]
+        entry = self.registry.claim(plan_id, self.episode_token or "")
+        if waypoints:
+            key = request_key(waypoints, interp, speed_scale, motion_mode)
+            if key != entry.request_fingerprint:
+                self.registry.finish(plan_id, "READY")
+                raise ValueError("stale plan: the request does not match this preview")
+        if entry.initial_gripper_state != gripper_bit(self.gripper_command, 0):
+            self.registry.finish(plan_id, INVALIDATED)
+            raise ValueError("gripper changed since planning")
         before, _ = self.q()
+        epoch = self.motion_epoch
         self.activity = "executing"
+        dispatched = []
+        revalidated = False
+        outcome = FAILED
         try:
-            for phase in entry["phases"]:
+            if self.motion_epoch != epoch or self.mode == "over":
+                raise RuntimeError("cancelled" if self.motion_epoch != epoch else "the episode is over")
+            for phase in entry.execution_phases:
+                if self.motion_epoch != epoch:
+                    raise RuntimeError("cancelled")
                 if self.mode == "over":
                     raise RuntimeError("the episode is over")
                 if phase[0] == "gripper":
                     if gripper_bit(self.gripper_command, 0) != phase[1]:
                         self.gripper(bool(phase[1]), manage_activity=False)
+                    dispatched.append({"kind": "gripper", "closed": bool(phase[1])})
                 else:
-                    self._dispatch(phase[1])
+                    sent = self._dispatch(phase[1], epoch)
+                    revalidated = revalidated or sent["revalidated"]
+                    dispatched.append(sent)
+            outcome = CONSUMED
         except Exception as exc:
+            outcome = CANCELLED if self.motion_epoch != epoch or str(exc) == "cancelled" else FAILED
             tcp = self._tcp_xyzq()
             where = f"; arm stopped at tcp [{tcp[0]:.3f}, {tcp[1]:.3f}, {tcp[2]:.3f}]" if tcp else ""
             message = str(exc) + where
             self.last = {"kind": "execute", "status": "stopped", "n_steps": 0, "message": message}
             raise RuntimeError(message) from exc
         finally:
-            self.plans.pop(plan_id, None)
+            self.registry.finish(plan_id, outcome)
             if self.last_preview == plan_id:
                 self.last_preview = None
             self.activity = "idle"
@@ -885,20 +929,45 @@ class Bridge:
         moved = max(abs(a - b) for a, b in zip(before, after))
         self.last = {"kind": "execute", "status": "done", "n_steps": 1,
                      "message": f"executed {plan_id}; max joint change {moved:.4f} rad"}
-        return {"ok": True, "plan_id": plan_id, "reused": reused,
-                "message": self.last["message"], "observation": self.observe()}
+        return {"ok": True, "plan_id": plan_id, "reused": False, "revalidated": revalidated,
+                "dispatched": dispatched, "message": self.last["message"], "observation": self.observe()}
 
-    def _dispatch(self, plan):
-        """Run the checked joint trajectory. Re-validate it if the scene changed; do not replace it."""
+    def _dispatch(self, plan, epoch):
+        """Run the checked joint trajectory.
+
+        The start snapshot is taken before validation and is the preview's start,
+        not whatever pose validate_path walked through. A scene change rechecks
+        this same trajectory. It does not grow a new one, and it does not refresh
+        the plan's creation time.
+        """
         trajectory = deserialize_message(plan.payload, RobotTrajectory)
         state = self.robot.get_robot_state()
+        if not self.robot._same_start(plan.start, state.joint_state):
+            positions = dict(zip(state.joint_state.name, state.joint_state.position))
+            drift = {name: positions.get(name, 0.0) - value for name, value in plan.start}
+            worst = max(drift, key=lambda name: abs(drift[name]))
+            raise ValueError(f"Robot state changed since planning: {worst} {drift[worst]:+.5f}")
+        untouched = serialize_message(state)
         self.robot.validate_path(trajectory, state)
+        if serialize_message(state) != untouched:
+            raise RuntimeError("validate_path mutated the robot state")
         current = self.robot._scene_key()
-        rebound = Plan(plan.payload, time.monotonic(),
-                       tuple(zip(state.joint_state.name, state.joint_state.position)), current)
+        revalidated = current != plan.scene
+        if self.motion_epoch != epoch:
+            raise RuntimeError("cancelled")
+        rebound = Plan(plan.payload, plan.created, plan.start, current, plan.expires)
         self._charge_plan(rebound)
         self.robot.pending = rebound
+        if self.motion_epoch != epoch:
+            self.robot.pending = None
+            raise RuntimeError("cancelled")
         self.robot.execute_plan(rebound)
+        path = trajectory.joint_trajectory
+        return {
+            "kind": "arm", "revalidated": revalidated, "names": list(path.joint_names),
+            "positions": [[float(v) for v in pt.positions] for pt in path.points],
+            "times": [pt.time_from_start.sec + pt.time_from_start.nanosec * 1e-9 for pt in path.points],
+        }
 
     def _charge_plan(self, plan):
         last_time = deserialize_message(plan.payload, RobotTrajectory).joint_trajectory.points[-1].time_from_start
@@ -959,6 +1028,9 @@ class Bridge:
         return {"ok": True, "message": "ready pose", "observation": self.observe()}
 
     def stop(self):
+        # Bump the epoch before cancelling the goal so a multi-phase execute cannot
+        # start the next phase after this returns.
+        self.motion_epoch += 1
         cancelled = self.robot.cancel()
         self.activity = "idle"
         self.last = {"kind": "stop", "status": "stopped", "n_steps": 0,
@@ -1361,11 +1433,11 @@ class Handler(BaseHTTPRequestHandler):
             b.last_preview = None
             b.motion_seconds = 0.
             b.motions = 0
-            b.plans.clear()
+            b.registry.invalidate_all()
             self._json(200, {"ok": True, "instruction": b.instruction, "token": b.episode_token})
         elif parts == ["_episode", "finish"]:
             b.mode = "over"
-            b.plans.clear()
+            b.registry.invalidate_all()
             b.last_preview = None
             self._json(200, {"ok": True, "state": "over"})
         elif parts == ["api", "agent", "wait"]:

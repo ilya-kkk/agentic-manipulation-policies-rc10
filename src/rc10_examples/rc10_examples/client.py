@@ -29,6 +29,9 @@ class Plan:
     created: float
     start: tuple
     scene: tuple
+    # None keeps the historical 30 s window. A stored preview passes its original deadline
+    # through unchanged; dispatch must not mint a fresh one.
+    expires: float | None = None
 
 
 def box(name, size, pose, frame='world'):
@@ -265,6 +268,9 @@ class RC10(Node):
         return self.pending
 
     def validate_path(self, trajectory, state, step=.025):
+        """Check a trajectory without changing the caller's state, path, or planning scene."""
+        state = deserialize_message(serialize_message(state), RobotState)
+        trajectory = deserialize_message(serialize_message(trajectory), RobotTrajectory)
         js = state.joint_state
         path = trajectory.joint_trajectory
         indices = [js.name.index(n) for n in path.joint_names]
@@ -278,8 +284,11 @@ class RC10(Node):
                 if not self.validity(state).valid:
                     raise ValueError('Collision on planned trajectory')
                 count += 1
-            previous = pt.positions
+            previous = list(pt.positions)
         return count
+
+    def _deadline(self, plan):
+        return plan.created + 30. if plan.expires is None else plan.expires
 
     def _require_fresh(self, plan, joint_state):
         current = self._scene_key()
@@ -295,7 +304,7 @@ class RC10(Node):
 
     def execute_plan(self, plan):
         with self.guard:
-            if plan is not self.pending or plan is None or time.monotonic()-plan.created > 30:
+            if plan is not self.pending or plan is None or time.monotonic() > self._deadline(plan):
                 raise ValueError('Unknown, consumed or expired plan')
             self.pending = None
             trajectory = deserialize_message(plan.payload, RobotTrajectory)
@@ -307,7 +316,7 @@ class RC10(Node):
                 raise ValueError('Start state has changed')
             self._require_fresh(plan, js)
             self.validate_path(trajectory, state)
-            if time.monotonic()-plan.created > 30:
+            if time.monotonic() > self._deadline(plan):
                 raise ValueError('Plan expired before dispatch')
             self._require_fresh(plan, self.get_robot_state().joint_state)
             action = self.actions['arm' if set(path.joint_names)==set(ARM) else 'gripper']

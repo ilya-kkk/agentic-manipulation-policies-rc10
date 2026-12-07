@@ -1,0 +1,11 @@
+rc10_amp-amp-dashboard:latest ac40c9ce5aa3
+rc10_amp-amp-agent:latest 297314e75cc7
+rc10_amp-rc10:latest d4c33488da8c
+node:22-bookworm-slim be979e5523c7
+dockurr/windows:latest 16fd7c39a3e4
+
+rc10_amp-amp-bridge-1 rc10_amp-rc10 Up 51 minutes (healthy)
+rc10_amp-amp-agent-1 rc10_amp-amp-agent Up 58 minutes
+rc10_amp-amp-dashboard-1 rc10_amp-amp-dashboard Up 59 minutes
+rc10_amp-rc10-1 rc10_amp-rc10 Up 5 hours (unhealthy)
+windows dockurr/windows Up 5 days

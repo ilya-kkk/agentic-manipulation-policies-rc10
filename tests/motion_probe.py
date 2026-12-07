@@ -1,20 +1,25 @@
 """One checked move through the bridge, plus a pixel pick and a cloud frame."""
 import json
-import urllib.request
 
-BASE = "http://127.0.0.1:8710/s/rc10"
+from bridge_http import Session
+
+session = Session("motion probe")
 
 
 def get(path):
-    with urllib.request.urlopen(BASE + path, timeout=90) as response:
-        return response.read()
+    if path.startswith("/api/cloud"):
+        return session.raw(path)[1]
+    code, body = session.call("GET", path)
+    if code != 200:
+        raise SystemExit(f"{path} {code} {body}")
+    return json.dumps(body).encode()
 
 
 def post(path, body):
-    req = urllib.request.Request(BASE + path, data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=90) as response:
-        return json.load(response)
+    code, payload = session.call("POST", path, body)
+    if code >= 400:
+        raise SystemExit(f"{path} {code} {payload}")
+    return payload
 
 
 def main():

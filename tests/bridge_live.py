@@ -8,24 +8,9 @@ import urllib.request
 
 import numpy as np
 
+from bridge_http import Session
+
 BASE = os.environ.get("BRIDGE_URL", "http://127.0.0.1:8710").rstrip("/")
-TOKEN = os.environ.get("AMP_TOKEN", "rc10")
-ROOT = f"{BASE}/s/{TOKEN}"
-
-
-def call(method, path, body=None, raw=False):
-    data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(ROOT + path, data=data, method=method,
-                                 headers={"Content-Type": "application/json"} if data else {})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as response:
-            payload = response.read()
-            return response.status, response.headers, payload if raw else json.loads(payload)
-    except urllib.error.HTTPError as exc:
-        payload = exc.read()
-        if raw:
-            raise
-        return exc.code, exc.headers, json.loads(payload or b"{}")
 
 
 def main():
@@ -36,13 +21,19 @@ def main():
         if not cond:
             failures.append(name)
 
-    _, _, health = call("GET", "/../../health") if False else (None, None, None)
     with urllib.request.urlopen(BASE + "/health", timeout=10) as response:
         health = json.load(response)
     check("health", health.get("ok") is True, health)
 
-    code, _, begun = call("POST", "/_episode/begin", {"instruction": "bridge live test"})
-    check("begin", code == 200 and begun.get("instruction") == "bridge live test", begun)
+    session = Session("bridge live test")
+    check("begin", session.token != "rc10", "fixed token was accepted")
+
+    def call(method, path, body=None, raw=False):
+        if raw:
+            status, payload = session.raw(path)
+            return status, None, payload
+        status, payload = session.call(method, path, body)
+        return status, None, payload
 
     code, _, obs = call("GET", "/api/agent/observation")
     names = set(obs.get("cameras") or {})

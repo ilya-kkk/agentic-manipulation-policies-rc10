@@ -1,0 +1,63 @@
+{
+  "failures": [],
+  "measured": {
+    "P0-002": {
+      "tcp_m": [
+        0.7072978120018354,
+        0.13311170573890507,
+        0.4816759761817897
+      ],
+      "pos_err_m": 0.002279879535338351,
+      "joint_err_rad": 0.0019451315343700232,
+      "travel_m": 0.04772012050797027
+    },
+    "P0-003-mid": 0.00033123731728003716,
+    "P0-003": {
+      "tcp_m": [
+        0.7072991063820411,
+        0.08273502131756144,
+        0.48167602311446645
+      ],
+      "pos_err_m": 0.0005570780376370372,
+      "joint_err_rad": 0.00043017047619035853,
+      "travel_m": 0.05037668443799442
+    },
+    "select": {
+      "err_a": 0.00020529200030081768,
+      "err_b": 0.14482488877609273,
+      "executed": "b2b315d19ebd"
+    },
+    "concurrent": [
+      [
+        409,
+        null,
+        "motion operation in progress"
+      ],
+      [
+        200,
+        true,
+        "executed 4932a1bcc2e4; max joint change 0.0697 rad"
+      ]
+    ],
+    "cancel": {
+      "stop": {
+        "ok": true,
+        "cancelled": false,
+        "message": "idle"
+      },
+      "result": {
+        "ok": false,
+        "message": "cancelled; arm stopped at tcp [0.707, 0.133, 0.482]",
+        "issues": [
+          {
+            "severity": "error",
+            "kind": "refused",
+            "message": "cancelled; arm stopped at tcp [0.707, 0.133, 0.482]"
+          }
+        ]
+      },
+      "moved_m": 0.0,
+      "remaining_m": 0.05000001410524635
+    }
+  }
+}
