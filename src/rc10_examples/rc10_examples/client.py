@@ -322,6 +322,7 @@ class RC10(Node):
             action = self.actions['arm' if set(path.joint_names)==set(ARM) else 'gripper']
             if not action.wait_for_server(timeout_sec=5):
                 raise TimeoutError('Trajectory controller unavailable')
+            self._record_goal(path)
             self.active = wait(action.send_goal_async(FollowJointTrajectory.Goal(trajectory=path)),5)
             if not self.active.accepted:
                 raise ValueError('Execution rejected')
@@ -334,6 +335,17 @@ class RC10(Node):
                 raise
             finally:
                 self.active = None
+
+    def _record_goal(self, path):
+        """Append the trajectory actually handed to the controller."""
+        import json
+        row = {
+            "names": list(path.joint_names),
+            "positions": [[float(v) for v in pt.positions] for pt in path.points],
+            "times": [pt.time_from_start.sec + pt.time_from_start.nanosec * 1e-9 for pt in path.points],
+        }
+        with open("/tmp/rc10-controller-goals.jsonl", "a") as handle:
+            handle.write(json.dumps(row) + "\n")
 
     def cancel(self):
         handle = self.active

@@ -1,0 +1,56 @@
+{
+  "failures": [],
+  "measured": {
+    "MOTION-005": {
+      "kinds": [
+        "gripper"
+      ],
+      "gap_m": 0.0007255302566867656,
+      "arm_rad": 6.328271240363392e-13,
+      "message": "executed 608b3e7f5cb8; max joint change 0.0000 rad"
+    },
+    "MOTION-001-goal": {
+      "points": 51,
+      "joint_rad": 0.0
+    },
+    "MOTION-001": {
+      "closest_far_joint_rad": 9.111206406963585e-05,
+      "return_m": 0.00011305048671448876,
+      "return_joint_rad": 0.00010539462162906937,
+      "peak_note": 0.00011305048671448876
+    },
+    "MOTION-002": {
+      "closest_joint_rad": 0.00012838382666080506,
+      "planned_swing_rad": 0.35000012782148704,
+      "return_m": 4.6136669364049574e-05
+    },
+    "MOTION-003": {
+      "moved_m": 0.007786026281919318,
+      "kinds": [
+        "arm"
+      ]
+    },
+    "MOTION-004": {
+      "elapsed_s": 1.2417375051882118,
+      "joint_rad": 0.0002202955633136064,
+      "kinds": [
+        "hold"
+      ]
+    },
+    "MOTION-006": {
+      "code": 409,
+      "message": "cancelled; arm stopped at tcp [0.707, 0.199, 0.442]"
+    },
+    "PHASE-001": {
+      "kinds": [
+        "arm",
+        "gripper",
+        "arm"
+      ],
+      "mid_joint_rad": 1.1341150241150899e-11,
+      "end_m": 6.196133905683801e-05,
+      "arm_goals": 2,
+      "second_start_rad": 0.0
+    }
+  }
+}

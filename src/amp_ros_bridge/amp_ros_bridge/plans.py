@@ -1,7 +1,7 @@
-"""Saved previews. A plan id always means that preview, never the latest one."""
+"""Saved previews. The trajectory is frozen when it is stored. Status changes separately."""
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 READY = "READY"
@@ -12,15 +12,20 @@ INVALIDATED = "INVALIDATED"
 FAILED = "FAILED"
 CANCELLED = "CANCELLED"
 
+_TRANSITIONS = {
+    READY: {EXECUTING, EXPIRED, INVALIDATED},
+    EXECUTING: {CONSUMED, FAILED, CANCELLED},
+}
 
-@dataclass
+
+@dataclass(frozen=True)
 class PlanRecord:
     plan_id: str
     episode_id: str
     created_monotonic: float
     expires_monotonic: float
     request_fingerprint: tuple
-    requested_waypoints: list
+    requested_waypoints: tuple
     interpolation: str
     speed_scale: float | None
     motion_mode: str
@@ -29,10 +34,8 @@ class PlanRecord:
     scene_revision: tuple
     attached_objects: tuple
     trajectory_payload: bytes
-    execution_phases: list = field(default_factory=list)
-    validation_report: dict = field(default_factory=dict)
+    execution_phases: tuple = ()
     duration: float = 0.0
-    status: str = READY
     stationary: bool = False
 
 
@@ -43,6 +46,7 @@ class PlanRegistry:
         self.clock = clock or time.monotonic
         self._lock = threading.Lock()
         self._plans = {}
+        self._status = {}
 
     def add(self, record):
         with self._lock:
@@ -50,18 +54,35 @@ class PlanRegistry:
             self._make_room()
             if record.plan_id in self._plans:
                 raise ValueError("duplicate plan id")
-            # The clock at insertion is the only creation time. Callers cannot refresh it.
             now = self.clock()
-            record.created_monotonic = now
-            record.expires_monotonic = now + self.ttl
-            record.status = READY
-            self._plans[record.plan_id] = record
-            return record
+            stored = PlanRecord(
+                plan_id=record.plan_id, episode_id=record.episode_id,
+                created_monotonic=now, expires_monotonic=now + self.ttl,
+                request_fingerprint=record.request_fingerprint,
+                requested_waypoints=tuple(record.requested_waypoints),
+                interpolation=record.interpolation, speed_scale=record.speed_scale,
+                motion_mode=record.motion_mode,
+                initial_robot_state=tuple(record.initial_robot_state),
+                initial_gripper_state=int(record.initial_gripper_state),
+                scene_revision=record.scene_revision,
+                attached_objects=tuple(record.attached_objects),
+                trajectory_payload=bytes(record.trajectory_payload),
+                execution_phases=tuple(record.execution_phases),
+                duration=float(record.duration), stationary=bool(record.stationary),
+            )
+            self._plans[stored.plan_id] = stored
+            self._status[stored.plan_id] = READY
+            return stored
 
     def get(self, plan_id):
         with self._lock:
             self._expire_locked()
             return self._plans.get(plan_id)
+
+    def status(self, plan_id):
+        with self._lock:
+            self._expire_locked()
+            return self._status.get(plan_id)
 
     def claim(self, plan_id, episode_id):
         with self._lock:
@@ -71,39 +92,46 @@ class PlanRegistry:
                 raise ValueError("unknown plan")
             if record.episode_id != episode_id:
                 raise ValueError("plan belongs to another episode")
-            if record.status == CONSUMED:
+            state = self._status.get(plan_id)
+            if state == CONSUMED:
                 raise ValueError("plan already consumed")
-            if record.status == EXPIRED:
+            if state == EXPIRED:
                 raise ValueError("plan expired")
-            if record.status != READY:
-                raise ValueError(f"plan is {record.status}")
-            record.status = EXECUTING
+            if state != READY:
+                raise ValueError(f"plan is {state}")
+            self._status[plan_id] = EXECUTING
             return record
 
     def finish(self, plan_id, status):
         with self._lock:
-            record = self._plans.get(plan_id)
-            if record is None or record.status in (CONSUMED, EXPIRED):
+            state = self._status.get(plan_id)
+            if state is None or status not in _TRANSITIONS.get(state, ()):
                 return
-            record.status = status
+            self._status[plan_id] = status
 
     def invalidate_all(self):
         with self._lock:
-            for record in self._plans.values():
-                if record.status in (READY, EXECUTING):
-                    record.status = INVALIDATED
+            for plan_id, state in list(self._status.items()):
+                if state == READY:
+                    self._status[plan_id] = INVALIDATED
+                elif state == EXECUTING:
+                    self._status[plan_id] = CANCELLED
 
     def _expire_locked(self):
+        # Preview age applies only while the plan is waiting. An accepted
+        # execution is governed by its own controller timeout.
         now = self.clock()
-        for record in self._plans.values():
-            if record.status in (READY, EXECUTING) and now > record.expires_monotonic:
-                record.status = EXPIRED
+        for plan_id, record in self._plans.items():
+            if self._status.get(plan_id) == READY and now > record.expires_monotonic:
+                self._status[plan_id] = EXPIRED
 
     def _make_room(self):
         if len(self._plans) < self.limit:
             return
-        terminal = [item for item in self._plans.values() if item.status not in (READY, EXECUTING)]
+        terminal = [plan_id for plan_id, state in self._status.items()
+                    if state not in (READY, EXECUTING)]
         if not terminal:
             raise ValueError("plan registry is full")
-        oldest = min(terminal, key=lambda item: item.created_monotonic)
-        del self._plans[oldest.plan_id]
+        oldest = min(terminal, key=lambda plan_id: self._plans[plan_id].created_monotonic)
+        del self._plans[oldest]
+        del self._status[oldest]

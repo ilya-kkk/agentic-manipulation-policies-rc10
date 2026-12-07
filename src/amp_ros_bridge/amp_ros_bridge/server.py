@@ -716,6 +716,37 @@ class Bridge:
             "cameras": cameras,
         }
 
+    def _request_departs(self, start_pose, waypoints, planned):
+        """True when any requested or sampled pose leaves the start, not only the last one."""
+        origin = np.asarray(start_pose[:3], float)
+        start_q = np.asarray(start_pose[3:], float)
+
+        def leaves(pos, quat):
+            if float(np.linalg.norm(np.asarray(pos, float) - origin)) >= 0.002:
+                return True
+            quat = np.asarray(quat, float)
+            delta = Rotation.from_quat(quat[[1, 2, 3, 0]]) * Rotation.from_quat(start_q[[1, 2, 3, 0]]).inv()
+            return float(delta.magnitude()) >= 0.02
+
+        for wp in waypoints:
+            if leaves(wp["pos"], wp["quat"]):
+                return True
+        for row in planned or []:
+            if leaves(row[:3], row[3:7]):
+                return True
+        return False
+
+    def _arm_drift(self, expected, joint_state):
+        positions = dict(zip(joint_state.name, joint_state.position))
+        drift = {name: float(positions[name]) - float(value)
+                 for name, value in expected if name in ARM and name in positions}
+        if not drift:
+            return None
+        worst = max(drift, key=lambda name: abs(drift[name]))
+        if abs(drift[worst]) > 0.01:
+            return worst, drift[worst]
+        return None
+
     def _arm_plan(self, times, rows, positions, scene):
         trajectory = RobotTrajectory()
         path = trajectory.joint_trajectory
@@ -772,16 +803,21 @@ class Bridge:
                     refused = self._refuse("velocity", "path exceeds joint speed or acceleration limits", q_now)
                     return {**refused, "min_duration": minimum}
                 phases = []
+                working = dict(positions)
                 for phase in motion_slices(times, cmd, waypoints):
                     if phase[0] == "gripper":
                         phases.append(phase)
+                        for name in FINGERS:
+                            working[name] = 0.0 if phase[1] else OPEN
                         continue
                     piece = slice_samples(times, qs, phase[1], phase[2])
                     if piece is None:
                         continue
-                    plan, trajectory = self._arm_plan(*piece, positions, scene)
+                    plan, trajectory = self._arm_plan(*piece, working, scene)
                     self._validate_arm(trajectory, phase[3])
                     phases.append(("arm", plan))
+                    for name, value in zip(ARM, piece[1][-1]):
+                        working[name] = float(value)
                 display_source = (times, qs)
             elif motion_mode == "free_space" and len(waypoints) == 1:
                 plan = self.robot.plan_pose(self.stamped(list(wp["pos"]) + list(wp["quat"])))
@@ -797,48 +833,47 @@ class Bridge:
             else:
                 raise ValueError("expected cartesian path or single free_space goal")
             start_pose = np.asarray(self.geometry.query(positions, ARM)["tcp_pose"], float)
-            requested = np.asarray([float(v) for v in wp["pos"]], float)
-            asked_quat = np.asarray([float(v) for v in wp["quat"]], float)
-            asked_m = float(np.linalg.norm(requested - start_pose[:3]))
-            asked_rot = float((Rotation.from_quat(asked_quat[[1, 2, 3, 0]])
-                               * Rotation.from_quat(start_pose[[4, 5, 6, 3]]).inv()).magnitude())
-            stationary = asked_m < 0.002 and asked_rot < 0.02 and not gripper_changes(cmd, waypoints)
-            if stationary:
-                phases = []
-            elif not any(item[0] == "arm" for item in phases):
-                raise ValueError("trajectory has no arm motion")
+            departs = self._request_departs(start_pose, waypoints, planned)
+            grips = bool(gripper_changes(cmd, waypoints))
+            # A path that leaves and comes back still departs. Only a request that
+            # never leaves the start pose, and does not change the gripper, is a hold.
+            if not departs:
+                phases = [item for item in phases if item[0] != "arm"]
+            if not departs and not grips:
+                duration = float(times[-1])
+                phases = [("hold", duration)] if duration >= 0.05 else []
+            if not phases:
+                raise ValueError("trajectory has no motion")
+            stationary = not departs and not grips
             times, qs, samples = self._path_report(times, qs)
             plan_id = uuid.uuid4().hex[:12]
             scene = scene if scene is not None else ()
-            stored = self.registry.add(PlanRecord(
+            phases = tuple(phases)
+            payload = b""
+            for item in phases:
+                if item[0] == "arm":
+                    payload = item[1].payload
+                    break
+            self.registry.add(PlanRecord(
                 plan_id=plan_id, episode_id=self.episode_token or "",
                 created_monotonic=0, expires_monotonic=0,
                 request_fingerprint=request_key(waypoints, interp, speed_scale, motion_mode),
-                requested_waypoints=list(waypoints), interpolation=str(interp),
+                requested_waypoints=tuple(waypoints), interpolation=str(interp),
                 speed_scale=None if speed_scale is None else float(speed_scale),
                 motion_mode=str(motion_mode),
                 initial_robot_state=tuple(positions.items()), initial_gripper_state=int(cmd),
                 scene_revision=scene, attached_objects=scene[1] if len(scene) > 1 else (),
-                trajectory_payload=b"", duration=float(times[-1]), stationary=stationary,
+                trajectory_payload=payload, execution_phases=phases,
+                duration=float(times[-1]), stationary=stationary,
             ))
-            stamped = []
-            for phase in phases:
-                if phase[0] != "arm":
-                    stamped.append(phase)
-                    continue
-                old = phase[1]
-                stamped.append(("arm", Plan(old.payload, stored.created_monotonic, old.start,
-                                            old.scene, stored.expires_monotonic)))
-            stored.execution_phases = stamped
-            if stamped and stamped[0][0] == "arm":
-                stored.trajectory_payload = stamped[0][1].payload
             self.last_preview = plan_id
             goal = qs[-1]
             quat = list(wp["quat"])
             tcp_goal = [float(wp["pos"][0]), float(wp["pos"][1]), float(wp["pos"][2]),
                         float(quat[1]), float(quat[2]), float(quat[3]), float(quat[0])]
-            if display_source is None and phases:
-                display = phases[0][1]
+            arm_phase = next((item[1] for item in phases if item[0] == "arm"), None)
+            if display_source is None and arm_phase is not None:
+                display = arm_phase
             else:
                 display = self._arm_plan(times, qs, positions, scene)[0]
             self._remember(plan_id, display, goal, tcp_goal)
@@ -881,15 +916,17 @@ class Bridge:
             if not preview["ok"]:
                 raise ValueError(preview["message"])
             plan_id = preview["plan_id"]
-        entry = self.registry.claim(plan_id, self.episode_token or "")
+        peek = self.registry.get(plan_id)
+        if peek is None:
+            raise ValueError("unknown plan")
         if waypoints:
             key = request_key(waypoints, interp, speed_scale, motion_mode)
-            if key != entry.request_fingerprint:
-                self.registry.finish(plan_id, "READY")
+            if key != peek.request_fingerprint:
                 raise ValueError("stale plan: the request does not match this preview")
-        if entry.initial_gripper_state != gripper_bit(self.gripper_command, 0):
+        if peek.initial_gripper_state != gripper_bit(self.gripper_command, 0):
             self.registry.finish(plan_id, INVALIDATED)
             raise ValueError("gripper changed since planning")
+        entry = self.registry.claim(plan_id, self.episode_token or "")
         before, _ = self.q()
         epoch = self.motion_epoch
         self.activity = "executing"
@@ -904,7 +941,21 @@ class Bridge:
                     raise RuntimeError("cancelled")
                 if self.mode == "over":
                     raise RuntimeError("the episode is over")
-                if phase[0] == "gripper":
+                if phase[0] == "hold":
+                    drift = self._arm_drift(entry.initial_robot_state, self.robot.get_robot_state().joint_state)
+                    if drift:
+                        name, amount = drift
+                        raise ValueError(f"Robot state changed since planning: {name} {amount:+.5f}")
+                    self._budget(float(phase[1]))
+                    deadline = time.monotonic() + float(phase[1])
+                    while time.monotonic() < deadline:
+                        if self.motion_epoch != epoch:
+                            raise RuntimeError("cancelled")
+                        if self.mode == "over":
+                            raise RuntimeError("the episode is over")
+                        time.sleep(0.05)
+                    dispatched.append({"kind": "hold", "duration_s": float(phase[1])})
+                elif phase[0] == "gripper":
                     if gripper_bit(self.gripper_command, 0) != phase[1]:
                         self.gripper(bool(phase[1]), manage_activity=False)
                     dispatched.append({"kind": "gripper", "closed": bool(phase[1])})
@@ -942,11 +993,10 @@ class Bridge:
         """
         trajectory = deserialize_message(plan.payload, RobotTrajectory)
         state = self.robot.get_robot_state()
-        if not self.robot._same_start(plan.start, state.joint_state):
-            positions = dict(zip(state.joint_state.name, state.joint_state.position))
-            drift = {name: positions.get(name, 0.0) - value for name, value in plan.start}
-            worst = max(drift, key=lambda name: abs(drift[name]))
-            raise ValueError(f"Robot state changed since planning: {worst} {drift[worst]:+.5f}")
+        drift = self._arm_drift(plan.start, state.joint_state)
+        if drift:
+            name, amount = drift
+            raise ValueError(f"Robot state changed since planning: {name} {amount:+.5f}")
         untouched = serialize_message(state)
         self.robot.validate_path(trajectory, state)
         if serialize_message(state) != untouched:
@@ -955,7 +1005,11 @@ class Bridge:
         revalidated = current != plan.scene
         if self.motion_epoch != epoch:
             raise RuntimeError("cancelled")
-        rebound = Plan(plan.payload, plan.created, plan.start, current, plan.expires)
+        measured = dict(zip(state.joint_state.name, [float(v) for v in state.joint_state.position]))
+        # Finger opening after a grasp is measured, not the value assumed while planning.
+        # The arm joints stay the ones this phase was built from.
+        start = tuple((name, value if name in ARM else measured.get(name, value)) for name, value in plan.start)
+        rebound = Plan(plan.payload, plan.created, start, current, time.monotonic() + 120.0)
         self._charge_plan(rebound)
         self.robot.pending = rebound
         if self.motion_epoch != epoch:

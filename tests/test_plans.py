@@ -32,13 +32,15 @@ class RegistryTest(unittest.TestCase):
         claimed = self.registry.claim("a", "ep")
         self.assertEqual(claimed.created_monotonic, created)
         self.assertEqual(claimed.expires_monotonic, created + 10)
-        self.assertEqual(claimed.status, EXECUTING)
+        self.assertEqual(self.registry.status("a"), EXECUTING)
+        self.now = claimed.expires_monotonic + 5
+        self.assertEqual(self.registry.status("a"), EXECUTING)
 
     def test_selects_the_requested_plan(self):
         self.registry.add(record("a"))
         self.registry.add(record("b"))
         self.assertEqual(self.registry.claim("a", "ep").plan_id, "a")
-        self.assertEqual(self.registry.get("b").status, READY)
+        self.assertEqual(self.registry.status("b"), READY)
 
     def test_unknown_consumed_and_foreign(self):
         self.registry.add(record("a", episode="one"))
@@ -56,7 +58,7 @@ class RegistryTest(unittest.TestCase):
         self.now = stored.expires_monotonic + 0.01
         with self.assertRaisesRegex(ValueError, "plan expired"):
             self.registry.claim("a", "ep")
-        self.assertEqual(self.registry.get("a").status, "EXPIRED")
+        self.assertEqual(self.registry.status("a"), "EXPIRED")
 
     def test_invalidate_and_cancel(self):
         self.registry.add(record("a"))
@@ -64,7 +66,7 @@ class RegistryTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "INVALIDATED"):
             self.registry.claim("a", "ep")
         self.registry.finish("a", CANCELLED)
-        self.assertEqual(self.registry.get("a").status, CANCELLED)
+        self.assertEqual(self.registry.status("a"), "INVALIDATED")
 
     def test_full_registry_drops_a_finished_plan_only(self):
         self.registry.add(record("a"))
@@ -74,7 +76,7 @@ class RegistryTest(unittest.TestCase):
         self.now += 1
         self.registry.add(record("c"))
         self.assertIsNone(self.registry.get("a"))
-        self.assertEqual(self.registry.get("b").status, READY)
+        self.assertEqual(self.registry.status("b"), READY)
 
 
 if __name__ == "__main__":
