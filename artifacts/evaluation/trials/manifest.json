@@ -1,0 +1,75 @@
+{
+  "scene_id": "bin-transfer",
+  "model_configuration": "scripted-sdk",
+  "integrated": false,
+  "original_sdk_invoked": false,
+  "paid_llm_called": false,
+  "runner_exit_is_evaluation": false,
+  "journal_dir": null,
+  "conventional_journal_dir": "artifacts/manipulation/pick-place-trials",
+  "conventional_journal_dir_present": false,
+  "attempt_count": 5,
+  "filtered_to_pass": false,
+  "attempts": [
+    {
+      "trial_id": "bin-transfer-seed-1",
+      "seed": 1,
+      "runtime_status": "not_started",
+      "evaluation_result": "not_evaluated",
+      "failure_categories": [
+        "scene_not_reset",
+        "runtime_incomplete",
+        "not_evaluated"
+      ],
+      "path": "bin-transfer-seed-1/attempt-001.json"
+    },
+    {
+      "trial_id": "bin-transfer-seed-2",
+      "seed": 2,
+      "runtime_status": "not_started",
+      "evaluation_result": "not_evaluated",
+      "failure_categories": [
+        "scene_not_reset",
+        "runtime_incomplete",
+        "not_evaluated"
+      ],
+      "path": "bin-transfer-seed-2/attempt-001.json"
+    },
+    {
+      "trial_id": "bin-transfer-seed-3",
+      "seed": 3,
+      "runtime_status": "not_started",
+      "evaluation_result": "not_evaluated",
+      "failure_categories": [
+        "scene_not_reset",
+        "runtime_incomplete",
+        "not_evaluated"
+      ],
+      "path": "bin-transfer-seed-3/attempt-001.json"
+    },
+    {
+      "trial_id": "bin-transfer-seed-4",
+      "seed": 4,
+      "runtime_status": "not_started",
+      "evaluation_result": "not_evaluated",
+      "failure_categories": [
+        "scene_not_reset",
+        "runtime_incomplete",
+        "not_evaluated"
+      ],
+      "path": "bin-transfer-seed-4/attempt-001.json"
+    },
+    {
+      "trial_id": "bin-transfer-seed-5",
+      "seed": 5,
+      "runtime_status": "not_started",
+      "evaluation_result": "not_evaluated",
+      "failure_categories": [
+        "scene_not_reset",
+        "runtime_incomplete",
+        "not_evaluated"
+      ],
+      "path": "bin-transfer-seed-5/attempt-001.json"
+    }
+  ]
+}
