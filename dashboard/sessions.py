@@ -354,6 +354,7 @@ class Library:
             "evaluation_result": trial["evaluation_result"],
             "trial": trial,
             "agent_report": trial["agent_report"], "runtime_totals": meta.get("runtime_totals"),
+            "configuration": meta.get("configuration"),
             "final_episode": meta.get("final_episode"), "limit": meta.get("limit"),
             "motion": motion_spans(path) if replay == "full" else [],
         }
@@ -444,10 +445,21 @@ class Library:
         with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             episode_id = self._read_meta(path).get("episode_id") if path.parent == self.sessions else session_id
             if isinstance(episode_id, str) and SESSION_ID.fullmatch(episode_id):
-                # Generated and redacted by the transport outside the model's sandbox.
-                provider = self.episodes / episode_id / "openrouter_responses.jsonl"
-                if provider.is_file():
-                    archive.write(provider, provider.name)
+                # Written and redacted by the supervisor outside the model sandbox.
+                for name in ("openrouter_responses.jsonl", "sdk.jsonl"):
+                    trace = self.episodes / episode_id / name
+                    if trace.is_file():
+                        archive.write(trace, name)
+            if path.parent == self.sessions:
+                measured = ("t", "joints", "tcp", "activity", "perception_revision", "gripper_command", "held")
+                rows = load_jsonl(path / "state.jsonl")
+                if rows:
+                    archive.writestr("measured_motion.jsonl", "".join(
+                        json.dumps(scrub({key: row.get(key) for key in measured})) + "\n" for row in rows))
+                trajectories = load_jsonl(path / "traj.jsonl")
+                if trajectories:
+                    archive.writestr("trajectories.jsonl", "".join(
+                        json.dumps(row) + "\n" for row in trajectories))
             archive.writestr("metadata.json", json.dumps(scrub(info), indent=2) + "\n")
             archive.writestr("prompt.txt", (info.get("prompt") or "") + "\n")
             body = "".join(json.dumps(scrub(ev)) + "\n" for ev in events)
