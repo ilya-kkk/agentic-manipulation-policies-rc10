@@ -405,6 +405,15 @@ class PlanningSceneSynchronizer:
             self._touch()
         return tuple(accepted)
 
+    def reset_semantics(self):
+        """Drop per-episode forget markers while the last measured bodies stay in the scene."""
+        self._semantic = {key: (value[0], False) for key, value in self._semantic.items()}
+        for pool in (self._dynamic, self._attached, self._candidates):
+            for key, obj in pool.items():
+                if obj.forgotten:
+                    pool[key] = replace(obj, forgotten=False)
+        self._touch()
+
     def forget_semantic(self, semantic_id):
         """Drop the semantic id from the agent's object list. Collision stays."""
         if semantic_id not in self._semantic and semantic_id not in self._dynamic:

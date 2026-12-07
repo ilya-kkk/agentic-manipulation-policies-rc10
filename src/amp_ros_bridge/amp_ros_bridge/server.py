@@ -753,6 +753,12 @@ class Bridge:
                 self._grippers.abort(reason)
                 self._update_held()
             self._grasp_reference = None
+            if reason == "episode_begin":
+                if self._spatial_session is not None:
+                    self._spatial_session.reset_episode((self.held or {}).get("object"))
+                if self._scenes is not None:
+                    self._scenes.reset_semantics()
+                self._kept_collision.clear()
             self._invalidate_perception(reason)
 
     def _adopt_perception(self):

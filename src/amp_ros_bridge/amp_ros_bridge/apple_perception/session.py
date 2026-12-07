@@ -65,6 +65,20 @@ class SpatialPerception:
     def invalidate(self, reason):
         self.lease.invalidate(reason)
 
+    def reset_episode(self, held_id=None):
+        """Clear Apple semantic memory while preserving a still-held object ID."""
+        previous = self.state.perception
+        self._call("reset", self.state.reset)
+        if held_id is not None and previous is not None:
+            self.state.perception = dataclasses.replace(
+                previous, objects={k: v for k, v in previous.objects.items() if k == held_id},
+                lost={k: v for k, v in previous.lost.items() if k == held_id}, notes=[])
+        self.collision.clear()
+        self.last_scan = None
+        self.last_group = None
+        self.last_comparison = None
+        self.invalidate("episode_begin")
+
     def _require_fresh(self):
         if self.lease.status != "ok":
             raise PerceptionUnavailable(f"perception is {self.lease.status}: {self.lease.reason}")
