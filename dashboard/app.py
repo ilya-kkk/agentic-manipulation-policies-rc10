@@ -15,6 +15,7 @@ from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 
+from perception_view import perception_view
 from sessions import Library
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -132,6 +133,19 @@ def cloud():
     return fetch_json(BRIDGE + "/api/dashboard/cloud?stride=16", timeout=20)
 
 
+@app.get("/api/perception")
+def perception():
+    """PerceptionState for the page. Missing or refused payloads stay absent.
+
+    World-file cubes and live simulator poses are not copied in here.
+    """
+    try:
+        payload = fetch_json(BRIDGE + "/api/dashboard/perception", timeout=2)
+    except HTTPException:
+        payload = None
+    return perception_view(payload)
+
+
 @app.get("/api/cameras")
 def cameras():
     state_payload = fetch_json(BRIDGE + "/api/dashboard/telemetry", timeout=3)
@@ -229,7 +243,12 @@ def stop():
             cancelled = fetch_json(AGENT + f"/tasks/{task_payload['id']}/cancel", method="POST", body={}, timeout=15)
         except HTTPException as exc:
             cancelled = {"ok": False, "message": str(exc.detail)}
-    return {"motion": motion, "task": cancelled}
+    return {
+        "action": "episode_cancel",
+        "upstream": "/_episode/cancel",
+        "motion": motion,
+        "task": cancelled,
+    }
 
 
 @app.get("/api/tasks/{task_id}/file")

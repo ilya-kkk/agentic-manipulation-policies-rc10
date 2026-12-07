@@ -1,0 +1,63 @@
+{
+  "agent": "frontend-replay",
+  "branch": "feature/frontend-replay",
+  "integrated": false,
+  "commands": [
+    {
+      "cmd": "python3 tests/frontend/test_contract.py -q",
+      "exit_code": 0,
+      "tests": 11,
+      "seconds": 1.375
+    },
+    {
+      "cmd": "RC10_DASHBOARD_PYTHON=/usr/bin/python3 /tmp/rc10-frontend-venv/bin/python tests/frontend/test_browser.py",
+      "exit_code": 0,
+      "browser": "PASS",
+      "checks": [
+        "loaded",
+        "cameras-and-scene",
+        "perception-absent",
+        "resized-cameras",
+        "stop-cancels-episode",
+        "history-not-evaluated",
+        "replay-recorded-event"
+      ]
+    },
+    {
+      "cmd": "python3 tests/frontend/test_perception_route_request.py",
+      "exit_code": 1,
+      "detail": "expected until the integrator adds GET /api/dashboard/perception"
+    }
+  ],
+  "browser": {
+    "tool": "playwright, system Chrome",
+    "automated": "PASS",
+    "stop_request": "POST /api/stop then POST /_episode/cancel; bridge POST /api/stop was not called",
+    "history": "PASS",
+    "not_evaluated": "PASS, class pending, not ok",
+    "live_bridge_page": {
+      "stop_clicked": false,
+      "reason": "episode status was RUNNING",
+      "cameras_natural_width": 1280,
+      "camera_labels_fps": [2.5, 2.5, 2.5],
+      "episode": "Episode running",
+      "evaluation": "not_evaluated",
+      "evaluation_class": "pill eval pending",
+      "perception": "Perception data is absent.",
+      "agent": "offline because port 8720 is not published on the host"
+    }
+  },
+  "integration_requests": [
+    "docs/development/requests/frontend-perception-snapshot.md"
+  ],
+  "refused": [
+    "did not render not_evaluated as success",
+    "did not compute evaluation from exit code or runtime completed",
+    "did not invent model reasoning text",
+    "did not put a control key or Gazebo ground truth in dashboard/static",
+    "did not edit server.py",
+    "did not call a paid LLM",
+    "did not stop Compose project rc10_amp",
+    "did not cancel the live RUNNING episode"
+  ]
+}

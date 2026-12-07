@@ -11,6 +11,14 @@ const LABELS = {
   finishing: "Finishing", finished: "Finished",
 };
 const RUNNING = new Set(["starting", "observing", "thinking", "planning", "executing", "cancelling"]);
+const EPISODE_LABELS = {
+  ready: "Episode ready", running: "Episode running", cancelling: "Episode cancelling",
+  cancelled: "Episode cancelled", stop_unconfirmed: "Episode stop unconfirmed",
+  finished: "Episode finished", failed: "Episode failed", finishing: "Episode finishing",
+  idle: "Episode idle",
+};
+let episodeExpect = null;
+let episodeExpectUntil = 0;
 
 const view = document.querySelector("#view");
 const phaseEl = document.querySelector("#phase");
@@ -302,6 +310,7 @@ function connectTelemetry() {
     }
     const bridgePhase = telemetry.activity === "executing" || telemetry.activity === "planning" ? telemetry.activity : null;
     if (bridgePhase && (!task || RUNNING.has(task.status))) setPhase(bridgePhase);
+    if (telemetry.episode) noteEpisode(telemetry.episode);
   };
   ws.onclose = () => setTimeout(connectTelemetry, 1000);
 }
@@ -333,6 +342,105 @@ function setPhase(status) {
   runBtn.disabled = RUNNING.has(status);
 }
 
+function setEpisode(status) {
+  const el = document.querySelector("#episode");
+  const key = String(status || "").toLowerCase();
+  el.dataset.state = key || "unknown";
+  el.textContent = EPISODE_LABELS[key] || (key ? `Episode ${key}` : "Episode N/A");
+  const bad = key === "failed" || key === "stop_unconfirmed";
+  const run = key === "running" || key === "cancelling";
+  el.className = "pill" + (bad ? " bad" : run ? " run" : "");
+}
+
+function noteEpisode(snapshot) {
+  if (!snapshot || snapshot.status == null) return;
+  const status = String(snapshot.status).toLowerCase();
+  if (episodeExpect && performance.now() < episodeExpectUntil && status !== episodeExpect) return;
+  episodeExpect = null;
+  setEpisode(status);
+}
+
+function showEvaluation(result) {
+  const value = result || "not_evaluated";
+  const el = document.querySelector("#evaluation");
+  el.dataset.result = value;
+  el.textContent = value;
+  const success = value === "pass" || value === "success";
+  el.className = "pill eval" + (value === "not_evaluated" ? " pending" : success ? " ok" : "");
+}
+
+function fieldText(value) {
+  if (value == null || value === "") return "absent";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+function showTrial(info) {
+  const trial = (info && info.trial) || {};
+  const evaluation = trial.evaluation_result || (info && info.evaluation_result) || "not_evaluated";
+  showEvaluation(evaluation);
+  const box = document.querySelector("#trial");
+  if (!box) return;
+  box.replaceChildren();
+  const fields = [
+    ["trial", trial.trial_id || (info && info.id)],
+    ["scene", trial.scene_id],
+    ["seed", trial.seed],
+    ["model", trial.model_configuration],
+    ["runtime", trial.runtime_status || (info && info.status)],
+    ["termination", trial.termination_reason],
+    ["evaluation", evaluation],
+    ["report", trial.agent_report],
+    ["measurements", trial.measurements],
+    ["failures", trial.failure_categories],
+    ["artifacts", trial.artifact_refs],
+  ];
+  for (const [name, value] of fields) {
+    const span = document.createElement("span");
+    span.dataset.field = name;
+    if (name === "evaluation") span.dataset.result = evaluation;
+    span.textContent = `${name} ${fieldText(name === "evaluation" ? evaluation : value)}`;
+    box.appendChild(span);
+  }
+}
+
+function showPerception(body) {
+  const box = document.querySelector("#perception");
+  const absent = !body || body.available !== true;
+  box.dataset.state = absent ? "absent" : "present";
+  document.querySelector("#perception-status").textContent = absent
+    ? "Perception data is absent."
+    : "Perception snapshot";
+  document.querySelector("#perception-revision").textContent = body && body.revision != null ? String(body.revision) : "absent";
+  document.querySelector("#perception-freshness").textContent = body && body.freshness != null ? String(body.freshness) : "absent";
+  const list = document.querySelector("#perception-objects");
+  const objects = absent ? [] : (body.objects || []);
+  list.replaceChildren();
+  if (!objects.length) {
+    list.textContent = "none";
+    return;
+  }
+  for (const obj of objects) {
+    const row = document.createElement("div");
+    const name = obj.label || obj.semantic_id || obj.id || "object";
+    row.textContent = obj.id && obj.id !== name ? `${obj.id}: ${name}` : String(name);
+    list.appendChild(row);
+  }
+}
+
+async function refreshPerception() {
+  if (mode !== "live") {
+    showPerception(null);
+    return;
+  }
+  try {
+    const res = await fetch("/api/perception");
+    showPerception(res.ok ? await res.json() : null);
+  } catch {
+    showPerception(null);
+  }
+}
+
 function metric(id, text) {
   document.querySelector(id).textContent = text;
 }
@@ -341,6 +449,7 @@ function showTask(next) {
   task = next;
   if (!next) {
     setPhase("idle");
+    showEvaluation("not_evaluated");
     metric("#model", "model N/A");
     metric("#elapsed", "time N/A");
     metric("#llm", "llm N/A");
@@ -361,6 +470,7 @@ function showTask(next) {
   metric("#tokens", `tokens ${tokens}`);
   metric("#cost", next.cost_usd == null ? "cost N/A" : `cost $${Number(next.cost_usd).toFixed(4)}`);
   metric("#motions", `moves ${next.motions != null ? next.motions : "N/A"}`);
+  showEvaluation(next.evaluation_result);
 }
 
 function addEvent(ev) {
@@ -499,16 +609,25 @@ document.querySelector("#ask").addEventListener("submit", async (ev) => {
 });
 
 document.querySelector("#stop").onclick = async () => {
-  setPhase("cancelling");
-  const res = await fetch("/api/stop", { method: "POST" });
-  const body = await res.json();
-  const motion = body.motion || {};
-  const stopped = String(motion.status || "").toLowerCase();
-  if (body.task) showTask(body.task);
-  if (stopped === "stop_unconfirmed") setPhase("stop_unconfirmed");
-  else if (stopped === "cancelled") setPhase("cancelled");
-  else if (stopped === "cancelling") setPhase("cancelling");
-  else if (!task || !RUNNING.has(task.status)) setPhase(stopped || "idle");
+  const button = document.querySelector("#stop");
+  button.disabled = true;
+  episodeExpect = "cancelling";
+  episodeExpectUntil = performance.now() + 2000;
+  setEpisode("cancelling");
+  try {
+    const res = await fetch("/api/stop", { method: "POST" });
+    const body = await res.json();
+    const motion = body.motion || {};
+    const stopped = String(motion.status || (motion.ok === false ? "stop_unconfirmed" : "cancelling")).toLowerCase();
+    if (body.action === "episode_cancel") {
+      episodeExpect = stopped;
+      episodeExpectUntil = performance.now() + 2000;
+      setEpisode(stopped);
+    }
+    if (body.task) showTask(body.task);
+  } finally {
+    button.disabled = false;
+  }
 };
 
 pollHealth();
@@ -516,6 +635,8 @@ restore();
 refreshScene();
 setInterval(pollHealth, 2000);
 setInterval(() => { if (mode === "live") refreshScene().catch(() => {}); }, 2000);
+refreshPerception();
+setInterval(() => { refreshPerception().catch(() => {}); }, 2000);
 setInterval(() => { if (mode === "live" && cloudOn) refreshCloud().catch(() => {}); }, 2000);
 setInterval(async () => {
   if (mode !== "live" || !task || !RUNNING.has(task.status)) return;
@@ -609,6 +730,7 @@ function showLive() {
   if (source) source.close();
   restore();
   refreshScene().catch(() => {});
+  refreshPerception().catch(() => {});
 }
 
 async function showHistory() {
@@ -627,9 +749,20 @@ async function showHistory() {
     const when = item.started ? new Date(item.started * 1000).toLocaleString() : "N/A";
     const dur = item.elapsed_s != null ? `${Number(item.elapsed_s).toFixed(1)}s` : "N/A";
     row.innerHTML = `<div><b></b><div class="prompt"></div><div class="meta"></div></div>`;
+    const trial = item.trial || {};
+    const evaluation = trial.evaluation_result || item.evaluation_result || "not_evaluated";
+    const runtime = trial.runtime_status || item.status || "unknown";
+    row.dataset.runtime = runtime;
+    row.dataset.evaluation = evaluation;
     row.querySelector("b").textContent = item.id;
     row.querySelector(".prompt").textContent = item.prompt || "(без текста)";
-    row.querySelector(".meta").textContent = `${item.status} · ${item.termination_reason || "unknown"} · ${item.evaluation_result || "not_evaluated"} · ${when} · ${dur}${item.replay === "log" ? " · log only" : ""}`;
+    const meta = row.querySelector(".meta");
+    meta.append(`runtime ${runtime} · ${trial.termination_reason || item.termination_reason || "unknown"} · ${when} · ${dur}${item.replay === "log" ? " · log only" : ""} · `);
+    const badge = document.createElement("span");
+    badge.className = "eval" + (evaluation === "not_evaluated" ? " pending" : "");
+    badge.dataset.result = evaluation;
+    badge.textContent = evaluation;
+    meta.appendChild(badge);
     const download = document.createElement("button");
     download.type = "button";
     download.textContent = "Download Agent Logs";
@@ -758,6 +891,26 @@ function applySample(sample) {
     if (on) current = li;
   }
   if (current) current.scrollIntoView({ block: "nearest" });
+  paintReplaySelection();
+}
+
+function paintReplaySelection() {
+  if (!replay) return;
+  const eventEl = document.querySelector("#replay-event");
+  const frameEl = document.querySelector("#replay-frame");
+  let current = null;
+  for (const ev of replay.events) {
+    if (ev.rel == null || ev.rel > replay.t + 0.05) continue;
+    current = ev;
+  }
+  if (!current) eventEl.textContent = "No recorded event at this time.";
+  else eventEl.textContent = `${clock(current.rel)} · ${current.type || "event"} · ${current.summary || current.type || ""}`;
+  const frames = [];
+  for (const fig of document.querySelectorAll("#cams figure")) {
+    const file = shownFrames[fig.dataset.cam];
+    if (file) frames.push(`${fig.dataset.cam} ${file}`);
+  }
+  frameEl.textContent = frames.length ? frames.join(" · ") : "No frame at this time.";
 }
 
 let sampleBusy = false;
@@ -812,6 +965,9 @@ async function openReplay(id) {
     t: 0, playing: false, rate: 1, anchor: performance.now(), t0: 0,
   };
   setMode("replay");
+  showTrial(info);
+  document.querySelector("#replay-event").textContent = "No recorded event at this time.";
+  document.querySelector("#replay-frame").textContent = "No frame at this time.";
   viewNote.hidden = info.replay === "full";
   if (info.replay !== "full") {
     viewNote.hidden = false;

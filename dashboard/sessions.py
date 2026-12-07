@@ -161,6 +161,43 @@ def trace_events(episode):
     return rows
 
 
+def trial_view(meta, runtime_status, session_id):
+    """TrialResult fields already stored on a session.
+
+    Runtime completion is not an evaluation result. A missing verdict stays
+    ``not_evaluated``.
+    """
+    meta = meta if isinstance(meta, dict) else {}
+    evaluation = meta.get("evaluation_result") or "not_evaluated"
+    if "model_configuration" in meta:
+        model_configuration = meta.get("model_configuration")
+    else:
+        model_configuration = meta.get("model")
+    if "agent_report" in meta:
+        report = meta.get("agent_report")
+    else:
+        report = meta.get("report")
+
+    def clean(value):
+        if isinstance(value, (str, dict, list)):
+            return scrub(value)
+        return value
+
+    return {
+        "trial_id": meta.get("trial_id") or session_id,
+        "scene_id": clean(meta.get("scene_id")),
+        "seed": meta.get("seed"),
+        "model_configuration": clean(model_configuration),
+        "runtime_status": meta.get("runtime_status") or runtime_status,
+        "termination_reason": meta.get("termination_reason") or "unknown",
+        "agent_report": clean(report),
+        "evaluation_result": evaluation,
+        "measurements": clean(meta.get("measurements")),
+        "failure_categories": clean(meta.get("failure_categories")),
+        "artifact_refs": clean(meta.get("artifact_refs")),
+    }
+
+
 def episode_meta(path):
     raw = {}
     episode_file = path / "episode.json"
@@ -190,6 +227,8 @@ def episode_meta(path):
         "replay": "log",
         "error": None if events else "trace is missing",
         "episode_id": path.name,
+        "termination_reason": "unknown",
+        "evaluation_result": "not_evaluated",
     }
 
 
@@ -246,11 +285,13 @@ class Library:
                         record = json.loads(record_path.read_text())
                     except json.JSONDecodeError:
                         record = {}
+                trial = trial_view(meta, status, path.name)
                 found.append({
                     "id": path.name,
                     "source": "session",
-                    "termination_reason": meta.get("termination_reason", "unknown"),
-                    "evaluation_result": meta.get("evaluation_result", "not_evaluated"),
+                    "termination_reason": trial["termination_reason"],
+                    "evaluation_result": trial["evaluation_result"],
+                    "trial": trial,
                     "prompt": meta.get("prompt") or meta.get("instruction") or "",
                     "model": meta.get("model"),
                     "status": status,
@@ -267,7 +308,10 @@ class Library:
                     continue
                 if not (path / "trace" / "agent.jsonl").is_file() and not (path / "episode.json").is_file():
                     continue
-                found.append(episode_meta(path))
+                item = episode_meta(path)
+                item["trial"] = trial_view(item, item["status"], path.name)
+                item["evaluation_result"] = item["trial"]["evaluation_result"]
+                found.append(item)
         found.sort(key=lambda item: item.get("started") or 0, reverse=True)
         return found
 
@@ -301,13 +345,15 @@ class Library:
             ended = meta["ended"]
             elapsed = meta["elapsed_s"]
         duration = self._duration(path, started)
+        trial = trial_view(meta, status, session_id)
         return {
             "id": session_id, "source": source, "prompt": prompt, "model": model,
             "status": status, "started": started, "ended": ended, "elapsed_s": elapsed,
             "duration_s": duration, "replay": replay, "error": error,
-            "termination_reason": meta.get("termination_reason", "unknown"),
-            "evaluation_result": meta.get("evaluation_result", "not_evaluated"),
-            "agent_report": meta.get("agent_report"), "runtime_totals": meta.get("runtime_totals"),
+            "termination_reason": trial["termination_reason"],
+            "evaluation_result": trial["evaluation_result"],
+            "trial": trial,
+            "agent_report": trial["agent_report"], "runtime_totals": meta.get("runtime_totals"),
             "final_episode": meta.get("final_episode"), "limit": meta.get("limit"),
             "motion": motion_spans(path) if replay == "full" else [],
         }
