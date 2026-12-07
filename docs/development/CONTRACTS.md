@@ -67,6 +67,8 @@ CameraObservation:
 
 Agent 3 читает геометрию для collision. Agent 6 получает только read-only снимок для UI. Gazebo ground truth в этот объект не входит.
 
+`forget_object` снимает semantic id и не удаляет collision geometry. `PlanningSceneSynchronizer.forget_semantic` помечает объект забытым и оставляет тело. `remove_collision` отказывается от причины `forget` или `forget_object`. HTTP-наблюдение пока продолжает отдавать прежний depth clustering: полный patch замены `observe` не был приложен, а у работающего моста нет `/opt/ml-amp`.
+
 ## 6.4 PlanningSceneSnapshot
 
 Владелец: Agent 3. Модуль: `src/amp_ros_bridge/amp_ros_bridge/planning_scene.py`.
