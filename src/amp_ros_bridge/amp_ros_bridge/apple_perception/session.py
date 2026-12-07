@@ -1,6 +1,7 @@
 """Perception lifecycle over Apple's PerceptionState. Gazebo truth is not an input."""
 from __future__ import annotations
 
+import dataclasses
 import time
 
 import numpy as np
@@ -37,6 +38,10 @@ class SpatialPerception:
         state_cls = modules["amp.perception.state"].PerceptionState
         self.state = self._call("PerceptionState", state_cls, embodiment=embodiment, params=params)
         self.embodiment = embodiment
+        # Apple's 20 mm inflate plus 40 mm cover spheres delete a 30 mm cube at the TCP.
+        # 4 mm still removes points inside the robot spheres and leaves the cube body.
+        self.state.params = dataclasses.replace(self.state.params, robot_inflate=0.004)
+        self._tighten_finger_spheres()
         self.lease = PerceptionLease()
         self.collision = {}
         self.last_scan = None
@@ -60,6 +65,25 @@ class SpatialPerception:
     def _require_fresh(self):
         if self.lease.status != "ok":
             raise PerceptionUnavailable(f"perception is {self.lease.status}: {self.lease.reason}")
+
+    def _tighten_finger_spheres(self):
+        """Finger cover spheres stay, but they may not grow across the grasp opening."""
+        model = self.embodiment.spheres(self.embodiment.arm().name)
+        radii = np.array(model.radius, dtype=np.float64, copy=True)
+        for index, link_index in enumerate(model.link):
+            name = model.link_names[int(link_index)]
+            if "finger" in name:
+                radii[index] = min(float(radii[index]), 0.01)
+        model.radius = radii
+        self.state.spheres = model
+
+    def _object_payload(self, obj):
+        payload = self._call("object_json", self._objects.object_json, obj)
+        points = np.asarray(obj.points, np.float32).reshape(-1, 3)
+        payload["points"] = points
+        color = np.asarray(payload["color"], np.uint8).reshape(1, 3)
+        payload["colors"] = np.repeat(color, len(points), axis=0) if len(points) else np.zeros((0, 3), np.uint8)
+        return payload
 
     def _workspace(self):
         return self._call(
@@ -118,8 +142,7 @@ class SpatialPerception:
 
     def _publish(self, group, table_z, table_source, gripper_cmd, gripper_measured, tcp):
         perception = self.state.perception
-        objects = [self._call("object_json", self._objects.object_json, obj)
-                   for obj in perception.objects.values()]
+        objects = [self._object_payload(obj) for obj in perception.objects.values()]
         for obj in perception.objects.values():
             previous = self.collision.get(obj.id, {})
             if previous.get("semantic_forgotten"):
@@ -269,7 +292,7 @@ class SpatialPerception:
 
     def _after_edit(self):
         perception = self.state.perception
-        objects = [self._objects.object_json(obj) for obj in perception.objects.values()]
+        objects = [self._object_payload(obj) for obj in perception.objects.values()]
         for obj in perception.objects.values():
             if self.collision.get(obj.id, {}).get("semantic_forgotten"):
                 continue

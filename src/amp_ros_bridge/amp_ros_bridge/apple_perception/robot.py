@@ -154,9 +154,11 @@ def embodiment_from_urdf(xml, package):
     arm = contracts.ArmSpec(
         "arm", names, q_min, q_max, qd, q_home, ARM_BASE, ARM_FLANGE,
         contracts.Kinematics("chain", digest))
+    # Empty close is a normalized reading past 1 - 8 mm / 72 mm. 0.85 is the DROID cutoff.
+    held_below = 1.0 - 0.008 / 0.072
     gripper = contracts.GripperSpec(
-        kind="parallel_jaw", model="linear", stroke_m=0.08, max_width_m=0.08,
-        closed_empty=1.0, held_below=0.85,
+        kind="parallel_jaw", model="linear", stroke_m=0.072, max_width_m=0.072,
+        closed_empty=1.0, held_below=held_below,
         finger_joints=tuple(item["spec"].name for item in fingers),
         finger_open=tuple(item["spec"].limits[1] for item in fingers),
         finger_closed=tuple(item["spec"].limits[0] for item in fingers))

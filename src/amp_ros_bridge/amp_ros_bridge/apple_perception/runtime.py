@@ -93,6 +93,11 @@ def ensure_apple():
     try:
         for name in MODULES:
             loaded[name] = importlib.import_module(name)
+        model = loaded["amp.geometry.embodiment.model"]
+        # The pinned link_cover reads GRIPPER_CELL, which this commit does not define.
+        # The value is only a cache key. Finger radii are capped afterwards for RC10.
+        if not hasattr(model, "GRIPPER_CELL"):
+            model.GRIPPER_CELL = 0.01
     except Exception as exc:
         raise AppleUnavailable(
             f"importing {name} from {source} on Python {sys.version.split()[0]} failed: "

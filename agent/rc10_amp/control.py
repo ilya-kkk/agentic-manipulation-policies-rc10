@@ -370,8 +370,24 @@ def watch(task):
 
 def read_stdout(task):
     stream = task.proc.stdout
+    traceback_lines = []
+
+    def flush_traceback():
+        nonlocal traceback_lines
+        if not traceback_lines:
+            return
+        text = "\n".join(traceback_lines)
+        task.add("supervisor.log", "supervisor", "error", traceback_lines[-1][:500],
+                 {"traceback": text[:4000]})
+        traceback_lines = []
+
     for raw in iter(stream.readline, b""):
         line = redact(raw.decode(errors="replace").rstrip())
+        if traceback_lines:
+            traceback_lines.append(line)
+            if line and not line.startswith((" ", "\t")):
+                flush_traceback()
+            continue
         if line.startswith("episode:"):
             task.episode = line.split(":", 1)[1].strip()
             write_session(task)
@@ -379,8 +395,11 @@ def read_stdout(task):
             task.add("supervisor.model", "supervisor", "info", line[:240])
         elif line.startswith("status:"):
             task.add("supervisor.status", "supervisor", "info", line[:240])
-        elif "Traceback" in line or line.startswith("Error") or "refused" in line.lower():
+        elif line.startswith("Traceback"):
+            traceback_lines = [line]
+        elif line.startswith("Error") or "refused" in line.lower():
             task.add("supervisor.log", "supervisor", "error", line[:500])
+    flush_traceback()
     stream.close()
 
 

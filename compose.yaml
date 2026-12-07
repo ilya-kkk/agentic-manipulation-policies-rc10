@@ -34,6 +34,7 @@ services:
       ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
       GZ_PARTITION: rc10
       AMP_BRIDGE_PORT: "8710"
+      AMP_ML_ROOT: /ws/.runtime/ml-amp/src
       AMP_MAX_MOTION_COMMANDS: ${AMP_MAX_MOTION_COMMANDS:-50}
       OPENBLAS_NUM_THREADS: "1"
       RC10_CONTROL_KEY_FILE: /ws/.secrets/rc10_control_key
@@ -60,6 +61,10 @@ services:
     cap_add:
       - SETFCAP
       - SYS_ADMIN
+      # The key files are mode 600 and owned by the host user. Root without
+      # DAC_OVERRIDE cannot read them, so the agent exits before any model call.
+      - DAC_OVERRIDE
+      - DAC_READ_SEARCH
     security_opt:
       - apparmor:unconfined
       - seccomp:unconfined

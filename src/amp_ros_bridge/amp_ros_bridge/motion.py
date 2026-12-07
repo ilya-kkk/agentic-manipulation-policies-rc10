@@ -172,6 +172,29 @@ def episode_token_route_allowed(parts):
     return False
 
 
+def fresh_joint_window(records):
+    """Keep one sample per JointState stamp.
+
+    A cached message read five times is still one sample. The monotonic time is
+    the arrival time of that message, not a clock reading invented later.
+    """
+    samples = []
+    times = []
+    seen = set()
+    for row in records:
+        stamp = row.get("stamp_ns")
+        if stamp in seen:
+            continue
+        seen.add(stamp)
+        position = row.get("position") or {}
+        sample = {"position": position}
+        if row.get("velocity"):
+            sample["velocity"] = row["velocity"]
+        samples.append(sample)
+        times.append(float(row["monotonic"]))
+    return samples, times
+
+
 def activity_after_stop(confirmed):
     """Idle only after the stop is confirmed. An unconfirmed stop stays stopping."""
     return "idle" if confirmed else "stopping"
