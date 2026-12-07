@@ -1,4 +1,9 @@
-"""Episode cancel, stale gripper plans, and explicit refusal of sub-2 mm motions."""
+"""Episode cancel, stale gripper plans, and explicit refusal below 0.5 mm.
+
+This file matches the wired classifier. It was not re-run against the live
+simulator after the threshold moved from 2 mm to 0.5 mm. The old
+artifacts/gate-02/result.json log stays as the record of that earlier run.
+"""
 import time
 
 import rclpy
@@ -63,10 +68,12 @@ def small_motions(session):
     def at(dx, dy, dz):
         return {"t": 1.5, "pos": [tcp[0] + dx, tcp[1] + dy, tcp[2] + dz], "quat": list(tcp[3:7]), "gripper": 0}
 
+    _, body = session.call("POST", "/api/plan/preview", {"waypoints": [at(0.0002, 0, 0)], "motion_mode": "cartesian"})
+    check("PLAN-005 0.2 mm refused", body.get("ok") is False and body.get("plan_id") is None
+          and "below" in (body.get("message") or ""), body.get("message"))
     for name, wp in (("0.5 mm", at(0.0005, 0, 0)), ("1 mm", at(0.001, 0, 0))):
         _, body = session.call("POST", "/api/plan/preview", {"waypoints": [wp], "motion_mode": "cartesian"})
-        check("PLAN-005 " + name + " refused", body.get("ok") is False and body.get("plan_id") is None
-              and "below" in (body.get("message") or ""), body.get("message"))
+        check("PLAN-005 " + name + " planned", body.get("ok") is True, body.get("message"))
     _, body = session.call("POST", "/api/plan/preview", {"waypoints": [at(0, 0.005, 0)], "motion_mode": "cartesian"})
     check("PLAN-005 5 mm planned", body.get("ok") is True, body.get("message"))
 
