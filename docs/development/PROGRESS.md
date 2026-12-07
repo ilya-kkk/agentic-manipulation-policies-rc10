@@ -4,13 +4,13 @@
 
 Baseline: `0b401a7df28310932c206e58ccd739a9232c6731`.
 
-Интеграционная ветка `integration/amp-next` создана от этого коммита. В неё влиты evaluator и frontend.
+Интеграционная ветка `integration/amp-next` создана от этого коммита. В неё влиты evaluator, frontend и модули манипуляции. Проводка в `server.py` для `check(held)` и захвата не принята.
 
 | Агент | Ветка | Состояние |
 | --- | --- | --- |
 | 1 Motion & Lifecycle | `feature/motion-lifecycle` | запущен, id `64550a07-fd83-4227-a172-cc1fb716a263` |
 | 2 Spatial Perception | `feature/apple-perception` | запущен, id `4fa74e79-0b60-4e75-b75f-3060d523047d` |
-| 3 Manipulation | `feature/manipulation` | запущен, id `aa02862e-389f-4bd8-be24-51d6804cefde` |
+| 3 Manipulation | `feature/manipulation` @ `2e1f391` | влиты модули. Повторно 13+13+16 unit-тестов. Octomap 0 байт. Пять переносов `not_evaluated`. Пять запросов к мосту не применены |
 | 4 Infrastructure & Security | `feature/infrastructure-security` | запущен, id `c30face3-8e6a-4ec7-b7b9-ee321e915d30` |
 | 5 Evaluation | `feature/evaluation` @ `c656b66` | влит в `integration/amp-next`. 72 unit-теста прогнаны интегратором, OK. Пять физических слотов `not_evaluated`, Gazebo не запускался |
 | 6 Frontend & Replay | `feature/frontend-replay` @ `2db96bf` | влит. Контрактные тесты 11/11. Read-only `GET /api/dashboard/perception` добавлен в `server.py` и без снимка отвечает `available: false`. Живой Stop на порту 8710 не нажимался |
