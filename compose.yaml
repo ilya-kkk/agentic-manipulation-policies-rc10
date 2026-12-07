@@ -20,21 +20,24 @@ services:
       - "127.0.0.1:8710:8710"
     volumes:
       - .:/ws
+      - ros-build:/ws/build
+      - ros-install:/ws/install
+      - ros-log:/ws/log
       - /tmp/.X11-unix:/tmp/.X11-unix:ro
       - ${RC10_XAUTHORITY:-/dev/null}:/tmp/rc10.xauth:ro
     healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8710/health', timeout=5)"]
-      interval: 10s
+      test: ["CMD", "test", "-f", "/tmp/rc10-built"]
+      interval: 3s
       timeout: 8s
-      retries: 24
-      start_period: 30s
-    command: bash -c "source /opt/ros/jazzy/setup.bash && colcon build --symlink-install && source install/setup.bash && ros2 launch rc10_bringup bringup.launch.py mode:=$${RC10_MODE:-mock} gui:=$${RC10_GUI:-true}"
+      retries: 30
+      start_period: 90s
+    command: bash -c "rm -f /tmp/rc10-built && source /opt/ros/jazzy/setup.bash && colcon build --symlink-install && source install/setup.bash && touch /tmp/rc10-built && ros2 launch rc10_bringup bringup.launch.py mode:=$${RC10_MODE:-mock} gui:=$${RC10_GUI:-true}"
   amp-bridge:
     image: ${RC10_IMAGE:-rc10_amp-rc10}
     network_mode: service:rc10
     depends_on:
       rc10:
-        condition: service_started
+        condition: service_healthy
     working_dir: /ws
     environment:
       ROS_DOMAIN_ID: "${RC10_ROS_DOMAIN_ID:-87}"
@@ -48,6 +51,8 @@ services:
       RC10_CONTROL_KEY_FILE: /ws/.secrets/rc10_control_key
     volumes:
       - .:/ws
+      - ros-build:/ws/build:ro
+      - ros-install:/ws/install:ro
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8710/health', timeout=5)"]
       interval: 5s
@@ -133,5 +138,12 @@ services:
     volumes:
       - ./.secrets/rc10_control_key:/run/rc10-control/key:ro
       - .:/ws
+      - ros-build:/ws/build:ro
+      - ros-install:/ws/install:ro
     entrypoint: ["/ros_entrypoint.sh"]
     command: bash -lc "source /opt/ros/jazzy/setup.bash && python3 tests/run_tests.py"
+
+volumes:
+  ros-build:
+  ros-install:
+  ros-log:
