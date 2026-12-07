@@ -1,0 +1,27 @@
+{
+  "physical_drop": false,
+  "gazebo_ground_truth": false,
+  "command": "python3 tests/manipulation/test_gripper.py",
+  "exit_code": 0,
+  "count": 16,
+  "ran": [
+    "empty close is CLOSED_EMPTY and restores the finger ACM",
+    "a close that misses the object does not confirm",
+    "a stall on the object is GRASP_CANDIDATE, not HOLDING_CONFIRMED",
+    "an object 5 cm off the opening is not HOLDING_CONFIRMED",
+    "a measured lift with co-motion and support clearance confirms",
+    "the same object staying at the pick spot does not confirm",
+    "opening with the object back on the support releases and restores the ACM",
+    "an open command while the fingers are still closed keeps the attachment",
+    "grasp loss when the TCP moves and the perceived centroid does not",
+    "controller exception restores the ACM",
+    "a publisher that rejects the restore blocks later motion",
+    "cancel and deadline restore the finger permission",
+    "episode end keeps a confirmed attachment",
+    "close is refused when cancellation_event is missing"
+  ],
+  "not_run": [
+    "a Gazebo trial that drops or pulls the object out of the fingers",
+    "five physical pick-and-place trials"
+  ]
+}

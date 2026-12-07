@@ -1,0 +1,14 @@
+{
+  "evaluation": "not_evaluated",
+  "independent_evaluator": "absent",
+  "trials_executed": 0,
+  "integrated": false,
+  "note": "Five starts are declared for a future evaluator. They are the authored workcell cube poses plus two repeat seeds. This branch did not execute them, did not check reachability, and did not read Gazebo ground truth.",
+  "trials": [
+    {"trial_id": "pp-1", "scene_id": "workcell", "seed": 1, "object": "cube_red", "start_xyz_m": [0.59, -0.23, 0.3202], "source": "workcell.sdf description", "runtime_status": "not_run", "independent_evaluation_result": null},
+    {"trial_id": "pp-2", "scene_id": "workcell", "seed": 1, "object": "cube_green", "start_xyz_m": [0.70, -0.19, 0.3202], "source": "workcell.sdf description", "runtime_status": "not_run", "independent_evaluation_result": null},
+    {"trial_id": "pp-3", "scene_id": "workcell", "seed": 1, "object": "cube_blue", "start_xyz_m": [0.79, -0.30, 0.3202], "source": "workcell.sdf description", "runtime_status": "not_run", "independent_evaluation_result": null},
+    {"trial_id": "pp-4", "scene_id": "workcell", "seed": 2, "object": "cube_red", "start_xyz_m": [0.59, -0.23, 0.3202], "source": "workcell.sdf description", "runtime_status": "not_run", "independent_evaluation_result": null},
+    {"trial_id": "pp-5", "scene_id": "workcell", "seed": 2, "object": "cube_green", "start_xyz_m": [0.70, -0.19, 0.3202], "source": "workcell.sdf description", "runtime_status": "not_run", "independent_evaluation_result": null}
+  ]
+}

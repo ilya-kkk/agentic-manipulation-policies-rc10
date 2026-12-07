@@ -1,0 +1,84 @@
+{
+  "agent": "manipulation",
+  "branch": "feature/manipulation",
+  "integrated": false,
+  "evaluation": "not_evaluated",
+  "physical_robot": false,
+  "paid_llm": false,
+  "compose_project_stopped": false,
+  "server_py_edited": false,
+  "client_py_edited": false,
+  "commands": [
+    {
+      "command": "python3 tests/manipulation/test_planning_scene.py",
+      "exit_code": 0,
+      "tests": 13,
+      "elapsed_s": 0.003
+    },
+    {
+      "command": "python3 tests/manipulation/test_collision.py",
+      "exit_code": 0,
+      "tests": 13,
+      "elapsed_s": 4.585
+    },
+    {
+      "command": "python3 tests/manipulation/test_gripper.py",
+      "exit_code": 0,
+      "tests": 16,
+      "elapsed_s": 0.008
+    },
+    {
+      "command": "python3 tests/manipulation/live_readonly.py",
+      "exit_code": 0,
+      "meaning": "The probe process finished. Exit 0 does not mean the octomap is a working collision backend."
+    },
+    {
+      "command": "docker exec rc10_amp-amp-bridge-1 bash -lc 'source /opt/ros/jazzy/setup.bash && source /ws/install/setup.bash && ros2 topic list | grep -Ei cloud|octomap|map|points'",
+      "exit_code": 0
+    }
+  ],
+  "measured": {
+    "octomap_frame": "world",
+    "octomap_resolution_m": 0.0,
+    "octomap_bytes": 0,
+    "octomap_cells_present": false,
+    "planning_scene_collision_object_ids": ["bin_bottom", "bin_east", "bin_north", "bin_south", "bin_west", "floor", "table"],
+    "attached_ids": [],
+    "acm_entries": 13,
+    "pointcloud_topic": "/camera/points",
+    "pointcloud_publisher": "optical_cloud RELIABLE KEEP_LAST 5",
+    "pointcloud_move_group_subscription": "BEST_EFFORT KEEP_LAST 5",
+    "filtered_cloud_topic_present": true,
+    "separate_octomap_topic": false,
+    "arm_moved": false,
+    "scene_diff_applied": false,
+    "min_clearance_m": null
+  },
+  "not_run": [
+    "MoveIt validity before and after an unknown sensed object",
+    "MoveIt OMPL detour around an obstacle",
+    "a saved MoveIt plan invalidated by moving a physical obstacle",
+    "octomap cell update after an object move, and clearing of stale cells",
+    "live finger ACM grant and readback on the shared robot",
+    "a Gazebo drop or pull that produces GRASP_LOST",
+    "five physical pick-and-place trials",
+    "Agent 5 TrialResult",
+    "private PlanningSceneMonitor",
+    "HTTP wiring of check(held), check(ignore), and GripperManager"
+  ],
+  "limitations": [
+    "The snapshot checker is box geometry plus the RC10 gripper boxes. It is not MoveIt FCL and not URDF mesh self-collision.",
+    "GetStateValidity has contact depth and no distance. min_clearance_m is null.",
+    "The planning-scene octomap payload is 0 bytes, so a point-cloud topic is not evidence of an occupancy backend.",
+    "An explicit perception box and a future octomap can describe the same surface. The octomap was not disabled and the explicit object was not deleted. Their coexistence was not measured.",
+    "OperationContext in episode.py still has no cancellation_event. GripperManager refuses to close without one.",
+    "Grasp-loss coverage is a measurement sequence in process, not a physical drop."
+  ],
+  "requests": [
+    "docs/development/requests/manipulation-hypothetical-check.md",
+    "docs/development/requests/manipulation-gripper-bridge.md",
+    "docs/development/requests/manipulation-scene-sync.md",
+    "docs/development/requests/manipulation-operation-context.md",
+    "docs/development/requests/manipulation-planning-scene-monitor.md"
+  ]
+}
