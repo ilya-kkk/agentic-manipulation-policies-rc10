@@ -37,10 +37,18 @@ def transfer(ep, target_color="red"):
         _, obj, lo, hi = max(objects, key=lambda row: row[0])
         return obj["id"], (lo + hi) / 2, lo, hi
 
+    def accurate_solutions(ik):
+        # amp.planning.ik POS_TOL_MM and ROT_TOL_DEG at the pinned revision.
+        # The SDK also returns diagnostic candidates outside those tolerances.
+        if not ik.get("reachable"):
+            return []
+        return [sol for sol in ik.get("solutions", [])
+                if sol["pos_err_mm"] <= 5.0 and sol["rot_err_deg"] <= 3.0]
+
     def choose_pose(center, yaw, duration, seed=None, stage="move"):
         pose = top_down(center, yaw)
         ik = ep.ik(pose, seed=seed, max=6)
-        solutions = ik.get("solutions") or []
+        solutions = accurate_solutions(ik)
         if not solutions:
             event("rejected_ik", move=stage, yaw=yaw, position=list(center))
             return None
@@ -81,7 +89,7 @@ def transfer(ep, target_color="red"):
     for yaw in (90, -90, 0, 180, 45, -45, 135, -135):
         # A kinematically reachable hover alone is insufficient. Verify the
         # lower endpoint can be reached with the same orientation.
-        grasp_ik = ep.ik(top_down(grasp, yaw), max=6).get("solutions") or []
+        grasp_ik = accurate_solutions(ep.ik(top_down(grasp, yaw), max=6))
         if not grasp_ik:
             continue
         preview = choose_pose(hover, yaw, 7.0, stage="approach")
