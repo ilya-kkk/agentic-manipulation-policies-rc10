@@ -1,0 +1,7 @@
+*
+!agent/
+!agent/**
+!dashboard/
+!dashboard/**
+!docker/
+!docker/**

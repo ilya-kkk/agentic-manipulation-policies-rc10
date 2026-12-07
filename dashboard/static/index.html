@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RC10 lab</title>
+  <link rel="stylesheet" href="/style.css?v=7">
+</head>
+<body>
+  <header id="status">
+    <span id="svc" class="pill bad">offline</span>
+    <span id="phase" class="pill">Idle</span>
+    <span id="model">model N/A</span>
+    <span id="elapsed">time N/A</span>
+    <span id="llm">llm N/A</span>
+    <span id="tools">tools N/A</span>
+    <span id="tokens">tokens N/A</span>
+    <span id="cost">cost N/A</span>
+    <span id="motions">moves N/A</span>
+    <span id="fps">3D N/A</span>
+    <span id="tcp">TCP N/A</span>
+    <span class="grow"></span>
+    <button type="button" id="show-live" class="on">Live</button>
+    <button type="button" id="show-history">History</button>
+  </header>
+  <main>
+    <div id="cams">
+      <figure data-cam="wrist"><img alt="Wrist"><figcaption><b>Wrist</b><i></i><button type="button" data-depth>Depth</button></figcaption></figure>
+      <figure data-cam="j1_mount"><img alt="J1 Mount"><figcaption><b>J1 Mount</b><i></i><button type="button" data-depth>Depth</button></figcaption></figure>
+      <figure data-cam="scene"><img alt="Scene"><figcaption><b>Scene</b><i></i><button type="button" data-depth>Depth</button></figcaption></figure>
+    </div>
+    <div id="split" title="Resize cameras"></div>
+    <section id="stage">
+      <div id="view">
+        <div id="view-note">Кубы двигаются как в симуляции. Стол и ящик стоят на месте.</div>
+        <div id="view-tools">
+          <button type="button" id="reset" title="Reset view">Reset</button>
+          <button type="button" id="full" title="Fullscreen">Full</button>
+          <button type="button" id="cloud" title="Perception cloud">Cloud</button>
+          <button type="button" id="frusta" title="Camera axes">Cams</button>
+        </div>
+      </div>
+      <div id="history-list" hidden>
+        <p id="history-note">Предыдущие запуски. Старые эпизоды без записи камер открываются как лог.</p>
+        <div id="history-items"></div>
+      </div>
+      <form id="ask">
+        <select id="model-pick" aria-label="Model">
+          <option value="">default (qwen3.8-flash)</option>
+          <option value="gemini-4-argon">gemini-4-argon</option>
+          <option value="opus-5.5">opus-5.5</option>
+          <option value="qwen3.8-flash" selected>qwen3.8-flash</option>
+        </select>
+        <textarea id="prompt" rows="2" placeholder="Напиши, что сделать рукой, и нажми Run"></textarea>
+        <button type="submit" id="run">Run</button>
+        <button type="button" id="stop">Stop</button>
+      </form>
+      <div id="replay" hidden>
+        <button type="button" id="replay-start" title="Start">|&lt;</button>
+        <button type="button" id="replay-play">Play</button>
+        <button type="button" id="replay-end" title="End">&gt;|</button>
+        <div id="timeline">
+          <div id="motion-spans"></div>
+          <input id="replay-range" type="range" min="0" max="1000" value="0">
+          <div id="markers"></div>
+        </div>
+        <span id="replay-clock">0:00 / 0:00</span>
+        <select id="replay-rate" aria-label="Speed">
+          <option value="0.25">0.25x</option>
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="2">2x</option>
+          <option value="4">4x</option>
+        </select>
+        <button type="button" id="replay-download">Download Agent Logs</button>
+        <div id="replay-prompt"></div>
+      </div>
+    </section>
+    <aside id="feed">
+      <div id="llm-frame">
+        <span>Frame sent to the model</span>
+        <img alt="" id="sent">
+      </div>
+      <ol id="events"></ol>
+    </aside>
+  </main>
+  <script type="module" src="/bundle.js?v=11"></script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+1796573507.678390 [87]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+{'connected_frames': ['base_link', 'link_1', 'link_2', 'link_3', 'link_4', 'link_5', 'link_6', 'flange', 'tool0', 'tcp', 'left_finger', 'right_finger'], 'joint_state_publishers': 1}

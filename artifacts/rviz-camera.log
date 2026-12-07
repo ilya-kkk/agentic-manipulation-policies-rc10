@@ -1,0 +1,9 @@
+QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-root'
+1796573776.655776 [87]      rviz2: selected interface "lo" is not multicast-capable: disabling multicast
+[0m[INFO] [1796573776.844648615] [rviz2]: Stereo is NOT SUPPORTED[0m
+[0m[INFO] [1796573776.844778826] [rviz2]: OpenGl version: 4.5 (GLSL 4.5)[0m
+[0m[INFO] [1796573776.886207823] [rviz2]: Stereo is NOT SUPPORTED[0m
+[0m[INFO] [1796573776.988763689] [rviz]: Subscribing to: /camera/points
+[0m
+[0m[INFO] [1796573777.035738319] [rviz2]: Stereo is NOT SUPPORTED[0m
+[0m[INFO] [1796573777.110006189] [rviz2]: Stereo is NOT SUPPORTED[0m

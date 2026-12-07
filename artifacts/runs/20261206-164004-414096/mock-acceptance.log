@@ -1,0 +1,4 @@
+kinematics {'status': 'PASS', 'samples': 20, 'max_xyz_m': 7.836087795503975e-06, 'max_angle_rad': 6.002930521345432e-06}
+motion {'status': 'PASS', 'movements': 12, 'max_joint_error_rad': 9.967099758795284e-05}
+detour {'status': 'PASS', 'direct_midpoint_collides': True, 'validated_samples': 79, 'max_increment_rad': 0.025, 'goal_error_rad': 8.949326090512688e-05}
+negative {'status': 'PASS', 'changed_scene_rejected': True, 'unreachable_rejected': True, 'consumed_rejected': True, 'cancel_result': ['Controller status 5, code 0']}

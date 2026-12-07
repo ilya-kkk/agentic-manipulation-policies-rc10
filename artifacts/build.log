@@ -1,0 +1,16 @@
+Starting >>> rc10_description
+Starting >>> rc10_examples
+Starting >>> rc10_perception
+Finished <<< rc10_perception [1.29s]
+Finished <<< rc10_description [1.38s]
+Starting >>> rc10_moveit_config
+Starting >>> rc10_simulation
+Finished <<< rc10_examples [1.91s]
+Starting >>> rc10_tests
+Finished <<< rc10_simulation [1.09s]
+Finished <<< rc10_moveit_config [1.18s]
+Starting >>> rc10_bringup
+Finished <<< rc10_tests [1.12s]
+Finished <<< rc10_bringup [1.07s]
+
+Summary: 7 packages finished [3.79s]

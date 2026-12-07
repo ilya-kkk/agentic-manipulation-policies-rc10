@@ -1,0 +1,16 @@
+1796573591.566934 [87]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+Traceback (most recent call last):
+  File "/ws/install/rc10_tests/lib/rc10_tests/obstacle.py", line 82, in <module>
+    main()
+  File "/ws/install/rc10_tests/lib/rc10_tests/obstacle.py", line 63, in main
+    c.execute_plan(c.plan_joints(goal))
+                   ^^^^^^^^^^^^^^^^^^^
+  File "/ws/install/rc10_examples/lib/python3.12/site-packages/rc10_examples/client.py", line 164, in plan_joints
+    return self._plan(group, Constraints(joint_constraints=goals), planner)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ws/install/rc10_examples/lib/python3.12/site-packages/rc10_examples/client.py", line 184, in _plan
+    self.success(res.error_code)
+  File "/ws/install/rc10_examples/lib/python3.12/site-packages/rc10_examples/client.py", line 130, in success
+    raise ValueError(f'MoveIt error {error.val}: {error.message}')
+ValueError: MoveIt error 99999: 
+[ros2run]: Process exited with failure 1

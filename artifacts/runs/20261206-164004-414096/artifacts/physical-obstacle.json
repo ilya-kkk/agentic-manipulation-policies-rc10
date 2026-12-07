@@ -1,0 +1,19 @@
+{
+  "blocked_by": [
+    [
+      "<octomap>",
+      "left_finger"
+    ],
+    [
+      "<octomap>",
+      "right_finger"
+    ],
+    [
+      "<octomap>",
+      "tool0"
+    ]
+  ],
+  "physical_contacts": 0,
+  "goal_error_rad": 0.00012936639568472685,
+  "contact_topic": "Publishers [Address, Message Type]:\n  tcp://100.83.19.33:35151, gz.msgs.Contacts\nSubscribers [Address, Message Type]:\n  tcp://100.83.19.33:39967, gz.msgs.Contacts\n"
+}

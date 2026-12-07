@@ -1,0 +1,36 @@
+jazzy-ros-base: Pulling from library/ros
+104d04e91517: Pulling fs layer
+679a9532c445: Pulling fs layer
+cc59e4b6026e: Pulling fs layer
+e2bf4e6c659b: Pulling fs layer
+245c91b0e5fd: Pulling fs layer
+421e68bf1bb5: Pulling fs layer
+496e3cba336d: Pulling fs layer
+71696cae854a: Pulling fs layer
+95154af607b2: Pulling fs layer
+ed20268f5d16: Pulling fs layer
+e6f0cda715c8: Download complete
+e2bf4e6c659b: Download complete
+496e3cba336d: Download complete
+71696cae854a: Download complete
+95154af607b2: Download complete
+ed20268f5d16: Download complete
+cc59e4b6026e: Download complete
+104d04e91517: Download complete
+8dc15465d3b4: Download complete
+245c91b0e5fd: Download complete
+245c91b0e5fd: Pull complete
+ed20268f5d16: Pull complete
+e2bf4e6c659b: Pull complete
+cc59e4b6026e: Pull complete
+421e68bf1bb5: Download complete
+679a9532c445: Download complete
+679a9532c445: Pull complete
+496e3cba336d: Pull complete
+71696cae854a: Pull complete
+95154af607b2: Pull complete
+421e68bf1bb5: Pull complete
+104d04e91517: Pull complete
+Digest: sha256:c7f97b40c5f31c00622bad14535a1fda6cc4d650f3c4c1b21e898cb68e68f75c
+Status: Downloaded newer image for ros:jazzy-ros-base
+docker.io/library/ros:jazzy-ros-base

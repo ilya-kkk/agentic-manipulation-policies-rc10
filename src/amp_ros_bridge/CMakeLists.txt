@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(amp_ros_bridge)
+find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
+file(GLOB scripts CONFIGURE_DEPENDS scripts/*.py)
+install(PROGRAMS ${scripts} DESTINATION lib/${PROJECT_NAME})
+ament_python_install_package(${PROJECT_NAME})
+ament_package()

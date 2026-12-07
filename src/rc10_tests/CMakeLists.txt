@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(rc10_tests)
+find_package(ament_cmake REQUIRED)
+file(GLOB scripts CONFIGURE_DEPENDS scripts/*.py)
+install(PROGRAMS ${scripts} DESTINATION lib/${PROJECT_NAME})
+ament_package()

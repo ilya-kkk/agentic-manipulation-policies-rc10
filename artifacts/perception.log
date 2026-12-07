@@ -1,0 +1,2 @@
+1796573429.792318 [87]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+{"shape": [240, 320, 3], "finite_depth": 60326, "finite_points": 60326, "optical_center": [0.0032697899732738733, 0.003269840031862259, 1.706594705581665], "depth_center_m": 1.706594705581665, "table_expected_m": 1.7096452570438805, "octomap_bytes": 190770, "octomap_resolution": 0.025}

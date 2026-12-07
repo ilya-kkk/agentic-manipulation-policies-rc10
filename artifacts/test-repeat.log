@@ -1,0 +1,21 @@
+1796573679.786767 [87]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+{'blocked_by': [('<octomap>', 'left_finger'), ('<octomap>', 'right_finger'), ('<octomap>', 'tool0')], 'physical_contacts': 0, 'goal_error_rad': 8.215597514116268e-05, 'contact_topic': 'Publishers [Address, Message Type]:\n  tcp://172.21.0.3:43377, gz.msgs.Contacts\nSubscribers [Address, Message Type]:\n  tcp://172.21.0.3:40511, gz.msgs.Contacts\n'}
+1796573703.396291 [87]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+TCP target 0.59 -0.23 0.49999919155517153
+Traceback (most recent call last):
+  File "/ws/install/rc10_examples/lib/rc10_examples/pick_place.py", line 135, in <module>
+    main()
+  File "/ws/install/rc10_examples/lib/rc10_examples/pick_place.py", line 121, in main
+    results.append(pick(c,'cube_'+col,.59+i*.05,.28))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ws/install/rc10_examples/lib/rc10_examples/pick_place.py", line 67, in pick
+    go(c,x,y,z+.18)
+  File "/ws/install/rc10_examples/lib/rc10_examples/pick_place.py", line 53, in go
+    plan = c.plan_joints(c.ik(goal,seed))
+                         ^^^^^^^^^^^^^^^
+  File "/ws/install/rc10_examples/lib/python3.12/site-packages/rc10_examples/client.py", line 123, in ik
+    self.success(result.error_code)
+  File "/ws/install/rc10_examples/lib/python3.12/site-packages/rc10_examples/client.py", line 130, in success
+    raise ValueError(f'MoveIt error {error.val}: {error.message}')
+ValueError: MoveIt error -31: 
+[ros2run]: Process exited with failure 1

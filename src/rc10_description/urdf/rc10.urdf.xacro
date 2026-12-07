@@ -1,0 +1,26 @@
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rc10">
+  <xacro:arg name="mode" default="mock"/>
+  <xacro:arg name="tcp_xyz" default="0 0 0.095"/>
+  <xacro:arg name="tcp_rpy" default="0 0 0"/>
+  <xacro:arg name="tool_file" default="$(find rc10_description)/urdf/gripper.xacro"/>
+  <xacro:include filename="arm.xacro"/>
+  <xacro:macro name="fixed" params="name parent child xyz rpy:='0 0 0'">
+    <joint name="${name}" type="fixed"><parent link="${parent}"/><child link="${child}"/><origin xyz="${xyz}" rpy="${rpy}"/></joint>
+  </xacro:macro>
+  <link name="world"/><xacro:fixed name="anchor" parent="world" child="base_link" xyz="0 0 0" rpy="0 0 3.14159265"/>
+  <link name="flange"/><xacro:fixed name="mount" parent="link_6" child="flange" xyz="0 0 0.059"/>
+  <xacro:include filename="$(arg tool_file)"/>
+  <link name="tcp"/><xacro:fixed name="tool_center" parent="tool0" child="tcp" xyz="$(arg tcp_xyz)" rpy="$(arg tcp_rpy)"/>
+  <xacro:macro name="controlled" params="name initial:=0">
+    <joint name="${name}"><command_interface name="position"/><state_interface name="position"><param name="initial_value">${initial}</param></state_interface><state_interface name="velocity"/></joint>
+  </xacro:macro>
+  <xacro:property name="mode" value="$(arg mode)"/>
+  <xacro:include filename="$(find rc10_description)/urdf/cameras.xacro"/>
+  <ros2_control name="RC10" type="system">
+    <hardware><plugin>${'gz_ros2_control/GazeboSimSystem' if mode=='sim' else 'mock_components/GenericSystem'}</plugin></hardware>
+    <xacro:controlled name="joint_1"/><xacro:controlled name="joint_2"/><xacro:controlled name="joint_3"/>
+    <xacro:controlled name="joint_4"/><xacro:controlled name="joint_5"/><xacro:controlled name="joint_6"/>
+    <xacro:controlled name="left_slide" initial="0.03"/><xacro:controlled name="right_slide" initial="0.03"/>
+  </ros2_control>
+  <xacro:if value="${mode=='sim'}"><gazebo><plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin"><parameters>$(find rc10_moveit_config)/config/controllers.yaml</parameters></plugin></gazebo></xacro:if>
+</robot>

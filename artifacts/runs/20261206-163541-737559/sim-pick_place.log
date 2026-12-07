@@ -1,0 +1,19 @@
+TCP target 0.59 -0.23 0.49999919155517153
+TCP target 0.59 -0.23 0.33399919155517155
+TCP target 0.59 -0.23 0.3589991915551715
+TCP target 0.59 -0.23 0.47999919155517157
+TCP target 0.59 0.28 0.49
+Traceback (most recent call last):
+  File "/ws/install/rc10_examples/lib/rc10_examples/pick_place.py", line 135, in <module>
+    main()
+  File "/ws/install/rc10_examples/lib/rc10_examples/pick_place.py", line 121, in main
+    results.append(pick(c,'cube_'+col,.59+i*.05,.28))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ws/install/rc10_examples/lib/rc10_examples/pick_place.py", line 82, in pick
+    go(c,drop_x,drop_y,.49)
+  File "/ws/install/rc10_examples/lib/rc10_examples/pick_place.py", line 55, in go
+    c.execute_plan(plan)
+  File "/ws/install/rc10_examples/lib/python3.12/site-packages/rc10_examples/client.py", line 263, in execute_plan
+    raise ValueError('Scene or robot state changed since planning')
+ValueError: Scene or robot state changed since planning
+[ros2run]: Process exited with failure 1

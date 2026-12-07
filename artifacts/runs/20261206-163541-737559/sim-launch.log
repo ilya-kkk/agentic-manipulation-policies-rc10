@@ -1,0 +1,690 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-06-16-36-09-671708-thinkpad-3077
+[INFO] [launch]: Default logging verbosity is set to INFO
+WARNING:root:[33;21mCannot infer URDF from `/ws/install/rc10_moveit_config/share/rc10_moveit_config`. -- using config/rc10.urdf[0m
+WARNING:root:[33;21mCannot infer SRDF from `/ws/install/rc10_moveit_config/share/rc10_moveit_config`. -- using config/rc10.srdf[0m
+[INFO] [robot_state_publisher-1]: process started with pid [3084]
+[INFO] [gz-2]: process started with pid [3085]
+[INFO] [create-3]: process started with pid [3086]
+[INFO] [parameter_bridge-4]: process started with pid [3087]
+[INFO] [optical_cloud.py-5]: process started with pid [3088]
+[INFO] [static_transform_publisher-6]: process started with pid [3089]
+[INFO] [static_transform_publisher-7]: process started with pid [3090]
+[INFO] [spawner-8]: process started with pid [3091]
+[INFO] [move_group-9]: process started with pid [3092]
+[INFO] [scene.py-10]: process started with pid [3093]
+[static_transform_publisher-7] [0m[INFO] [1796574969.824307066] [tf_camera_optical_frame]: Spinning until stopped - publishing transform
+[static_transform_publisher-7] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-7] rotation: ('-0.500000', '0.500000', '-0.500000', '0.500000')
+[static_transform_publisher-7] from 'camera_link' to 'camera_optical_frame'[0m
+[static_transform_publisher-6] [0m[INFO] [1796574969.824398344] [tf_camera_link]: Spinning until stopped - publishing transform
+[static_transform_publisher-6] translation: ('1.650000', '0.000000', '1.550000')
+[static_transform_publisher-6] rotation: ('-0.398609', '0.000000', '0.917121', '0.000000')
+[static_transform_publisher-6] from 'world' to 'camera_link'[0m
+[robot_state_publisher-1] [0m[INFO] [1796574969.824574685] [robot_state_publisher]: Robot initialized[0m
+[create-3] [0m[INFO] [1796574969.835180249] [ros_gz_sim]: Waiting messages on topic [robot_description].[0m
+[move_group-9] [0m[INFO] [1796574969.925022777] [move_group.moveit.moveit.ros.rdf_loader]: Loaded robot model in 0 seconds[0m
+[move_group-9] [0m[INFO] [1796574969.925132981] [move_group.moveit.moveit.core.robot_model]: Loading robot model 'rc10'...[0m
+[move_group-9] [0m[INFO] [1796574969.925154980] [move_group.moveit.moveit.core.robot_model]: No root/virtual joint specified in SRDF. Assuming fixed joint[0m
+[move_group-9] [0m[INFO] [1796574969.954629455] [move_group.moveit.moveit.kinematics.kdl_kinematics_plugin]: Joint weights for group 'arm': 1 1 1 1 1 1[0m
+[move_group-9] [0m[INFO] [1796574970.056089579] [move_group.moveit.moveit.ros.planning_scene_monitor]: Publishing maintained planning scene on 'monitored_planning_scene'[0m
+[move_group-9] [0m[INFO] [1796574970.056301118] [move_group.moveit.moveit.ros.moveit_cpp]: Listening to 'joint_states' for joint states[0m
+[move_group-9] [0m[INFO] [1796574970.056843897] [move_group.moveit.moveit.ros.current_state_monitor]: Listening to joint states on topic 'joint_states'[0m
+[move_group-9] [0m[INFO] [1796574970.057392752] [move_group.moveit.moveit.ros.planning_scene_monitor]: Listening to '/attached_collision_object' for attached collision objects[0m
+[move_group-9] [0m[INFO] [1796574970.057436820] [move_group.moveit.moveit.ros.planning_scene_monitor]: Stopping existing planning scene publisher.[0m
+[move_group-9] [0m[INFO] [1796574970.057560782] [move_group.moveit.moveit.ros.planning_scene_monitor]: Stopped publishing maintained planning scene.[0m
+[move_group-9] [0m[INFO] [1796574970.058303856] [move_group.moveit.moveit.ros.planning_scene_monitor]: Publishing maintained planning scene on 'monitored_planning_scene'[0m
+[move_group-9] [0m[INFO] [1796574970.058409171] [move_group.moveit.moveit.ros.planning_scene_monitor]: Starting planning scene monitor[0m
+[move_group-9] [0m[INFO] [1796574970.059219639] [move_group.moveit.moveit.ros.planning_scene_monitor]: Listening to '/planning_scene'[0m
+[move_group-9] [0m[INFO] [1796574970.059246876] [move_group.moveit.moveit.ros.planning_scene_monitor]: Starting world geometry update monitor for collision objects, attached objects, octomap updates.[0m
+[move_group-9] [0m[INFO] [1796574970.059668347] [move_group.moveit.moveit.ros.planning_scene_monitor]: Listening to 'collision_object'[0m
+[move_group-9] [0m[INFO] [1796574970.060081298] [move_group.moveit.moveit.ros.planning_scene_monitor]: Listening to 'planning_scene_world' for planning scene world geometry[0m
+[spawner-8] [0m[INFO] [1796574970.162149649] [spawner_joint_state_broadcaster]: waiting for service /controller_manager/list_controllers to become available...[0m
+[gz-2] [1;33mWarning [Utils.cc:132][0m [/sdf/world[@name="workcell"]/model[@name="camera"]/link[@name="body"]/sensor[@name="rgbd"]/gz_frame_id:/ws/install/rc10_simulation/share/rc10_simulation/worlds/workcell.sdf:L329]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[move_group-9] [0m[INFO] [1796574970.196281613] [move_group.moveit.moveit.ros.pointcloud_octomap_updater]: Listening to '/camera/points' using message filter with target frame 'world '[0m
+[move_group-9] [0m[INFO] [1796574970.210977928] [move_group.moveit.moveit.ros.planning_pipeline]: Successfully loaded planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574970.212695659] [move_group]: Try loading adapter 'default_planning_request_adapters/ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574970.213650691] [move_group]: Loaded adapter 'default_planning_request_adapters/ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574970.213672969] [move_group]: Try loading adapter 'default_planning_request_adapters/ValidateWorkspaceBounds'[0m
+[move_group-9] [0m[INFO] [1796574970.213934930] [move_group]: Loaded adapter 'default_planning_request_adapters/ValidateWorkspaceBounds'[0m
+[move_group-9] [0m[INFO] [1796574970.213956301] [move_group]: Try loading adapter 'default_planning_request_adapters/CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574970.213988706] [move_group]: Loaded adapter 'default_planning_request_adapters/CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574970.214001556] [move_group]: Try loading adapter 'default_planning_request_adapters/CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574970.214020901] [move_group]: Loaded adapter 'default_planning_request_adapters/CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574970.215666698] [move_group]: Try loading adapter 'default_planning_response_adapters/AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574970.217772308] [move_group]: Loaded adapter 'default_planning_response_adapters/AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574970.217790535] [move_group]: Try loading adapter 'default_planning_response_adapters/ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574970.218949912] [move_group]: Loaded adapter 'default_planning_response_adapters/ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574970.218972330] [move_group]: Try loading adapter 'default_planning_response_adapters/DisplayMotionPath'[0m
+[move_group-9] [0m[INFO] [1796574970.219642214] [move_group]: Loaded adapter 'default_planning_response_adapters/DisplayMotionPath'[0m
+[move_group-9] [0m[INFO] [1796574970.224436788] [move_group.moveit.moveit.planners.pilz.joint_limits_aggregator]: Reading limits from namespace robot_description_planning[0m
+[move_group-9] [0m[INFO] [1796574970.231679875] [move_group.moveit.moveit.planners.pilz.command_planner]: Available plugins: pilz_industrial_motion_planner/PlanningContextLoaderCIRC pilz_industrial_motion_planner/PlanningContextLoaderLIN pilz_industrial_motion_planner/PlanningContextLoaderPTP [0m
+[move_group-9] [0m[INFO] [1796574970.231712978] [move_group.moveit.moveit.planners.pilz.command_planner]: About to load: pilz_industrial_motion_planner/PlanningContextLoaderCIRC[0m
+[move_group-9] [0m[INFO] [1796574970.233082847] [move_group.moveit.moveit.planners.pilz.command_planner]: Registered Algorithm [CIRC][0m
+[move_group-9] [0m[INFO] [1796574970.233109525] [move_group.moveit.moveit.planners.pilz.command_planner]: About to load: pilz_industrial_motion_planner/PlanningContextLoaderLIN[0m
+[move_group-9] [0m[INFO] [1796574970.233945064] [move_group.moveit.moveit.planners.pilz.command_planner]: Registered Algorithm [LIN][0m
+[move_group-9] [0m[INFO] [1796574970.233967901] [move_group.moveit.moveit.planners.pilz.command_planner]: About to load: pilz_industrial_motion_planner/PlanningContextLoaderPTP[0m
+[move_group-9] [0m[INFO] [1796574970.234816709] [move_group.moveit.moveit.planners.pilz.command_planner]: Registered Algorithm [PTP][0m
+[move_group-9] [0m[INFO] [1796574970.234843038] [move_group.moveit.moveit.ros.planning_pipeline]: Successfully loaded planner 'Pilz Industrial Motion Planner'[0m
+[move_group-9] [0m[INFO] [1796574970.236356912] [move_group]: Try loading adapter 'default_planning_request_adapters/ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574970.236481992] [move_group]: Loaded adapter 'default_planning_request_adapters/ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574970.236497705] [move_group]: Try loading adapter 'default_planning_request_adapters/ValidateWorkspaceBounds'[0m
+[move_group-9] [0m[INFO] [1796574970.236702260] [move_group]: Loaded adapter 'default_planning_request_adapters/ValidateWorkspaceBounds'[0m
+[move_group-9] [0m[INFO] [1796574970.236718812] [move_group]: Try loading adapter 'default_planning_request_adapters/CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574970.236754149] [move_group]: Loaded adapter 'default_planning_request_adapters/CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574970.236769933] [move_group]: Try loading adapter 'default_planning_request_adapters/CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574970.236807017] [move_group]: Loaded adapter 'default_planning_request_adapters/CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574970.238269420] [move_group]: Try loading adapter 'default_planning_response_adapters/ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574970.239069621] [move_group]: Loaded adapter 'default_planning_response_adapters/ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574970.239089036] [move_group]: Try loading adapter 'default_planning_response_adapters/DisplayMotionPath'[0m
+[move_group-9] [0m[INFO] [1796574970.239607652] [move_group]: Loaded adapter 'default_planning_response_adapters/DisplayMotionPath'[0m
+[move_group-9] [0m[INFO] [1796574970.261921525] [move_group.moveit.moveit.plugins.simple_controller_manager]: Added FollowJointTrajectory controller for arm_controller[0m
+[move_group-9] [0m[INFO] [1796574970.263566414] [move_group.moveit.moveit.plugins.simple_controller_manager]: Added FollowJointTrajectory controller for gripper_controller[0m
+[move_group-9] [0m[INFO] [1796574970.263762100] [move_group.moveit.moveit.plugins.simple_controller_manager]: Returned 2 controllers in list[0m
+[move_group-9] [0m[INFO] [1796574970.263804421] [move_group.moveit.moveit.plugins.simple_controller_manager]: Returned 2 controllers in list[0m
+[move_group-9] [0m[INFO] [1796574970.264070084] [move_group.moveit.moveit.ros.trajectory_execution_manager]: Trajectory execution is managing controllers[0m
+[move_group-9] [0m[INFO] [1796574970.264098229] [move_group]: MoveGroup debug mode is ON[0m
+[move_group-9] [0m[INFO] [1796574970.286197420] [move_group.moveit.moveit.planners.pilz.move_group_sequence_action]: initialize move group sequence action[0m
+[move_group-9] [0m[INFO] [1796574970.290182085] [move_group.moveit.moveit.planners.pilz.joint_limits_aggregator]: Reading limits from namespace robot_description_planning[0m
+[move_group-9] [0m[INFO] [1796574970.290505015] [move_group.moveit.moveit.planners.pilz.joint_limits_aggregator]: Reading limits from namespace robot_description_planning[0m
+[move_group-9] [0m[INFO] [1796574970.292367100] [move_group.moveit.moveit.ros.move_group.executable]: 
+[move_group-9] 
+[move_group-9] ********************************************************
+[move_group-9] * MoveGroup using: 
+[move_group-9] *     - apply_planning_scene_service
+[move_group-9] *     - clear_octomap_service
+[move_group-9] *     - get_group_urdf
+[move_group-9] *     - load_geometry_from_file
+[move_group-9] *     - CartesianPathService
+[move_group-9] *     - execute_trajectory_action
+[move_group-9] *     - get_planning_scene_service
+[move_group-9] *     - kinematics_service
+[move_group-9] *     - move_action
+[move_group-9] *     - motion_plan_service
+[move_group-9] *     - query_planners_service
+[move_group-9] *     - state_validation_service
+[move_group-9] *     - save_geometry_to_file
+[move_group-9] *     - SequenceAction
+[move_group-9] *     - SequenceService
+[move_group-9] ********************************************************
+[move_group-9] [0m
+[move_group-9] [0m[INFO] [1796574970.292449579] [move_group.moveit.moveit.ros.move_group.context]: MoveGroup context using pipeline ompl[0m
+[move_group-9] [0m[INFO] [1796574970.292468714] [move_group.moveit.moveit.ros.move_group.context]: MoveGroup context initialization complete[0m
+[move_group-9] [96mLoading 'move_group/ApplyPlanningSceneService'...[0m
+[move_group-9] [96mLoading 'move_group/ClearOctomapService'...[0m
+[move_group-9] [96mLoading 'move_group/GetUrdfService'...[0m
+[move_group-9] [96mLoading 'move_group/LoadGeometryFromFileService'...[0m
+[move_group-9] [96mLoading 'move_group/MoveGroupCartesianPathService'...[0m
+[move_group-9] [96mLoading 'move_group/MoveGroupExecuteTrajectoryAction'...[0m
+[move_group-9] [96mLoading 'move_group/MoveGroupGetPlanningSceneService'...[0m
+[move_group-9] [96mLoading 'move_group/MoveGroupKinematicsService'...[0m
+[move_group-9] [96mLoading 'move_group/MoveGroupMoveAction'...[0m
+[move_group-9] [96mLoading 'move_group/MoveGroupPlanService'...[0m
+[move_group-9] [96mLoading 'move_group/MoveGroupQueryPlannersService'...[0m
+[move_group-9] [96mLoading 'move_group/MoveGroupStateValidationService'...[0m
+[move_group-9] [96mLoading 'move_group/SaveGeometryToFileService'...[0m
+[move_group-9] [96mLoading 'pilz_industrial_motion_planner/MoveGroupSequenceAction'...[0m
+[move_group-9] [96mLoading 'pilz_industrial_motion_planner/MoveGroupSequenceService'...[0m
+[move_group-9] 
+[move_group-9] [92mYou can start planning now![0m
+[move_group-9] 
+[create-3] [0m[INFO] [1796574970.470880807] [ros_gz_sim]: Entity creation successful.[0m
+[scene.py-10] Installed scene: ['floor', 'table', 'post', 'bin_bottom', 'bin_north', 'bin_south', 'bin_east', 'bin_west']
+[INFO] [create-3]: process has finished cleanly [pid 3086]
+[INFO] [scene.py-10]: process has finished cleanly [pid 3093]
+[parameter_bridge-4] [0m[INFO] [1796574970.870995273] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/clock (gz.msgs.Clock) -> /clock (rosgraph_msgs/msg/Clock)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796574970.872038231] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd/image (gz.msgs.Image) -> /camera/color/image_raw (sensor_msgs/msg/Image)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796574970.874171147] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd/depth_image (gz.msgs.Image) -> /camera/depth/image_raw (sensor_msgs/msg/Image)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796574970.874931401] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd/camera_info (gz.msgs.CameraInfo) -> /camera/color/camera_info (sensor_msgs/msg/CameraInfo)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796574970.875819598] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd/camera_info (gz.msgs.CameraInfo) -> /camera/depth/camera_info (sensor_msgs/msg/CameraInfo)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796574970.876601292] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd/points (gz.msgs.PointCloudPacked) -> /camera/body_points (sensor_msgs/msg/PointCloud2)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796574970.877482995] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/cube_red/pose (gz.msgs.Pose) -> /truth/cube_red (geometry_msgs/msg/PoseStamped)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796574970.878951823] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/cube_green/pose (gz.msgs.Pose) -> /truth/cube_green (geometry_msgs/msg/PoseStamped)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796574970.880126704] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/cube_blue/pose (gz.msgs.Pose) -> /truth/cube_blue (geometry_msgs/msg/PoseStamped)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796574970.880946041] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/probe/contacts (gz.msgs.Contacts) -> /probe/contacts (ros_gz_interfaces/msg/Contacts)] (Lazy 0)[0m
+[gz-2] [0m[INFO] [1796574972.182115813] [gz_ros_control]: [gz_ros2_control] Fixed joint ['anchor'] (Entity='83') is skipped.[0m
+[gz-2] [0m[INFO] [1796574972.183484704] [gz_ros_control]: Loading controller_manager[0m
+[gz-2] [0m[INFO] [1796574972.199129773] [controller_manager]: Using ROS clock for triggering controller manager cycles.[0m
+[gz-2] [33m[WARN] [1796574972.199174399] [controller_manager]: The resource manager is not yet initialized, will wait for the robot description to initialize it..[0m
+[gz-2] [0m[INFO] [1796574972.203863590] [controller_manager]: Subscribing to '/robot_description' topic for robot description.[0m
+[gz-2] [33m[WARN] [1796574972.203916946] [gz_ros_control]: Waiting RM to load and initialize hardware...[0m
+[gz-2] [0m[INFO] [1796574972.205193931] [controller_manager]: Received robot description from topic.[0m
+[gz-2] [0m[INFO] [1796574972.205245890] [controller_manager]: Enforcing command limits is disabled. Command limits from URDF will be ignored.[0m
+[gz-2] [0m[INFO] [1796574972.209236074] [gz_ros_control]: The position_proportional_gain has been set to: 0.1[0m
+[gz-2] [0m[INFO] [1796574972.209293271] [gz_ros_control]: Loading joint: joint_1[0m
+[gz-2] [0m[INFO] [1796574972.209310032] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796574972.209324768] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209350468] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796574972.209367718] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796574972.209385317] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796574972.209398307] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209431690] [gz_ros_control]: Loading joint: joint_2[0m
+[gz-2] [0m[INFO] [1796574972.209443981] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796574972.209455504] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209465491] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796574972.209476735] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796574972.209488188] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796574972.209499083] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209515076] [gz_ros_control]: Loading joint: joint_3[0m
+[gz-2] [0m[INFO] [1796574972.209527647] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796574972.209539938] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209552369] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796574972.209564312] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796574972.209574718] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796574972.209586311] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209602373] [gz_ros_control]: Loading joint: joint_4[0m
+[gz-2] [0m[INFO] [1796574972.209613827] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796574972.209624861] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209635267] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796574972.209647768] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796574972.209656847] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796574972.209668649] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209684991] [gz_ros_control]: Loading joint: joint_5[0m
+[gz-2] [0m[INFO] [1796574972.209695327] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796574972.209705873] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209717466] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796574972.209728710] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796574972.209740024] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796574972.209750569] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209765584] [gz_ros_control]: Loading joint: joint_6[0m
+[gz-2] [0m[INFO] [1796574972.209776130] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796574972.209786675] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209797500] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796574972.209808535] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796574972.209819499] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796574972.209828997] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209843872] [gz_ros_control]: Loading joint: left_slide[0m
+[gz-2] [0m[INFO] [1796574972.209853859] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796574972.209862799] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209873484] [gz_ros_control]: 			 found initial value: 0.030000[0m
+[gz-2] [0m[INFO] [1796574972.209884797] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796574972.209895762] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796574972.209906866] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209948699] [gz_ros_control]: Loading joint: right_slide[0m
+[gz-2] [0m[INFO] [1796574972.209966438] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796574972.209979707] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.209991510] [gz_ros_control]: 			 found initial value: 0.030000[0m
+[gz-2] [0m[INFO] [1796574972.210005826] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796574972.210020353] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796574972.210034181] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796574972.210166384] [controller_manager]: Initialize hardware 'RC10' [0m
+[gz-2] [33m[WARN] [1796574972.210187684] [controller_manager.hardware_component.system.RC10]: Executor is not available during hardware component initialization for 'RC10'. Skipping node creation![0m
+[gz-2] [0m[INFO] [1796574972.210255985] [controller_manager]: Successful initialization of hardware 'RC10'[0m
+[gz-2] [0m[INFO] [1796574972.210427926] [controller_manager]: Activating component 'RC10'.[0m
+[gz-2] [0m[INFO] [1796574972.210448528] [resource_manager]: 'configure' hardware 'RC10' [0m
+[gz-2] [0m[INFO] [1796574972.210457049] [gz_ros_control]: System Successfully configured![0m
+[gz-2] [0m[INFO] [1796574972.210468432] [resource_manager]: Successful 'configure' of hardware 'RC10'[0m
+[gz-2] [0m[INFO] [1796574972.210479536] [resource_manager]: 'activate' hardware 'RC10' [0m
+[gz-2] [0m[INFO] [1796574972.210496996] [resource_manager]: Successful 'activate' of hardware 'RC10'[0m
+[gz-2] [33m[WARN] [1796574972.210531775] [controller_manager]: Component 'RC10' does not have read or write statistics initialized, skipping registration.[0m
+[gz-2] [0m[INFO] [1796574972.210546092] [controller_manager]: Resource Manager has been successfully initialized. Starting Controller Manager services...[0m
+[spawner-8] [0m[INFO] [1796574972.418272896] [spawner_joint_state_broadcaster]: [96mSetting controller param "params_file" to "['/tmp/launch_params_d4t3i0y0']" for [1mjoint_state_broadcaster[0m[0m
+[gz-2] [0m[INFO] [1796574972.419605681] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'[0m
+[gz-2] [0m[INFO] [1796574972.419668815] [controller_manager]: Loading controller 'joint_state_broadcaster'[0m
+[gz-2] [0m[INFO] [1796574972.424991434] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: --ros-args --params-file /ws/install/rc10_moveit_config/share/rc10_moveit_config/config/controllers.yaml -p use_sim_time:=true --params-file /tmp/launch_params_d4t3i0y0 --param use_sim_time:=true [0m
+[spawner-8] [0m[INFO] [1796574972.433686662] [spawner_joint_state_broadcaster]: [94mLoaded [1mjoint_state_broadcaster[0m[0m
+[gz-2] [0m[INFO] [1796574972.434584637] [controller_manager]: Configuring controller: 'joint_state_broadcaster'[0m
+[gz-2] [0m[INFO] [1796574972.434764050] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published[0m
+[gz-2] [0m[INFO] [1796574972.442821449] [controller_manager]: Activating controllers: [ joint_state_broadcaster ][0m
+[gz-2] [33m[WARN] [1796574974.257497436] [gz_ros_control]:  Desired controller update period (0.01 s) is slower than the gazebo simulation period (0.002 s).[0m
+[gz-2] [0m[INFO] [1796574974.688902672] [controller_manager]: Successfully switched controllers![0m
+[spawner-8] [0m[INFO] [1796574974.700144750] [spawner_joint_state_broadcaster]: [92mConfigured and activated [1mjoint_state_broadcaster[0m[0m
+[spawner-8] [0m[INFO] [1796574974.705856089] [spawner_joint_state_broadcaster]: [96mSetting controller param "params_file" to "['/tmp/launch_params_d4t3i0y0']" for [1marm_controller[0m[0m
+[gz-2] [0m[INFO] [1796574974.707028457] [controller_manager]: Loading controller : 'arm_controller' of type 'joint_trajectory_controller/JointTrajectoryController'[0m
+[gz-2] [0m[INFO] [1796574974.707082791] [controller_manager]: Loading controller 'arm_controller'[0m
+[gz-2] [0m[INFO] [1796574974.712104971] [controller_manager]: Controller 'arm_controller' node arguments: --ros-args --params-file /ws/install/rc10_moveit_config/share/rc10_moveit_config/config/controllers.yaml -p use_sim_time:=true --params-file /tmp/launch_params_d4t3i0y0 --param use_sim_time:=true [0m
+[spawner-8] [0m[INFO] [1796574974.740606217] [spawner_joint_state_broadcaster]: [94mLoaded [1marm_controller[0m[0m
+[gz-2] [0m[INFO] [1796574974.740888920] [controller_manager]: Configuring controller: 'arm_controller'[0m
+[gz-2] [0m[INFO] [1796574974.741115754] [arm_controller]: No specific joint names are used for command interfaces. Using 'joints' parameter.[0m
+[gz-2] [0m[INFO] [1796574974.741162196] [arm_controller]: Command interfaces are [position] and state interfaces are [position velocity].[0m
+[gz-2] [0m[INFO] [1796574974.741203749] [arm_controller]: Using 'splines' interpolation method.[0m
+[gz-2] [0m[INFO] [1796574974.743119471] [arm_controller]: Action status changes will be monitored at 20.00 Hz.[0m
+[gz-2] [0m[INFO] [1796574974.747302270] [arm_controller]: Setting initial scaling factor to 1.000000[0m
+[gz-2] [0m[INFO] [1796574974.747337538] [arm_controller]: No scaling interface set. This controller will not read speed scaling from the hardware.[0m
+[gz-2] [0m[INFO] [1796574974.749474716] [controller_manager]: Activating controllers: [ arm_controller ][0m
+[gz-2] [0m[INFO] [1796574974.758999342] [arm_controller]: action_execution_timeout is disabled (set to 0.0)[0m
+[gz-2] [0m[INFO] [1796574974.759081401] [controller_manager]: Successfully switched controllers![0m
+[spawner-8] [0m[INFO] [1796574974.770097205] [spawner_joint_state_broadcaster]: [92mConfigured and activated [1marm_controller[0m[0m
+[spawner-8] [0m[INFO] [1796574974.775266672] [spawner_joint_state_broadcaster]: [96mSetting controller param "params_file" to "['/tmp/launch_params_d4t3i0y0']" for [1mgripper_controller[0m[0m
+[gz-2] [0m[INFO] [1796574974.776164438] [controller_manager]: Loading controller : 'gripper_controller' of type 'joint_trajectory_controller/JointTrajectoryController'[0m
+[gz-2] [0m[INFO] [1796574974.776207947] [controller_manager]: Loading controller 'gripper_controller'[0m
+[gz-2] [0m[INFO] [1796574974.776499939] [controller_manager]: Controller 'gripper_controller' node arguments: --ros-args --params-file /ws/install/rc10_moveit_config/share/rc10_moveit_config/config/controllers.yaml -p use_sim_time:=true --params-file /tmp/launch_params_d4t3i0y0 --param use_sim_time:=true [0m
+[spawner-8] [0m[INFO] [1796574974.790099673] [spawner_joint_state_broadcaster]: [94mLoaded [1mgripper_controller[0m[0m
+[gz-2] [0m[INFO] [1796574974.790385869] [controller_manager]: Configuring controller: 'gripper_controller'[0m
+[gz-2] [0m[INFO] [1796574974.790560044] [gripper_controller]: No specific joint names are used for command interfaces. Using 'joints' parameter.[0m
+[gz-2] [0m[INFO] [1796574974.790600899] [gripper_controller]: Command interfaces are [position] and state interfaces are [position velocity].[0m
+[gz-2] [0m[INFO] [1796574974.790622409] [gripper_controller]: Using 'splines' interpolation method.[0m
+[gz-2] [0m[INFO] [1796574974.792064142] [gripper_controller]: Action status changes will be monitored at 20.00 Hz.[0m
+[gz-2] [0m[INFO] [1796574974.794894880] [gripper_controller]: Setting initial scaling factor to 1.000000[0m
+[gz-2] [0m[INFO] [1796574974.794936852] [gripper_controller]: No scaling interface set. This controller will not read speed scaling from the hardware.[0m
+[gz-2] [0m[INFO] [1796574974.799314847] [controller_manager]: Activating controllers: [ gripper_controller ][0m
+[gz-2] [0m[INFO] [1796574974.808904073] [controller_manager]: Successfully switched controllers![0m
+[spawner-8] [0m[INFO] [1796574974.820375569] [spawner_joint_state_broadcaster]: [92mConfigured and activated [1mgripper_controller[0m[0m
+[INFO] [spawner-8]: process has finished cleanly [pid 3091]
+[move_group-9] [0m[INFO] [1796574980.656527125] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574980.656599896] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574980.656691453] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574980.656738594] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574980.656752422] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574980.656780567] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574980.656827218] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574980.657631542] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574980.657816612] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574980.699548409] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574980.700578449] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574980.701312026] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574980.727348516] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574980.727446358] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574981.596126437] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574981.649907313] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574981.656352307] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574981.656523899] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574981.656579909] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574981.656597089] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574981.656639481] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574981.656689066] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574981.657168853] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574981.657251331] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574981.684310602] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574981.684916865] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574981.685341690] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574981.717394164] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574981.717445774] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574982.586168053] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574982.640953488] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574982.646319976] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574982.646444916] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574982.646495339] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574982.646508888] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574982.646540385] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574982.646579005] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574982.646971215] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574982.647059420] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574982.677023187] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574982.677540686] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574982.678087168] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574982.707884651] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574982.707940452] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574983.576118010] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574983.629515983] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574983.636488955] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574983.636632891] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574983.636666763] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574983.636679334] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574983.636707199] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574983.636742956] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574983.637087816] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574983.637150321] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574983.662972073] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574983.663438032] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574983.663909787] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574983.687832086] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574983.687895918] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574984.556056517] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574984.608928969] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574984.616250992] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574984.616341852] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574984.616379285] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574984.616391367] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574984.616437460] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574984.616473287] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574984.616837422] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574984.616906701] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574984.645755166] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574984.646248641] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574984.646741348] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574984.678127236] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574984.678171863] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574985.546129034] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574985.599143755] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574985.606383372] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574985.606547840] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574985.606615723] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574985.606634649] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574985.606671942] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574985.606720480] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574985.607167233] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574985.607250341] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574985.637709065] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574985.638214902] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574985.638898755] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574985.667702738] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574985.667748552] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574986.536039627] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574986.589345512] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574986.596278820] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574986.596409557] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574986.596497762] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574986.596510752] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574986.596541969] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574986.596576330] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574986.596892137] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574986.596996615] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574986.624136852] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574986.624594361] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574986.625067513] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574986.657779915] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574986.657833481] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574987.526052978] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574987.579655474] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574987.586374241] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574987.586485702] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574987.586524183] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574987.586536894] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574987.586568880] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574987.586610014] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574987.586992098] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574987.587062495] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574987.616745888] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574987.617462985] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574987.618068131] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574987.657664891] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574987.657713638] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574988.526141468] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574988.579759826] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574988.586448913] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574988.586557301] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574988.586596969] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574988.586608842] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574988.586636497] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574988.586707453] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574988.587095613] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574988.587175438] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574988.615551538] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574988.616173515] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574988.616673835] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574988.647646094] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574988.647695958] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574989.516297826] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574989.569069127] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574989.577014810] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574989.577117752] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574989.577152461] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574989.577191012] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574989.577235149] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574989.577278100] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574989.577627011] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574989.577694195] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574989.604869155] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574989.605322613] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574989.605811200] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574989.638321019] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574989.638409084] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574990.506711556] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574990.559354643] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574990.566906022] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574990.567015738] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574990.567064764] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574990.567082503] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574990.567120564] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574990.567169521] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574990.567605241] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574990.567687161] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574990.597110422] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574990.597612557] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574990.598520731] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574990.627670018] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574990.627718764] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574991.496310642] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574991.549634938] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574991.556206211] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574991.556324028] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574991.556374940] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574991.556391212] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574991.556443241] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574991.556493175] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574991.556881056] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574991.556957459] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574991.582164810] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574991.582616104] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574991.583048541] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574991.608025287] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574991.608069424] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574992.476426500] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574992.529844248] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574992.536235339] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574992.536323265] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574992.536366844] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574992.536379136] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574992.536406303] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574992.536458891] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574992.536798514] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574992.536860949] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574992.825722265] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574992.837827787] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574992.838920404] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574992.888024393] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574992.888091717] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574994.735957437] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796574994.779209568] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574994.786290452] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574994.786407291] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574994.786477828] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574994.786494798] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574994.786533000] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574994.786580210] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574994.787045332] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574994.787137868] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574994.811286206] [move_group.moveit.moveit.core.kinematic_constraints]: Constraint satisfied:: Joint name: 'joint_1', actual value: -0.000045, desired value: 0.000000, tolerance_above: 0.000100, tolerance_below: 0.000100[0m
+[move_group-9] [0m[INFO] [1796574994.811335581] [move_group.moveit.moveit.core.kinematic_constraints]: Constraint satisfied:: Joint name: 'joint_2', actual value: 0.650014, desired value: 0.650000, tolerance_above: 0.000100, tolerance_below: 0.000100[0m
+[move_group-9] [0m[INFO] [1796574994.811351295] [move_group.moveit.moveit.core.kinematic_constraints]: Constraint satisfied:: Joint name: 'joint_3', actual value: -0.449958, desired value: -0.450000, tolerance_above: 0.000100, tolerance_below: 0.000100[0m
+[move_group-9] [0m[INFO] [1796574994.811365192] [move_group.moveit.moveit.core.kinematic_constraints]: Constraint satisfied:: Joint name: 'joint_4', actual value: 0.100003, desired value: 0.100000, tolerance_above: 0.000100, tolerance_below: 0.000100[0m
+[move_group-9] [0m[INFO] [1796574994.811379509] [move_group.moveit.moveit.core.kinematic_constraints]: Constraint satisfied:: Joint name: 'joint_5', actual value: 0.399953, desired value: 0.400000, tolerance_above: 0.000100, tolerance_below: 0.000100[0m
+[move_group-9] [0m[INFO] [1796574994.811393267] [move_group.moveit.moveit.core.kinematic_constraints]: Constraint satisfied:: Joint name: 'joint_6', actual value: -0.000090, desired value: 0.000000, tolerance_above: 0.000100, tolerance_below: 0.000100[0m
+[move_group-9] [0m[INFO] [1796574994.811477632] [move_group.moveit.moveit.core.moveit_collision_detection_fcl]: Found a contact between 'route_probe' (type 'Object') and 'left_finger' (type 'Robot link'), which constitutes a collision. Contact information is not stored.[0m
+[move_group-9] [0m[INFO] [1796574994.811501097] [move_group.moveit.moveit.core.moveit_collision_detection_fcl]: Collision checking is considered complete (collision was found and 0 contacts are stored)[0m
+[move_group-9] [31m[ERROR] [1796574994.837752470] [move_group.moveit.moveit.planners.ompl.planner_manager]: ./src/ompl/geometric/planners/rrt/src/RRTConnect.cpp:265 - arm/arm[RRTConnect]: Unable to sample any valid states for goal tree[0m
+[move_group-9] [31m[ERROR] [1796574994.837873080] [move_group.moveit.moveit.planners.ompl.planner_manager]: ./src/ompl/geometric/planners/rrt/src/RRTConnect.cpp:265 - arm/arm[RRTConnect]: Unable to sample any valid states for goal tree[0m
+[move_group-9] [31m[ERROR] [1796574994.837982866] [move_group.moveit.moveit.planners.ompl.planner_manager]: ./src/ompl/geometric/planners/rrt/src/RRTConnect.cpp:265 - arm/arm[RRTConnect]: Unable to sample any valid states for goal tree[0m
+[move_group-9] [33m[WARN] [1796574994.838074423] [move_group.moveit.moveit.planners.ompl.planner_manager]: ./src/ompl/tools/multiplan/src/ParallelPlan.cpp:138 - ParallelPlan::solve(): Unable to find solution by any of the threads in 0.050823 seconds[0m
+[move_group-9] [31m[ERROR] [1796574994.838123589] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Unable to solve the planning problem[0m
+[move_group-9] [31m[ERROR] [1796574994.838227928] [move_group]: Planner 'OMPL' failed with error code FAILURE[0m
+[move_group-9] [31m[ERROR] [1796574994.838260821] [move_group.moveit.moveit.ros.move_group.plan_service]: Generating a plan with planning pipeline failed.[0m
+[move_group-9] [0m[INFO] [1796574994.874942653] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796574994.876502417] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796574994.876620933] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796574994.876668562] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796574994.876684276] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796574994.876726737] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796574994.876779954] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796574994.877187250] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796574994.877270078] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796574995.423288827] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796574995.438947020] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796574995.442181711] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796574995.958231271] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796574995.958273593] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796574999.256128935] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796575001.312365701] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796575001.316265884] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796575001.316373504] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796575001.316408842] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796575001.316436498] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796575001.316465062] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796575001.316496978] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796575001.316819351] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796575001.316882345] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796575001.534297357] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796575001.556258946] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796575001.558235087] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796575001.658165681] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796575001.658209959] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796575001.815640341] [arm_controller]: Got request to cancel goal[0m
+[gz-2] [0m[INFO] [1796575001.815682663] [arm_controller]: Canceling active action goal because cancel callback received.[0m
+[move_group-9] [0m[INFO] [1796575001.879801642] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796575001.886659820] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796575001.886835114] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796575001.886907117] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796575001.886930932] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796575001.886986663] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796575001.887064113] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796575001.887651382] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796575001.887748248] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796575001.903679800] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796575001.904012858] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796575001.904288021] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[move_group-9] [0m[INFO] [1796575005.831160355] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796575005.836187728] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796575005.836296466] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796575005.836344236] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796575005.836361346] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796575005.836400386] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796575005.836499416] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796575005.836778350] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'gripper[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796575005.836847420] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796575005.843597422] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796575005.843788290] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796575005.843888228] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796575005.857564853] [gripper_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796575005.857604801] [gripper_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796575006.106040392] [gripper_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796575006.129197347] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796575006.136514017] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796575006.136623872] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796575006.136661655] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796575006.136674365] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796575006.136707748] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796575006.136745949] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796575006.137160718] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796575006.137256117] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796575007.680570403] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796575007.804854290] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796575007.807211051] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796575007.937650688] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796575007.937715568] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796575012.526109648] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796575012.910267575] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796575012.916502246] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'pilz_industrial_motion_planner'[0m
+[move_group-9] [0m[INFO] [1796575012.916613429] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796575012.916663782] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796575012.916678588] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796575012.916710294] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796575012.916758902] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796575012.916993628] [move_group]: Calling Planner 'Pilz Industrial Motion Planner'[0m
+[move_group-9] [0m[INFO] [1796575012.917060463] [move_group.moveit.moveit.planners.pilz.trajectory_generator]: Generating LIN trajectory...[0m
+[move_group-9] [0m[INFO] [1796575012.919291028] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796575012.920457536] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796575012.957452190] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796575012.957502683] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796575014.246002637] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796575014.279041449] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796575014.286358336] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796575014.286483765] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796575014.286530976] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796575014.286548296] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796575014.286590129] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796575014.286648863] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796575014.286972005] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'gripper[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796575014.287039119] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796575014.304319972] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796575014.304808840] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796575014.305005645] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796575014.326937098] [gripper_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796575014.326975649] [gripper_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796575014.775985485] [gripper_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796575014.789117246] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796575014.796590012] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'pilz_industrial_motion_planner'[0m
+[move_group-9] [0m[INFO] [1796575014.796723682] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796575014.796788562] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796575014.796806440] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796575014.796846458] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796575014.796895624] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796575014.797103602] [move_group]: Calling Planner 'Pilz Industrial Motion Planner'[0m
+[move_group-9] [0m[INFO] [1796575014.797125113] [move_group.moveit.moveit.planners.pilz.trajectory_generator]: Generating LIN trajectory...[0m
+[move_group-9] [0m[INFO] [1796575014.797732356] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796575014.798039854] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796575014.817487300] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796575014.817533603] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796575015.316084512] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796575015.659377252] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796575015.666458854] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'pilz_industrial_motion_planner'[0m
+[move_group-9] [0m[INFO] [1796575015.666606283] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796575015.666670185] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796575015.666689251] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796575015.666752664] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796575015.666836680] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796575015.667068682] [move_group]: Calling Planner 'Pilz Industrial Motion Planner'[0m
+[move_group-9] [0m[INFO] [1796575015.667094034] [move_group.moveit.moveit.planners.pilz.trajectory_generator]: Generating LIN trajectory...[0m
+[move_group-9] [0m[INFO] [1796575015.668312642] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796575015.668892719] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[gz-2] [0m[INFO] [1796575015.697361108] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796575015.697401544] [arm_controller]: Accepted new action goal[0m
+[gz-2] [0m[INFO] [1796575016.806263949] [arm_controller]: Goal reached, success![0m
+[move_group-9] [0m[INFO] [1796575016.909158380] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-9] [0m[INFO] [1796575016.916302418] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-9] [0m[INFO] [1796575016.916405081] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-9] [0m[INFO] [1796575016.916452850] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-9] [33m[WARN] [1796575016.916466119] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-9] [0m[INFO] [1796575016.916494264] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-9] [0m[INFO] [1796575016.916531907] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-9] [0m[INFO] [1796575016.916905123] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-9] [0m[INFO] [1796575016.916988161] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-9] [0m[INFO] [1796575026.984436125] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-9] [0m[INFO] [1796575027.785118383] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-9] [0m[INFO] [1796575027.790758171] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[parameter_bridge-4] [0m[INFO] [1796575028.386233344] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[static_transform_publisher-7] [0m[INFO] [1796575028.386231878] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[robot_state_publisher-1] [0m[INFO] [1796575028.386236208] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[INFO] [move_group-9]: sending signal 'SIGINT' to process[move_group-9]
+[INFO] [static_transform_publisher-7]: sending signal 'SIGINT' to process[static_transform_publisher-7]
+[INFO] [static_transform_publisher-6]: sending signal 'SIGINT' to process[static_transform_publisher-6]
+[INFO] [optical_cloud.py-5]: sending signal 'SIGINT' to process[optical_cloud.py-5]
+[INFO] [parameter_bridge-4]: process has finished cleanly [pid 3087]
+[ERROR] [static_transform_publisher-7]: process has died [pid 3090, exit code -2, cmd '/opt/ros/jazzy/lib/tf2_ros/static_transform_publisher --frame-id camera_link --child-frame-id camera_optical_frame --x 0 --y 0 --z 0 --roll -1.570796327 --pitch 0 --yaw -1.570796327 --ros-args -r __node:=tf_camera_optical_frame --params-file /tmp/launch_params_cs7vdhpc'].
+[INFO] [gz-2]: sending signal 'SIGINT' to process[gz-2]
+[ERROR] [static_transform_publisher-6]: process has died [pid 3089, exit code -2, cmd '/opt/ros/jazzy/lib/tf2_ros/static_transform_publisher --frame-id world --child-frame-id camera_link --x 1.65 --y 0 --z 1.55 --roll 0 --pitch 0.82 --yaw 3.14159265 --ros-args -r __node:=tf_camera_link --params-file /tmp/launch_params_n4pge_j0'].
+[INFO] [robot_state_publisher-1]: sending signal 'SIGINT' to process[robot_state_publisher-1]
+[static_transform_publisher-6] [0m[INFO] [1796575028.386745480] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[move_group-9] [0m[INFO] [1796575028.386819311] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[move_group-9] [0m[INFO] [1796575028.396753157] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[optical_cloud.py-5] Traceback (most recent call last):
+[optical_cloud.py-5]   File "/ws/install/rc10_perception/lib/rc10_perception/optical_cloud.py", line 33, in <module>
+[optical_cloud.py-5]     rclpy.spin(node)
+[optical_cloud.py-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[optical_cloud.py-5]     executor.spin_once()
+[optical_cloud.py-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 926, in spin_once
+[optical_cloud.py-5]     self._spin_once_impl(timeout_sec)
+[optical_cloud.py-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 907, in _spin_once_impl
+[optical_cloud.py-5]     handler, entity, node = self.wait_for_ready_callbacks(
+[optical_cloud.py-5]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[optical_cloud.py-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 877, in wait_for_ready_callbacks
+[optical_cloud.py-5]     return next(self._cb_iter)
+[optical_cloud.py-5]            ^^^^^^^^^^^^^^^^^^^
+[optical_cloud.py-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 822, in _wait_for_ready_callbacks
+[optical_cloud.py-5]     if sub.callback_group.can_execute(sub):
+[optical_cloud.py-5]        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[optical_cloud.py-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/callback_groups.py", line 103, in can_execute
+[optical_cloud.py-5]     assert weakref.ref(entity) in self.entities
+[optical_cloud.py-5]            ^^^^^^^^^^^^^^^^^^^
+[optical_cloud.py-5] KeyboardInterrupt
+[optical_cloud.py-5] 
+[optical_cloud.py-5] During handling of the above exception, another exception occurred:
+[optical_cloud.py-5] 
+[optical_cloud.py-5] Traceback (most recent call last):
+[optical_cloud.py-5]   File "/ws/install/rc10_perception/lib/rc10_perception/optical_cloud.py", line 35, in <module>
+[optical_cloud.py-5]     node.destroy_node()
+[optical_cloud.py-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1962, in destroy_node
+[robot_state_publisher-1] [0m[INFO] [1796575028.399516540] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[optical_cloud.py-5]     self.destroy_service(self._services[0])
+[optical_cloud.py-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1886, in destroy_service
+[optical_cloud.py-5]     service.destroy()
+[optical_cloud.py-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/service.py", line 123, in destroy
+[optical_cloud.py-5]     self.__service.destroy_when_not_in_use()
+[optical_cloud.py-5] KeyboardInterrupt
+[move_group-9] Stack trace (most recent call last):
+[move_group-9] #6    Object "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2", at 0xffffffffffffffff, in 
+[move_group-9] #5    Object "/opt/ros/jazzy/lib/moveit_ros_move_group/move_group", at 0x5c40a521aa14, in _start
+[move_group-9] #4    Object "/usr/lib/x86_64-linux-gnu/libc.so.6", at 0x7190b8cef28a, in __libc_start_main
+[move_group-9] #3    Object "/usr/lib/x86_64-linux-gnu/libc.so.6", at 0x7190b8cef1c9, in 
+[move_group-9] #2    Object "/opt/ros/jazzy/lib/moveit_ros_move_group/move_group", at 0x5c40a52194e7, in main
+[move_group-9] #1    Object "/opt/ros/jazzy/lib/librclcpp.so", at 0x7190b92d82f7, in rclcpp::Executor::~Executor()
+[move_group-9] #0    Object "/opt/ros/jazzy/lib/librclcpp.so", at 0x7190b92d2dde, in 
+[move_group-9] Segmentation fault (Address not mapped to object [0x71907c072170])
+[gz-2] [0m[INFO] [1796575028.480442618] [controller_manager.pal_statistics]: Async messages lost 0[0m
+[gz-2] [0m[INFO] [1796575028.480499266] [controller_manager.pal_statistics]: publish_async_failures_ 0[0m
+[gz-2] [0m[INFO] [1796575028.483492803] [controller_manager.pal_statistics]: Async messages lost 0[0m
+[gz-2] [0m[INFO] [1796575028.483532966] [controller_manager.pal_statistics]: publish_async_failures_ 1[0m
+[ERROR] [move_group-9]: process has died [pid 3092, exit code -11, cmd '/opt/ros/jazzy/lib/moveit_ros_move_group/move_group --ros-args --params-file /tmp/launch_params_e_ee9ysa --params-file /tmp/launch_params_c181aef3 --params-file /tmp/launch_params__y1sf0eu'].
+[ERROR] [optical_cloud.py-5]: process has died [pid 3088, exit code -2, cmd '/ws/install/rc10_perception/lib/rc10_perception/optical_cloud.py --ros-args --params-file /tmp/launch_params_f7rksgqi'].
+[INFO] [robot_state_publisher-1]: process has finished cleanly [pid 3084]
+[INFO] [gz-2]: process has finished cleanly [pid 3085]

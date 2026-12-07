@@ -1,0 +1,406 @@
+"""Read recorded lab sessions and older episode traces.
+
+Replay data stays on disk. Callers ask for one timestamp at a time. Nothing here
+publishes to ROS or starts a task.
+"""
+import io
+import json
+import re
+import time
+import zipfile
+from pathlib import Path
+
+SESSION_ID = re.compile(r"[0-9]{8}-[0-9]{6}")
+FRAME_FILE = re.compile(r"(wrist|j1_mount|scene)/\d{6}\.jpg")
+SECRET_WORD = ("key", "token", "secret", "authorization", "password", "credential")
+
+
+def scrub_text(text):
+    if not isinstance(text, str):
+        return text
+    parts = []
+    for token in text.split():
+        lowered = token.lower()
+        if lowered.startswith("sk-") or lowered.startswith("bearer") or "api_key" in lowered:
+            parts.append("[redacted]")
+        else:
+            parts.append(token)
+    return " ".join(parts)
+
+
+def scrub(value, limit=4000):
+    if isinstance(value, str):
+        value = scrub_text(value)
+        return value if len(value) <= limit else value[:limit] + "…"
+    if isinstance(value, dict):
+        out = {}
+        for key, item in list(value.items())[:40]:
+            if any(word in str(key).lower() for word in SECRET_WORD):
+                continue
+            if key in {"blobs", "image", "images_b64"}:
+                continue
+            out[str(key)[:80]] = scrub(item, limit)
+        return out
+    if isinstance(value, list):
+        return [scrub(item, limit) for item in value[:30]]
+    if isinstance(value, float):
+        return round(value, 6)
+    return value
+
+
+_JSONL = {}
+
+
+def load_jsonl(path):
+    if not path.is_file():
+        return []
+    stat = path.stat()
+    key = (stat.st_mtime_ns, stat.st_size)
+    cached = _JSONL.get(str(path))
+    if cached and cached[0] == key:
+        return cached[1]
+    rows = []
+    for line in path.read_text(errors="replace").splitlines():
+        try:
+            rows.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    _JSONL[str(path)] = (key, rows)
+    return rows
+
+
+def motion_spans(path):
+    """Intervals where the arm or gripper actually moved, from the recorded joints."""
+    rows = load_jsonl(path / "state.jsonl")
+    spans = []
+    start = None
+    end = None
+    previous = None
+    previous_t = None
+
+    def close():
+        nonlocal start, end
+        if start is not None and end is not None and end - start >= 0.2:
+            spans.append([round(start, 3), round(end, 3)])
+        start = None
+        end = None
+
+    for row in rows:
+        joints = row.get("joints") or {}
+        stamp = row.get("t")
+        if stamp is None or not joints:
+            continue
+        moving = row.get("activity") == "executing"
+        if previous and not moving:
+            delta = max(abs(float(joints.get(name, 0)) - float(previous.get(name, 0))) for name in joints)
+            moving = delta > 0.012
+        if moving:
+            if start is None:
+                start = previous_t if previous_t is not None else stamp
+            end = stamp
+        elif start is not None and end is not None and stamp - end > 0.45:
+            close()
+        previous = joints
+        previous_t = stamp
+    close()
+    return spans
+
+
+def nearest(rows, stamp):
+    lo, hi = 0, len(rows)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        moment = rows[mid].get("t")
+        if moment is not None and moment <= stamp + 1e-3:
+            lo = mid + 1
+        else:
+            hi = mid
+    if lo == 0:
+        return rows[0] if rows else None
+    return rows[lo - 1]
+
+
+def trace_events(episode):
+    rows = []
+    for rel in ("trace/agent.jsonl", "trace/kernel.jsonl", "kernel_cwd/trace.jsonl"):
+        for obj in load_jsonl(episode / rel):
+            data = obj.get("data") if isinstance(obj.get("data"), dict) else {}
+            kind = obj.get("kind") or "trace"
+            if kind in {"agent.llm.thinking"}:
+                continue
+            summary = kind
+            if kind == "agent.run.begin":
+                summary = "task started"
+            elif kind == "agent.tool.call":
+                summary = f"tool {data.get('name') or ''}".strip()
+            elif kind == "agent.tool.result":
+                summary = f"tool result {data.get('name') or ''}".strip()
+                if data.get("is_error"):
+                    summary += " failed"
+            elif kind == "kernel.exec.begin":
+                summary = "python"
+            elif kind == "kernel.exec.result":
+                summary = "python error" if data.get("error") else "python finished"
+            elif kind == "sdk.call":
+                path = str(data.get("path") or "")
+                if path in {"_episode", "api/agent/observation", "api/agent/wait"}:
+                    continue
+                summary = f"{data.get('method')} {path} -> {data.get('status')}"
+            elif kind == "agent.run.end":
+                summary = "agent loop finished"
+            rows.append({
+                "id": f"{episode.name}-{obj.get('seq')}-{len(rows)}",
+                "t": obj.get("t"),
+                "type": kind,
+                "source": obj.get("src") or "trace",
+                "status": "error" if data.get("is_error") or data.get("error") else (obj.get("lvl") or "info"),
+                "summary": scrub(summary, 400),
+                "detail": scrub(data),
+            })
+    rows.sort(key=lambda item: (item.get("t") is None, item.get("t") or 0))
+    return rows
+
+
+def episode_meta(path):
+    raw = {}
+    episode_file = path / "episode.json"
+    if episode_file.is_file():
+        try:
+            raw = json.loads(episode_file.read_text())
+        except json.JSONDecodeError:
+            raw = {}
+    events = trace_events(path)
+    started = next((ev["t"] for ev in events if ev.get("t")), None)
+    ended = events[-1]["t"] if events and events[-1].get("t") else None
+    finished = any(ev["type"] == "agent.run.end" for ev in events)
+    failed = any(ev["status"] == "error" for ev in events[-5:]) if events else False
+    status = "completed" if finished and not failed else "failed" if events else "failed"
+    if finished and not failed:
+        status = "completed"
+    return {
+        "id": path.name,
+        "source": "episode",
+        "prompt": scrub(raw.get("instruction") or "", 2000),
+        "model": None,
+        "status": status,
+        "session_status": status,
+        "started": started,
+        "ended": ended,
+        "elapsed_s": None if started is None or ended is None else round(ended - started, 3),
+        "replay": "log",
+        "error": None if events else "trace is missing",
+        "episode_id": path.name,
+    }
+
+
+class Library:
+    def __init__(self, root):
+        self.root = Path(root)
+        self.sessions = self.root / "sessions"
+        self.episodes = self.root / "episodes"
+
+    def _check(self, session_id):
+        if not SESSION_ID.fullmatch(session_id or ""):
+            raise KeyError(session_id)
+
+    def session_path(self, session_id):
+        self._check(session_id)
+        path = self.sessions / session_id
+        if (path / "metadata.json").is_file():
+            return path
+        legacy = self.episodes / session_id
+        if legacy.is_dir():
+            return legacy
+        raise KeyError(session_id)
+
+    def _read_meta(self, path):
+        try:
+            return json.loads((path / "metadata.json").read_text())
+        except (OSError, json.JSONDecodeError):
+            return {}
+
+    def list_sessions(self, active_id=None):
+        found = []
+        linked = set()
+        if self.sessions.is_dir():
+            for path in self.sessions.iterdir():
+                if not path.is_dir() or not SESSION_ID.fullmatch(path.name):
+                    continue
+                meta = self._read_meta(path)
+                if not meta:
+                    continue
+                if meta.get("episode_id"):
+                    linked.add(meta["episode_id"])
+                status = meta.get("session_status") or "running"
+                error = meta.get("error")
+                elapsed = meta.get("elapsed_s")
+                if status == "running" and path.name != active_id:
+                    status = "failed"
+                    error = error or "session was still marked running"
+                elif status == "running" and meta.get("started"):
+                    elapsed = round(time.time() - float(meta["started"]), 3)
+                record = {}
+                record_path = path / "record.json"
+                if record_path.is_file():
+                    try:
+                        record = json.loads(record_path.read_text())
+                    except json.JSONDecodeError:
+                        record = {}
+                found.append({
+                    "id": path.name,
+                    "source": "session",
+                    "prompt": meta.get("prompt") or meta.get("instruction") or "",
+                    "model": meta.get("model"),
+                    "status": status,
+                    "started": meta.get("started"),
+                    "ended": meta.get("ended"),
+                    "elapsed_s": elapsed,
+                    "replay": "full" if (path / "state.jsonl").is_file() or (path / "frames.jsonl").is_file() else "log",
+                    "frames": record.get("frames") or {},
+                    "error": error,
+                })
+        if self.episodes.is_dir():
+            for path in self.episodes.iterdir():
+                if not path.is_dir() or path.name in linked or not SESSION_ID.fullmatch(path.name):
+                    continue
+                if not (path / "trace" / "agent.jsonl").is_file() and not (path / "episode.json").is_file():
+                    continue
+                found.append(episode_meta(path))
+        found.sort(key=lambda item: item.get("started") or 0, reverse=True)
+        return found
+
+    def detail(self, session_id, active_id=None):
+        path = self.session_path(session_id)
+        if (path / "metadata.json").is_file():
+            meta = self._read_meta(path)
+            status = meta.get("session_status") or "running"
+            prompt = meta.get("prompt") or meta.get("instruction") or ""
+            started = meta.get("started")
+            source = "session"
+            replay = "full" if (path / "state.jsonl").is_file() or (path / "frames.jsonl").is_file() else "log"
+            error = meta.get("error")
+            model = meta.get("model")
+            ended = meta.get("ended")
+            elapsed = meta.get("elapsed_s")
+            if status == "running" and session_id != active_id:
+                status = "failed"
+                error = error or "session was still marked running"
+            elif status == "running" and started:
+                elapsed = round(time.time() - float(started), 3)
+        else:
+            meta = episode_meta(path)
+            status = meta["status"]
+            prompt = meta["prompt"]
+            started = meta["started"]
+            source = "episode"
+            replay = "log"
+            error = meta["error"]
+            model = None
+            ended = meta["ended"]
+            elapsed = meta["elapsed_s"]
+        duration = self._duration(path, started)
+        return {
+            "id": session_id, "source": source, "prompt": prompt, "model": model,
+            "status": status, "started": started, "ended": ended, "elapsed_s": elapsed,
+            "duration_s": duration, "replay": replay, "error": error,
+            "motion": motion_spans(path) if replay == "full" else [],
+        }
+
+    def _duration(self, path, started):
+        last = 0.0
+        for name in ("state.jsonl", "frames.jsonl", "traj.jsonl"):
+            rows = load_jsonl(path / name)
+            if rows and rows[-1].get("t") is not None:
+                last = max(last, float(rows[-1]["t"]))
+        events = self.events(path, started)
+        for ev in events:
+            if ev.get("rel") is not None:
+                last = max(last, float(ev["rel"]))
+        return round(last, 3)
+
+    def events(self, path, started=None):
+        if (path / "agent_events.jsonl").is_file():
+            rows = load_jsonl(path / "agent_events.jsonl")
+            base = started
+            if base is None:
+                meta = self._read_meta(path)
+                base = meta.get("started")
+            for row in rows:
+                row["rel"] = None if base is None or row.get("t") is None else round(row["t"] - base, 3)
+            return rows
+        rows = trace_events(path)
+        base = started if started is not None else next((row.get("t") for row in rows if row.get("t")), None)
+        for row in rows:
+            row["rel"] = None if base is None or row.get("t") is None else round(row["t"] - base, 3)
+        return rows
+
+    def events_for(self, session_id):
+        path = self.session_path(session_id)
+        info = self.detail(session_id)
+        return self.events(path, info.get("started"))
+
+    def sample(self, session_id, stamp):
+        path = self.session_path(session_id)
+        states = load_jsonl(path / "state.jsonl")
+        trajs = load_jsonl(path / "traj.jsonl")
+        frames = load_jsonl(path / "frames.jsonl")
+        state = nearest(states, stamp) or {}
+        traj = nearest(trajs, stamp)
+        chosen = {}
+        first = {}
+        for row in frames:
+            cam = row.get("cam")
+            if not cam or not row.get("file"):
+                continue
+            first.setdefault(cam, row["file"])
+            if row.get("t") is None or row["t"] > stamp + 1e-3:
+                continue
+            chosen[cam] = row["file"]
+        for cam, file in first.items():
+            chosen.setdefault(cam, file)
+        return {
+            "t": None if state.get("t") is None else state.get("t"),
+            "joints": state.get("joints"),
+            "tcp": state.get("tcp"),
+            "objects": state.get("objects") or {},
+            "activity": state.get("activity"),
+            "trajectory": None if traj is None else {
+                "id": traj.get("id"), "names": traj.get("names"),
+                "joints": traj.get("joints"), "goal_q": traj.get("goal_q"),
+                "tcp": traj.get("tcp") or [],
+            },
+            "frames": chosen,
+            "partial": not states and not frames,
+        }
+
+    def frame_path(self, session_id, rel):
+        if not FRAME_FILE.fullmatch(rel or ""):
+            raise KeyError(rel)
+        path = self.session_path(session_id)
+        file_path = (path / "cameras" / rel).resolve()
+        root = (path / "cameras").resolve()
+        if not str(file_path).startswith(str(root) + "/") or not file_path.is_file():
+            raise KeyError(rel)
+        return file_path
+
+    def logs_zip(self, session_id):
+        path = self.session_path(session_id)
+        info = self.detail(session_id)
+        info["prompt"] = scrub(info.get("prompt") or "", 4000)
+        events = self.events(path, info.get("started"))
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("metadata.json", json.dumps(scrub(info), indent=2) + "\n")
+            archive.writestr("prompt.txt", (info.get("prompt") or "") + "\n")
+            body = "".join(json.dumps(scrub(ev)) + "\n" for ev in events)
+            archive.writestr("agent_events.jsonl", body)
+            log_path = path / "agent.log"
+            if log_path.is_file():
+                archive.writestr("agent.log", scrub_text(log_path.read_text(errors="replace")))
+            else:
+                lines = []
+                for ev in events:
+                    clock = ev.get("t")
+                    lines.append(f"{clock} [{ev.get('source')}] {ev.get('type')} {ev.get('status')} {ev.get('summary')}")
+                archive.writestr("agent.log", "\n".join(lines) + "\n")
+        return buf.getvalue()

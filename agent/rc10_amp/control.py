@@ -1,0 +1,535 @@
+"""One-task supervisor for the dashboard.
+
+The browser never reaches this process. It accepts a single instruction, starts the
+existing `python -m rc10_amp` entry with an argument list (not a shell string), and
+tails the AMP trace that entry already writes. Cancel stops the process and asks the
+bridge to cancel the active FollowJointTrajectory goal.
+"""
+import json
+import os
+import signal
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+BRIDGE = os.environ.get("BRIDGE_URL", "http://127.0.0.1:8710").rstrip("/")
+ART = Path(os.environ.get("AMP_ARTIFACTS", "/artifacts"))
+SESSIONS = ART / "sessions"
+PORT = int(os.environ.get("AGENT_PORT", "8720"))
+MODELS = {"gemini-4-argon", "opus-5.5", "qwen3.8-flash"}
+SECRET = os.environ.get("OPENROUTER_API_KEY", "")
+
+LOCK = threading.Lock()
+TASKS = {}
+ACTIVE = None
+SEQ = 0
+
+
+def redact(text):
+    if not isinstance(text, str):
+        return text
+    if SECRET and SECRET in text:
+        text = text.replace(SECRET, "[redacted]")
+    lowered = text.lower()
+    if "api_key" in lowered or "bearer " in lowered or "sk-" in lowered:
+        out = []
+        for token in text.split():
+            if token.lower().startswith("sk-") or token.lower().startswith("bearer"):
+                out.append("[redacted]")
+            else:
+                out.append(token)
+        text = " ".join(out)
+    return text
+
+
+def clip(value, limit):
+    if isinstance(value, str):
+        value = redact(value)
+        return value if len(value) <= limit else value[:limit] + "…"
+    if isinstance(value, dict):
+        return {str(k)[:80]: clip(v, limit) for k, v in list(value.items())[:40]}
+    if isinstance(value, list):
+        return [clip(v, limit) for v in value[:30]]
+    if isinstance(value, float):
+        return round(value, 6)
+    return value
+
+
+def bridge_json(path, body, timeout=8):
+    req = urllib.request.Request(BRIDGE + path, data=json.dumps(body).encode(), method="POST")
+    req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            return json.load(response)
+    except Exception as exc:
+        return {"ok": False, "message": str(exc)}
+
+
+def bridge_stop():
+    return bridge_json("/api/stop", {})
+
+
+def session_dir(task):
+    return SESSIONS / task.id
+
+
+def session_status(task):
+    if task.ended is None:
+        return "running"
+    if task.status in {"completed", "failed", "cancelled"}:
+        return task.status
+    return "failed"
+
+
+def write_session(task):
+    try:
+        root = session_dir(task)
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "prompt.txt").write_text(task.instruction)
+        meta = task.public()
+        meta["prompt"] = task.instruction
+        meta["session_status"] = session_status(task)
+        meta["episode_id"] = Path(task.episode).name if task.episode else None
+        (root / "metadata.json").write_text(json.dumps(meta, indent=2) + "\n")
+    except OSError:
+        pass
+
+
+def persist_event(task, event):
+    try:
+        root = session_dir(task)
+        root.mkdir(parents=True, exist_ok=True)
+        with (root / "agent_events.jsonl").open("a") as handle:
+            handle.write(json.dumps(event) + "\n")
+        clock = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(event["t"]))
+        with (root / "agent.log").open("a") as handle:
+            handle.write(f"{clock} [{event['source']}] {event['type']} {event['status']} {event['summary']}\n")
+    except OSError:
+        pass
+
+
+def arm_record(task_id, action):
+    def run():
+        bridge_json(f"/api/dashboard/record/{action}", {"id": task_id}, timeout=8)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def kill_tree(pid, sig):
+    children = []
+    proc = Path("/proc")
+    if proc.is_dir():
+        for entry in proc.iterdir():
+            if not entry.name.isdigit():
+                continue
+            try:
+                text = (entry / "status").read_text()
+            except OSError:
+                continue
+            for line in text.splitlines():
+                if line.startswith("PPid:") and int(line.split()[1]) == pid:
+                    children.append(int(entry.name))
+    for child in children:
+        kill_tree(child, sig)
+    try:
+        os.kill(pid, sig)
+    except OSError:
+        pass
+
+
+class Task:
+    def __init__(self, task_id, instruction, model):
+        self.id = task_id
+        self.instruction = instruction
+        self.model = model
+        self.status = "starting"
+        self.started = time.time()
+        self.ended = None
+        self.episode = None
+        self.proc = None
+        self.events = []
+        self.seen = {}
+        self.llm_requests = 0
+        self.tool_calls = 0
+        self.input_tokens = 0
+        self.output_tokens = 0
+        self.cost = None
+        self.motions = 0
+        self.cancel = False
+        self.error = None
+        self._files = set()
+
+    def add(self, kind, source, status, summary, detail=None):
+        global SEQ
+        SEQ += 1
+        event = {
+            "id": SEQ, "t": time.time(), "task": self.id, "type": kind,
+            "source": source, "status": status, "summary": clip(summary, 400),
+            "detail": clip(detail or {}, 8000),
+        }
+        self.events.append(event)
+        if len(self.events) > 4000:
+            self.events = self.events[-3000:]
+        persist_event(self, event)
+        return event
+
+    def public(self):
+        return {
+            "id": self.id, "instruction": self.instruction, "model": self.model or os.environ.get("AMP_MODEL", "qwen3.8-flash"),
+            "status": self.status, "started": self.started, "ended": self.ended,
+            "elapsed_s": round((self.ended or time.time()) - self.started, 3),
+            "episode": self.episode, "error": self.error,
+            "llm_requests": self.llm_requests, "tool_calls": self.tool_calls,
+            "input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
+            "cost_usd": self.cost, "motions": self.motions,
+            "event_count": len(self.events),
+        }
+
+
+def apply_trace(task, obj):
+    kind = obj.get("kind") or "trace"
+    data = obj.get("data") or {}
+    source = obj.get("src") or "trace"
+    status = obj.get("lvl") or "info"
+    detail = {}
+    summary = kind
+    if kind == "agent.run.begin":
+        model = ((data.get("profile") or {}).get("model") or {}).get("model_id")
+        if model:
+            task.model = model
+        summary = "task started"
+        detail = {"model": task.model, "instruction": clip(data.get("instruction") or task.instruction, 500)}
+        task.status = "observing"
+    elif kind == "agent.llm.request":
+        task.llm_requests += 1
+        task.status = "thinking"
+        params = data.get("params") or {}
+        summary = f"LLM request, turn {data.get('turn')}"
+        detail = {"turn": data.get("turn"), "model": params.get("model")}
+    elif kind == "agent.llm.usage":
+        task.input_tokens += int(data.get("input_tokens") or 0)
+        task.output_tokens += int(data.get("output_tokens") or 0)
+        if data.get("cost_usd") is not None:
+            task.cost = round((task.cost or 0) + float(data["cost_usd"]), 6)
+        summary = f"LLM usage, turn {data.get('turn')}"
+        detail = {key: data.get(key) for key in ("turn", "input_tokens", "output_tokens", "cost_usd", "latency_s")}
+    elif kind == "agent.llm.response":
+        tools = []
+        for block in data.get("content") or []:
+            if isinstance(block, dict) and block.get("type") == "tool_use":
+                tools.append(block.get("name"))
+        summary = "model response" + (f": {', '.join(tools)}" if tools else "")
+        detail = {"stop_reason": data.get("stop_reason"), "tools": tools, "turn": data.get("turn")}
+    elif kind == "agent.llm.error":
+        task.status = "failed"
+        summary = "LLM error"
+        detail = {"error": clip(str(data.get("error") or ""), 500)}
+    elif kind == "agent.tool.call":
+        task.tool_calls += 1
+        code = ((data.get("input") or {}).get("code") or "")
+        summary = f"tool {data.get('name')}"
+        detail = {"name": data.get("name"), "code": clip(code, 8000)}
+        if any(token in code for token in ("ep.observe", "ep.rgb", "ep.objects", "ep.cloud", "ep.annotate", "ep.views")):
+            task.status = "observing"
+    elif kind == "agent.tool.result":
+        images = []
+        for shown in data.get("shown") or []:
+            if isinstance(shown, dict) and shown.get("path"):
+                images.append(shown["path"])
+        summary = f"tool result {data.get('name')}"
+        if data.get("is_error"):
+            summary += " failed"
+            status = "error"
+        detail = {
+            "name": data.get("name"), "error": data.get("error"),
+            "stdout": clip(data.get("stdout") or "", 4000),
+            "stderr": clip(data.get("stderr") or "", 2000),
+            "images": images, "duration_s": data.get("duration_s"),
+        }
+    elif kind == "kernel.exec.begin":
+        code = data.get("code") or ""
+        summary = "python"
+        detail = {"code": clip(code, 8000)}
+        if any(token in code for token in ("ep.observe", "ep.rgb", "ep.objects", "ep.cloud")):
+            task.status = "observing"
+    elif kind == "kernel.exec.result":
+        summary = "python finished" if not data.get("error") else "python error"
+        status = "error" if data.get("error") else status
+        detail = {
+            "error": clip(data.get("error") or "", 2000),
+            "stdout": clip(data.get("stdout") or "", 4000),
+            "stderr": clip(data.get("stderr") or "", 2000),
+            "images": data.get("images") or [],
+            "duration_s": data.get("duration_s"),
+        }
+    elif kind == "sdk.call":
+        path = str(data.get("path") or "")
+        summary = f"{data.get('method')} {path} -> {data.get('status')}"
+        detail = {key: data.get(key) for key in ("method", "path", "status", "latency_s", "blocked")}
+        if path in ("api/plan/execute", "api/home", "api/gripper"):
+            task.motions += 1
+            task.status = "executing"
+        elif path == "api/plan/preview":
+            task.status = "planning"
+        elif path == "api/stop":
+            summary = "bridge stop"
+        elif path in ("_episode", "api/agent/observation", "api/agent/wait") or path.startswith("api/frame"):
+            if path.startswith("api/frame"):
+                summary = f"camera {path.rsplit('/', 1)[-1]}"
+            else:
+                return
+    elif kind == "harness.amp1_basic.plan":
+        task.status = "planning"
+        summary = f"plan {data.get('call')} {'ok' if data.get('ok') else 'rejected'}"
+        detail = {"message": data.get("message"), "ok": data.get("ok"), "errors": data.get("errors")}
+        if data.get("ok") is False:
+            status = "error"
+    elif kind == "harness.amp1_basic.execute":
+        task.status = "executing" if data.get("ok") else task.status
+        summary = f"motion {data.get('call')}: {data.get('message')}"
+        detail = {"ok": data.get("ok"), "message": data.get("message"), "call": data.get("call")}
+        if data.get("ok") is False:
+            status = "error"
+    elif kind in ("harness.amp1_basic.look", "harness.amp1_basic.perceive", "agent.storyboard"):
+        summary = kind.rsplit(".", 1)[-1]
+        detail = {"call": data.get("call")}
+        task.status = "observing"
+    elif kind == "agent.run.end":
+        summary = "agent loop finished"
+    elif kind == "kernel.ready":
+        task.status = "observing"
+        summary = "sandbox ready"
+        detail = {"startup_s": data.get("startup_s")}
+    else:
+        if kind.startswith("agent.llm"):
+            return
+        summary = kind
+        detail = {}
+    task.add(kind, source, status, summary, detail)
+
+
+def watch(task):
+    while task.proc is None:
+        time.sleep(0.05)
+    while True:
+        if task.episode is None:
+            root = ART / "episodes"
+            if root.is_dir():
+                dirs = [p for p in root.iterdir() if p.is_dir() and p.stat().st_mtime >= task.started - 1]
+                if dirs:
+                    task.episode = str(max(dirs, key=lambda p: p.stat().st_mtime))
+        if task.episode:
+            base = Path(task.episode)
+            for path in [base / "trace" / "agent.jsonl", base / "trace" / "kernel.jsonl", base / "kernel_cwd" / "trace.jsonl"]:
+                if not path.is_file():
+                    continue
+                try:
+                    text = path.read_text(errors="replace")
+                except OSError:
+                    continue
+                offset = task.seen.get(str(path), 0)
+                if len(text) <= offset:
+                    continue
+                chunk = text[offset:]
+                task.seen[str(path)] = len(text)
+                for line in chunk.splitlines():
+                    try:
+                        apply_trace(task, json.loads(line))
+                    except json.JSONDecodeError:
+                        continue
+        code = task.proc.poll()
+        if code is not None and task.proc.stdout is not None:
+            # stdout is drained by the reader thread
+            pass
+        if code is not None and task.ended is None:
+            if not task._files:
+                task._files.add("flush")
+                time.sleep(0.4)
+                continue
+            task.ended = time.time()
+            if task.cancel:
+                task.status = "cancelled"
+            elif code == 0:
+                task.status = "completed"
+            else:
+                task.status = "failed"
+                task.error = task.error or f"exit {code}"
+            task.add("supervisor.exit", "supervisor", task.status, f"process exit {code}")
+            write_session(task)
+            bridge_json("/api/dashboard/record/stop", {"id": task.id}, timeout=8)
+            return
+        time.sleep(0.2)
+
+
+def read_stdout(task):
+    stream = task.proc.stdout
+    for raw in iter(stream.readline, b""):
+        line = redact(raw.decode(errors="replace").rstrip())
+        if line.startswith("episode:"):
+            task.episode = line.split(":", 1)[1].strip()
+            write_session(task)
+        if line.startswith("model:"):
+            task.add("supervisor.model", "supervisor", "info", line[:240])
+        elif line.startswith("status:"):
+            task.add("supervisor.status", "supervisor", "info", line[:240])
+        elif "Traceback" in line or line.startswith("Error") or "refused" in line.lower():
+            task.add("supervisor.log", "supervisor", "error", line[:500])
+    stream.close()
+
+
+def start_task(instruction, model):
+    global ACTIVE
+    with LOCK:
+        if ACTIVE is not None and ACTIVE.ended is None:
+            return None, "a task is already running"
+        task_id = time.strftime("%Y%m%d-%H%M%S")
+        task = Task(task_id, instruction, model)
+        env = os.environ.copy()
+        env["PYTHONUNBUFFERED"] = "1"
+        if model:
+            env["AMP_MODEL"] = model
+        task.add("supervisor.start", "supervisor", "info", "starting agent", {"model": model or env.get("AMP_MODEL")})
+        write_session(task)
+        arm_record(task.id, "start")
+        proc = __import__("subprocess").Popen(
+            [os.environ.get("AMP_PYTHON", "python"), "-m", "rc10_amp", "--task", instruction],
+            stdout=__import__("subprocess").PIPE,
+            stderr=__import__("subprocess").STDOUT,
+            env=env,
+            start_new_session=True,
+        )
+        task.proc = proc
+        TASKS[task_id] = task
+        ACTIVE = task
+    threading.Thread(target=read_stdout, args=(task,), daemon=True).start()
+    threading.Thread(target=watch, args=(task,), daemon=True).start()
+    return task, None
+
+
+def cancel_task(task_id):
+    task = TASKS.get(task_id)
+    if task is None:
+        return None
+    if task.ended is not None:
+        return task
+    task.cancel = True
+    task.status = "cancelling"
+    task.add("supervisor.cancel", "supervisor", "warn", "cancel requested")
+    motion = bridge_stop()
+    task.add("supervisor.stop", "supervisor", "info" if motion.get("cancelled") or motion.get("ok") else "warn",
+             "trajectory cancel: " + str(motion.get("message") or motion), motion)
+    if task.proc is not None and task.proc.poll() is None:
+        kill_tree(task.proc.pid, signal.SIGTERM)
+        deadline = time.time() + 3
+        while task.proc.poll() is None and time.time() < deadline:
+            time.sleep(0.1)
+        if task.proc.poll() is None:
+            kill_tree(task.proc.pid, signal.SIGKILL)
+    return task
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        print(f"[control] {fmt % args}", flush=True)
+
+    def _json(self, code, payload):
+        body = json.dumps(payload).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if not n:
+            return {}
+        return json.loads(self.rfile.read(n) or b"{}")
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        parts = [p for p in parsed.path.split("/") if p]
+        query = parse_qs(parsed.query)
+        if parts == ["health"]:
+            self._json(200, {"ok": True})
+        elif parts == ["tasks", "active"]:
+            task = ACTIVE if ACTIVE is not None and ACTIVE.ended is None else None
+            self._json(200, {"task": None if task is None else task.public()})
+        elif len(parts) == 2 and parts[0] == "tasks":
+            task = TASKS.get(parts[1])
+            if task is None:
+                self._json(404, {"message": "not found"})
+            else:
+                self._json(200, task.public())
+        elif len(parts) == 3 and parts[0] == "tasks" and parts[2] == "events":
+            task = TASKS.get(parts[1])
+            if task is None:
+                self._json(404, {"message": "not found"})
+                return
+            after = int((query.get("after") or ["0"])[0])
+            self._json(200, {"events": [ev for ev in task.events if ev["id"] > after]})
+        elif len(parts) == 3 and parts[0] == "tasks" and parts[2] == "file":
+            task = TASKS.get(parts[1])
+            rel = (query.get("path") or [""])[0]
+            if task is None or task.episode is None or not rel:
+                self._json(404, {"message": "not found"})
+                return
+            root = Path(task.episode).resolve()
+            path = (root / rel).resolve()
+            if path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"} or not str(path).startswith(str(root) + os.sep):
+                self._json(404, {"message": "not found"})
+                return
+            if not path.is_file():
+                self._json(404, {"message": "not found"})
+                return
+            data = path.read_bytes()
+            kind = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        else:
+            self._json(404, {"message": "not found"})
+
+    def do_POST(self):
+        parts = [p for p in urlparse(self.path).path.split("/") if p]
+        body = self._read()
+        if parts == ["tasks"]:
+            instruction = str(body.get("instruction") or "").strip()
+            model = body.get("model") or None
+            if not instruction:
+                self._json(400, {"message": "instruction is empty"})
+                return
+            if len(instruction) > 4000:
+                self._json(400, {"message": "instruction is too long"})
+                return
+            if model is not None and model not in MODELS:
+                self._json(400, {"message": "unknown model"})
+                return
+            task, err = start_task(instruction, model)
+            if err:
+                self._json(409, {"message": err, "task": ACTIVE.public() if ACTIVE else None})
+                return
+            self._json(200, task.public())
+        elif len(parts) == 3 and parts[0] == "tasks" and parts[2] == "cancel":
+            task = cancel_task(parts[1])
+            if task is None:
+                self._json(404, {"message": "not found"})
+            else:
+                self._json(200, task.public())
+        else:
+            self._json(404, {"message": "not found"})
+
+
+def main():
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    print(f"[control] listening on {PORT}, bridge {BRIDGE}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

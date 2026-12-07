@@ -1,0 +1,11 @@
+camera_cloud:
+  filtered_cloud_topic: filtered_cloud
+  max_range: 2.8
+  max_update_rate: 2.0
+  padding_offset: 0.012
+  padding_scale: 1.0
+  point_cloud_topic: /camera/points
+  point_subsample: 2
+  sensor_plugin: occupancy_map_monitor/PointCloudOctomapUpdater
+sensors:
+- camera_cloud

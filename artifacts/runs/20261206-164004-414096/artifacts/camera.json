@@ -1,0 +1,18 @@
+{
+  "shape": [
+    240,
+    320,
+    3
+  ],
+  "finite_depth": 59697,
+  "finite_points": 59697,
+  "optical_center": [
+    0.0032697899732738733,
+    0.003269840031862259,
+    1.706594705581665
+  ],
+  "depth_center_m": 1.706594705581665,
+  "table_expected_m": 1.7096452570438805,
+  "octomap_bytes": 160655,
+  "octomap_resolution": 0.025
+}

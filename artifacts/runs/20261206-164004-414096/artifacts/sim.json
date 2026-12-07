@@ -1,0 +1,29 @@
+{
+  "kinematics": {
+    "status": "PASS",
+    "samples": 20,
+    "max_xyz_m": 7.836087795503975e-06,
+    "max_angle_rad": 6.002930521345432e-06
+  },
+  "motion": {
+    "status": "PASS",
+    "movements": 12,
+    "max_joint_error_rad": 0.00570965674828508
+  },
+  "detour": {
+    "status": "PASS",
+    "direct_midpoint_collides": true,
+    "validated_samples": 79,
+    "max_increment_rad": 0.025,
+    "goal_error_rad": 9.793859703399743e-05
+  },
+  "negative": {
+    "status": "PASS",
+    "changed_scene_rejected": true,
+    "unreachable_rejected": true,
+    "consumed_rejected": true,
+    "cancel_result": [
+      "Controller status 5, code 0"
+    ]
+  }
+}

@@ -1,0 +1,328 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-06-16-05-01-459186-201c83ef0cc9-12
+[INFO] [launch]: Default logging verbosity is set to INFO
+WARNING:root:[33;21mCannot infer URDF from `/ws/install/rc10_moveit_config/share/rc10_moveit_config`. -- using config/rc10.urdf[0m
+WARNING:root:[33;21mCannot infer SRDF from `/ws/install/rc10_moveit_config/share/rc10_moveit_config`. -- using config/rc10.srdf[0m
+[INFO] [robot_state_publisher-1]: process started with pid [48]
+[INFO] [gz-2]: process started with pid [49]
+[INFO] [create-3]: process started with pid [50]
+[INFO] [parameter_bridge-4]: process started with pid [51]
+[INFO] [static_transform_publisher-5]: process started with pid [52]
+[INFO] [static_transform_publisher-6]: process started with pid [53]
+[INFO] [spawner-7]: process started with pid [54]
+[INFO] [move_group-8]: process started with pid [55]
+[INFO] [scene.py-9]: process started with pid [56]
+[robot_state_publisher-1] 1796573101.647867 [87] robot_stat: selected interface "lo" is not multicast-capable: disabling multicast
+[static_transform_publisher-6] 1796573101.648988 [87] static_tra: selected interface "lo" is not multicast-capable: disabling multicast
+[static_transform_publisher-5] 1796573101.653430 [87] static_tra: selected interface "lo" is not multicast-capable: disabling multicast
+[static_transform_publisher-6] [0m[INFO] [1796573101.661538893] [tf_camera_optical_frame]: Spinning until stopped - publishing transform
+[static_transform_publisher-6] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-6] rotation: ('-0.500000', '0.500000', '-0.500000', '0.500000')
+[static_transform_publisher-6] from 'camera_link' to 'camera_optical_frame'[0m
+[robot_state_publisher-1] [0m[INFO] [1796573101.667783250] [robot_state_publisher]: Robot initialized[0m
+[static_transform_publisher-5] [0m[INFO] [1796573101.673708660] [tf_camera_link]: Spinning until stopped - publishing transform
+[static_transform_publisher-5] translation: ('1.650000', '0.000000', '1.550000')
+[static_transform_publisher-5] rotation: ('-0.398609', '0.000000', '0.917121', '0.000000')
+[static_transform_publisher-5] from 'world' to 'camera_link'[0m
+[create-3] 1796573101.695503 [87]     create: selected interface "lo" is not multicast-capable: disabling multicast
+[create-3] [0m[INFO] [1796573101.709543545] [ros_gz_sim]: Waiting messages on topic [robot_description].[0m
+[move_group-8] 1796573101.719634 [87] move_group: selected interface "lo" is not multicast-capable: disabling multicast
+[parameter_bridge-4] 1796573101.722839 [87] parameter_: selected interface "lo" is not multicast-capable: disabling multicast
+[move_group-8] [0m[INFO] [1796573101.783247254] [move_group.moveit.moveit.ros.rdf_loader]: Loaded robot model in 0 seconds[0m
+[move_group-8] [0m[INFO] [1796573101.783395588] [move_group.moveit.moveit.core.robot_model]: Loading robot model 'rc10'...[0m
+[move_group-8] [0m[INFO] [1796573101.783424710] [move_group.moveit.moveit.core.robot_model]: No root/virtual joint specified in SRDF. Assuming fixed joint[0m
+[move_group-8] [0m[INFO] [1796573101.815826745] [move_group.moveit.moveit.kinematics.kdl_kinematics_plugin]: Joint weights for group 'arm': 1 1 1 1 1 1[0m
+[move_group-8] [0m[INFO] [1796573101.923641058] [move_group.moveit.moveit.ros.planning_scene_monitor]: Publishing maintained planning scene on 'monitored_planning_scene'[0m
+[move_group-8] [0m[INFO] [1796573101.923913702] [move_group.moveit.moveit.ros.moveit_cpp]: Listening to 'joint_states' for joint states[0m
+[move_group-8] [0m[INFO] [1796573101.924649857] [move_group.moveit.moveit.ros.current_state_monitor]: Listening to joint states on topic 'joint_states'[0m
+[move_group-8] [0m[INFO] [1796573101.925228249] [move_group.moveit.moveit.ros.planning_scene_monitor]: Listening to '/attached_collision_object' for attached collision objects[0m
+[move_group-8] [0m[INFO] [1796573101.925257301] [move_group.moveit.moveit.ros.planning_scene_monitor]: Stopping existing planning scene publisher.[0m
+[move_group-8] [0m[INFO] [1796573101.925440065] [move_group.moveit.moveit.ros.planning_scene_monitor]: Stopped publishing maintained planning scene.[0m
+[move_group-8] [0m[INFO] [1796573101.926317500] [move_group.moveit.moveit.ros.planning_scene_monitor]: Publishing maintained planning scene on 'monitored_planning_scene'[0m
+[move_group-8] [0m[INFO] [1796573101.926427284] [move_group.moveit.moveit.ros.planning_scene_monitor]: Starting planning scene monitor[0m
+[move_group-8] [0m[INFO] [1796573101.927394041] [move_group.moveit.moveit.ros.planning_scene_monitor]: Listening to '/planning_scene'[0m
+[move_group-8] [0m[INFO] [1796573101.927425957] [move_group.moveit.moveit.ros.planning_scene_monitor]: Starting world geometry update monitor for collision objects, attached objects, octomap updates.[0m
+[move_group-8] [0m[INFO] [1796573101.927928017] [move_group.moveit.moveit.ros.planning_scene_monitor]: Listening to 'collision_object'[0m
+[move_group-8] [0m[INFO] [1796573101.928464646] [move_group.moveit.moveit.ros.planning_scene_monitor]: Listening to 'planning_scene_world' for planning scene world geometry[0m
+[spawner-7] 1796573102.004220 [87]    spawner: selected interface "lo" is not multicast-capable: disabling multicast
+[move_group-8] [0m[INFO] [1796573102.072284592] [move_group.moveit.moveit.ros.pointcloud_octomap_updater]: Listening to '/camera/points' using message filter with target frame 'world '[0m
+[move_group-8] [0m[INFO] [1796573102.092955088] [move_group.moveit.moveit.ros.planning_pipeline]: Successfully loaded planner 'OMPL'[0m
+[move_group-8] [0m[INFO] [1796573102.095395061] [move_group]: Try loading adapter 'default_planning_request_adapters/ResolveConstraintFrames'[0m
+[move_group-8] [0m[INFO] [1796573102.096561063] [move_group]: Loaded adapter 'default_planning_request_adapters/ResolveConstraintFrames'[0m
+[move_group-8] [0m[INFO] [1796573102.096591582] [move_group]: Try loading adapter 'default_planning_request_adapters/ValidateWorkspaceBounds'[0m
+[move_group-8] [0m[INFO] [1796573102.096916465] [move_group]: Loaded adapter 'default_planning_request_adapters/ValidateWorkspaceBounds'[0m
+[move_group-8] [0m[INFO] [1796573102.096938813] [move_group]: Try loading adapter 'default_planning_request_adapters/CheckStartStateBounds'[0m
+[move_group-8] [0m[INFO] [1796573102.096973173] [move_group]: Loaded adapter 'default_planning_request_adapters/CheckStartStateBounds'[0m
+[move_group-8] [0m[INFO] [1796573102.096991680] [move_group]: Try loading adapter 'default_planning_request_adapters/CheckStartStateCollision'[0m
+[move_group-8] [0m[INFO] [1796573102.097023176] [move_group]: Loaded adapter 'default_planning_request_adapters/CheckStartStateCollision'[0m
+[move_group-8] [0m[INFO] [1796573102.099521115] [move_group]: Try loading adapter 'default_planning_response_adapters/AddTimeOptimalParameterization'[0m
+[gz-2] [1;33mWarning [Utils.cc:132][0m [/sdf/world[@name="workcell"]/model[@name="camera"]/link[@name="body"]/sensor[@name="rgbd"]/gz_frame_id:/ws/install/rc10_simulation/share/rc10_simulation/worlds/workcell.sdf:L328]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[move_group-8] [0m[INFO] [1796573102.103475439] [move_group]: Loaded adapter 'default_planning_response_adapters/AddTimeOptimalParameterization'[0m
+[move_group-8] [0m[INFO] [1796573102.103513011] [move_group]: Try loading adapter 'default_planning_response_adapters/ValidateSolution'[0m
+[move_group-8] [0m[INFO] [1796573102.105172204] [move_group]: Loaded adapter 'default_planning_response_adapters/ValidateSolution'[0m
+[move_group-8] [0m[INFO] [1796573102.105206564] [move_group]: Try loading adapter 'default_planning_response_adapters/DisplayMotionPath'[0m
+[spawner-7] [0m[INFO] [1796573102.105198952] [spawner_joint_state_broadcaster]: waiting for service /controller_manager/list_controllers to become available...[0m
+[move_group-8] [0m[INFO] [1796573102.106042237] [move_group]: Loaded adapter 'default_planning_response_adapters/DisplayMotionPath'[0m
+[move_group-8] [0m[INFO] [1796573102.112483046] [move_group.moveit.moveit.planners.pilz.joint_limits_aggregator]: Reading limits from namespace robot_description_planning[0m
+[move_group-8] [0m[INFO] [1796573102.122544776] [move_group.moveit.moveit.planners.pilz.command_planner]: Available plugins: pilz_industrial_motion_planner/PlanningContextLoaderCIRC pilz_industrial_motion_planner/PlanningContextLoaderLIN pilz_industrial_motion_planner/PlanningContextLoaderPTP [0m
+[move_group-8] [0m[INFO] [1796573102.122590380] [move_group.moveit.moveit.planners.pilz.command_planner]: About to load: pilz_industrial_motion_planner/PlanningContextLoaderCIRC[0m
+[move_group-8] [0m[INFO] [1796573102.124490581] [move_group.moveit.moveit.planners.pilz.command_planner]: Registered Algorithm [CIRC][0m
+[move_group-8] [0m[INFO] [1796573102.124545473] [move_group.moveit.moveit.planners.pilz.command_planner]: About to load: pilz_industrial_motion_planner/PlanningContextLoaderLIN[0m
+[move_group-8] [0m[INFO] [1796573102.125769720] [move_group.moveit.moveit.planners.pilz.command_planner]: Registered Algorithm [LIN][0m
+[move_group-8] [0m[INFO] [1796573102.125807013] [move_group.moveit.moveit.planners.pilz.command_planner]: About to load: pilz_industrial_motion_planner/PlanningContextLoaderPTP[0m
+[move_group-8] [0m[INFO] [1796573102.126898499] [move_group.moveit.moveit.planners.pilz.command_planner]: Registered Algorithm [PTP][0m
+[move_group-8] [0m[INFO] [1796573102.126933138] [move_group.moveit.moveit.ros.planning_pipeline]: Successfully loaded planner 'Pilz Industrial Motion Planner'[0m
+[move_group-8] [0m[INFO] [1796573102.129469138] [move_group]: Try loading adapter 'default_planning_request_adapters/ResolveConstraintFrames'[0m
+[move_group-8] [0m[INFO] [1796573102.129618171] [move_group]: Loaded adapter 'default_planning_request_adapters/ResolveConstraintFrames'[0m
+[move_group-8] [0m[INFO] [1796573102.129635211] [move_group]: Try loading adapter 'default_planning_request_adapters/ValidateWorkspaceBounds'[0m
+[move_group-8] [0m[INFO] [1796573102.129920985] [move_group]: Loaded adapter 'default_planning_request_adapters/ValidateWorkspaceBounds'[0m
+[move_group-8] [0m[INFO] [1796573102.129942495] [move_group]: Try loading adapter 'default_planning_request_adapters/CheckStartStateBounds'[0m
+[move_group-8] [0m[INFO] [1796573102.129983908] [move_group]: Loaded adapter 'default_planning_request_adapters/CheckStartStateBounds'[0m
+[move_group-8] [0m[INFO] [1796573102.129999761] [move_group]: Try loading adapter 'default_planning_request_adapters/CheckStartStateCollision'[0m
+[move_group-8] [0m[INFO] [1796573102.130046832] [move_group]: Loaded adapter 'default_planning_request_adapters/CheckStartStateCollision'[0m
+[move_group-8] [0m[INFO] [1796573102.131928107] [move_group]: Try loading adapter 'default_planning_response_adapters/ValidateSolution'[0m
+[move_group-8] [0m[INFO] [1796573102.132925103] [move_group]: Loaded adapter 'default_planning_response_adapters/ValidateSolution'[0m
+[move_group-8] [0m[INFO] [1796573102.132952829] [move_group]: Try loading adapter 'default_planning_response_adapters/DisplayMotionPath'[0m
+[move_group-8] [0m[INFO] [1796573102.133579478] [move_group]: Loaded adapter 'default_planning_response_adapters/DisplayMotionPath'[0m
+[move_group-8] [0m[INFO] [1796573102.165095138] [move_group.moveit.moveit.plugins.simple_controller_manager]: Added FollowJointTrajectory controller for arm_controller[0m
+[move_group-8] [0m[INFO] [1796573102.167023204] [move_group.moveit.moveit.plugins.simple_controller_manager]: Added FollowJointTrajectory controller for gripper_controller[0m
+[move_group-8] [0m[INFO] [1796573102.167258486] [move_group.moveit.moveit.plugins.simple_controller_manager]: Returned 2 controllers in list[0m
+[move_group-8] [0m[INFO] [1796573102.167296547] [move_group.moveit.moveit.plugins.simple_controller_manager]: Returned 2 controllers in list[0m
+[move_group-8] [0m[INFO] [1796573102.167589864] [move_group.moveit.moveit.ros.trajectory_execution_manager]: Trajectory execution is managing controllers[0m
+[move_group-8] [0m[INFO] [1796573102.167617589] [move_group]: MoveGroup debug mode is ON[0m
+[move_group-8] [0m[INFO] [1796573102.196877227] [move_group.moveit.moveit.planners.pilz.move_group_sequence_action]: initialize move group sequence action[0m
+[move_group-8] [0m[INFO] [1796573102.201489278] [move_group.moveit.moveit.planners.pilz.joint_limits_aggregator]: Reading limits from namespace robot_description_planning[0m
+[move_group-8] [0m[INFO] [1796573102.201765833] [move_group.moveit.moveit.planners.pilz.joint_limits_aggregator]: Reading limits from namespace robot_description_planning[0m
+[move_group-8] [0m[INFO] [1796573102.203652556] [move_group.moveit.moveit.ros.move_group.executable]: 
+[move_group-8] 
+[move_group-8] ********************************************************
+[move_group-8] * MoveGroup using: 
+[move_group-8] *     - apply_planning_scene_service
+[move_group-8] *     - clear_octomap_service
+[move_group-8] *     - get_group_urdf
+[move_group-8] *     - load_geometry_from_file
+[move_group-8] *     - CartesianPathService
+[move_group-8] *     - execute_trajectory_action
+[move_group-8] *     - get_planning_scene_service
+[move_group-8] *     - kinematics_service
+[move_group-8] *     - move_action
+[move_group-8] *     - motion_plan_service
+[move_group-8] *     - query_planners_service
+[move_group-8] *     - state_validation_service
+[move_group-8] *     - save_geometry_to_file
+[move_group-8] *     - SequenceAction
+[move_group-8] *     - SequenceService
+[move_group-8] ********************************************************
+[move_group-8] [0m
+[move_group-8] [0m[INFO] [1796573102.203729656] [move_group.moveit.moveit.ros.move_group.context]: MoveGroup context using pipeline ompl[0m
+[move_group-8] [0m[INFO] [1796573102.203757591] [move_group.moveit.moveit.ros.move_group.context]: MoveGroup context initialization complete[0m
+[move_group-8] [96mLoading 'move_group/ApplyPlanningSceneService'...[0m
+[move_group-8] [96mLoading 'move_group/ClearOctomapService'...[0m
+[move_group-8] [96mLoading 'move_group/GetUrdfService'...[0m
+[move_group-8] [96mLoading 'move_group/LoadGeometryFromFileService'...[0m
+[move_group-8] [96mLoading 'move_group/MoveGroupCartesianPathService'...[0m
+[move_group-8] [96mLoading 'move_group/MoveGroupExecuteTrajectoryAction'...[0m
+[move_group-8] [96mLoading 'move_group/MoveGroupGetPlanningSceneService'...[0m
+[move_group-8] [96mLoading 'move_group/MoveGroupKinematicsService'...[0m
+[move_group-8] [96mLoading 'move_group/MoveGroupMoveAction'...[0m
+[move_group-8] [96mLoading 'move_group/MoveGroupPlanService'...[0m
+[move_group-8] [96mLoading 'move_group/MoveGroupQueryPlannersService'...[0m
+[move_group-8] [96mLoading 'move_group/MoveGroupStateValidationService'...[0m
+[move_group-8] [96mLoading 'move_group/SaveGeometryToFileService'...[0m
+[move_group-8] [96mLoading 'pilz_industrial_motion_planner/MoveGroupSequenceAction'...[0m
+[move_group-8] [96mLoading 'pilz_industrial_motion_planner/MoveGroupSequenceService'...[0m
+[move_group-8] 
+[move_group-8] [92mYou can start planning now![0m
+[move_group-8] 
+[scene.py-9] 1796573102.292259 [87]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+[scene.py-9] Installed scene: ['floor', 'table', 'post', 'bin_bottom', 'bin_north', 'bin_south', 'bin_east', 'bin_west']
+[create-3] [0m[INFO] [1796573102.426421820] [ros_gz_sim]: Entity creation successful.[0m
+[INFO] [create-3]: process has finished cleanly [pid 50]
+[parameter_bridge-4] [0m[INFO] [1796573102.741003517] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/clock (gz.msgs.Clock) -> /clock (rosgraph_msgs/msg/Clock)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796573102.743989478] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd/image (gz.msgs.Image) -> /camera/color/image_raw (sensor_msgs/msg/Image)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796573102.746591264] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd/depth_image (gz.msgs.Image) -> /camera/depth/image_raw (sensor_msgs/msg/Image)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796573102.747314359] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd/camera_info (gz.msgs.CameraInfo) -> /camera/color/camera_info (sensor_msgs/msg/CameraInfo)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796573102.748080264] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd/camera_info (gz.msgs.CameraInfo) -> /camera/depth/camera_info (sensor_msgs/msg/CameraInfo)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796573102.748748117] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd/points (gz.msgs.PointCloudPacked) -> /camera/points (sensor_msgs/msg/PointCloud2)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796573102.749623108] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/cube_red/pose (gz.msgs.Pose) -> /truth/cube_red (geometry_msgs/msg/PoseStamped)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796573102.751392504] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/cube_green/pose (gz.msgs.Pose) -> /truth/cube_green (geometry_msgs/msg/PoseStamped)] (Lazy 0)[0m
+[parameter_bridge-4] [0m[INFO] [1796573102.752060427] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/cube_blue/pose (gz.msgs.Pose) -> /truth/cube_blue (geometry_msgs/msg/PoseStamped)] (Lazy 0)[0m
+[INFO] [scene.py-9]: process has finished cleanly [pid 56]
+[gz-2] 1796573104.111049 [87]       ruby: selected interface "lo" is not multicast-capable: disabling multicast
+[gz-2] [0m[INFO] [1796573104.122455958] [gz_ros_control]: [gz_ros2_control] Fixed joint ['anchor'] (Entity='83') is skipped.[0m
+[gz-2] [0m[INFO] [1796573104.124134147] [gz_ros_control]: Loading controller_manager[0m
+[gz-2] [0m[INFO] [1796573104.143352934] [controller_manager]: Using ROS clock for triggering controller manager cycles.[0m
+[gz-2] [33m[WARN] [1796573104.143421724] [controller_manager]: The resource manager is not yet initialized, will wait for the robot description to initialize it..[0m
+[gz-2] [0m[INFO] [1796573104.149186927] [controller_manager]: Subscribing to '/robot_description' topic for robot description.[0m
+[gz-2] [33m[WARN] [1796573104.149258859] [gz_ros_control]: Waiting RM to load and initialize hardware...[0m
+[gz-2] [0m[INFO] [1796573104.150561323] [controller_manager]: Received robot description from topic.[0m
+[gz-2] [0m[INFO] [1796573104.150618380] [controller_manager]: Enforcing command limits is disabled. Command limits from URDF will be ignored.[0m
+[gz-2] [0m[INFO] [1796573104.155589744] [gz_ros_control]: The position_proportional_gain has been set to: 0.1[0m
+[gz-2] [0m[INFO] [1796573104.155661187] [gz_ros_control]: Loading joint: joint_1[0m
+[gz-2] [0m[INFO] [1796573104.155679834] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796573104.155694989] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.155720828] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796573104.155739475] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796573104.155757493] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796573104.155771460] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.155794227] [gz_ros_control]: Loading joint: joint_2[0m
+[gz-2] [0m[INFO] [1796573104.155804843] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796573104.155818042] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.155831520] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796573104.155845208] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796573104.155857639] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796573104.155870140] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.155889904] [gz_ros_control]: Loading joint: joint_3[0m
+[gz-2] [0m[INFO] [1796573104.155903732] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796573104.155915954] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.155928804] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796573104.155942212] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796573104.155953526] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796573104.155964211] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.155982159] [gz_ros_control]: Loading joint: joint_4[0m
+[gz-2] [0m[INFO] [1796573104.155995149] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796573104.156006113] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.156018405] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796573104.156029509] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796573104.156041870] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796573104.156052765] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.156068059] [gz_ros_control]: Loading joint: joint_5[0m
+[gz-2] [0m[INFO] [1796573104.156080909] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796573104.156093410] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.156104235] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796573104.156117224] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796573104.156130563] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796573104.156143274] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.156160873] [gz_ros_control]: Loading joint: joint_6[0m
+[gz-2] [0m[INFO] [1796573104.156173513] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796573104.156185455] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.156197956] [gz_ros_control]: 			 found initial value: 0.000000[0m
+[gz-2] [0m[INFO] [1796573104.156211644] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796573104.156224145] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796573104.156236437] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.156253756] [gz_ros_control]: Loading joint: left_slide[0m
+[gz-2] [0m[INFO] [1796573104.156265629] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796573104.156277501] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.156287557] [gz_ros_control]: 			 found initial value: 0.030000[0m
+[gz-2] [0m[INFO] [1796573104.156299919] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796573104.156309417] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796573104.156321429] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.156378695] [gz_ros_control]: Loading joint: right_slide[0m
+[gz-2] [0m[INFO] [1796573104.156397551] [gz_ros_control]: 	State:[0m
+[gz-2] [0m[INFO] [1796573104.156412287] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.156428768] [gz_ros_control]: 			 found initial value: 0.030000[0m
+[gz-2] [0m[INFO] [1796573104.156446926] [gz_ros_control]: 		 velocity[0m
+[gz-2] [0m[INFO] [1796573104.156463547] [gz_ros_control]: 	Command:[0m
+[gz-2] [0m[INFO] [1796573104.156478911] [gz_ros_control]: 		 position[0m
+[gz-2] [0m[INFO] [1796573104.156627595] [controller_manager]: Initialize hardware 'RC10' [0m
+[gz-2] [33m[WARN] [1796573104.156668240] [controller_manager.hardware_component.system.RC10]: Executor is not available during hardware component initialization for 'RC10'. Skipping node creation![0m
+[gz-2] [0m[INFO] [1796573104.156766781] [controller_manager]: Successful initialization of hardware 'RC10'[0m
+[gz-2] [0m[INFO] [1796573104.157028181] [controller_manager]: Activating component 'RC10'.[0m
+[gz-2] [0m[INFO] [1796573104.157060586] [resource_manager]: 'configure' hardware 'RC10' [0m
+[gz-2] [0m[INFO] [1796573104.157074344] [gz_ros_control]: System Successfully configured![0m
+[gz-2] [0m[INFO] [1796573104.157093479] [resource_manager]: Successful 'configure' of hardware 'RC10'[0m
+[gz-2] [0m[INFO] [1796573104.157108215] [resource_manager]: 'activate' hardware 'RC10' [0m
+[gz-2] [0m[INFO] [1796573104.157132099] [resource_manager]: Successful 'activate' of hardware 'RC10'[0m
+[gz-2] [33m[WARN] [1796573104.157184617] [controller_manager]: Component 'RC10' does not have read or write statistics initialized, skipping registration.[0m
+[gz-2] [0m[INFO] [1796573104.157202495] [controller_manager]: Resource Manager has been successfully initialized. Starting Controller Manager services...[0m
+[spawner-7] [0m[INFO] [1796573104.365226309] [spawner_joint_state_broadcaster]: [96mSetting controller param "params_file" to "['/tmp/launch_params_6e3xe9v8']" for [1mjoint_state_broadcaster[0m[0m
+[gz-2] [0m[INFO] [1796573104.367657064] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'[0m
+[gz-2] [0m[INFO] [1796573104.367758747] [controller_manager]: Loading controller 'joint_state_broadcaster'[0m
+[gz-2] [0m[INFO] [1796573104.377070913] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: --ros-args --params-file /ws/install/rc10_moveit_config/share/rc10_moveit_config/config/controllers.yaml -p use_sim_time:=true --params-file /tmp/launch_params_6e3xe9v8 --param use_sim_time:=true [0m
+[spawner-7] [0m[INFO] [1796573104.389271897] [spawner_joint_state_broadcaster]: [94mLoaded [1mjoint_state_broadcaster[0m[0m
+[gz-2] [0m[INFO] [1796573104.390402981] [controller_manager]: Configuring controller: 'joint_state_broadcaster'[0m
+[gz-2] [0m[INFO] [1796573104.390638821] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published[0m
+[gz-2] [0m[INFO] [1796573104.401208686] [controller_manager]: Activating controllers: [ joint_state_broadcaster ][0m
+[gz-2] [33m[WARN] [1796573106.224613368] [gz_ros_control]:  Desired controller update period (0.01 s) is slower than the gazebo simulation period (0.002 s).[0m
+[gz-2] [0m[INFO] [1796573107.016805944] [controller_manager]: Successfully switched controllers![0m
+[spawner-7] [0m[INFO] [1796573107.027730372] [spawner_joint_state_broadcaster]: [92mConfigured and activated [1mjoint_state_broadcaster[0m[0m
+[spawner-7] [0m[INFO] [1796573107.032489010] [spawner_joint_state_broadcaster]: [96mSetting controller param "params_file" to "['/tmp/launch_params_6e3xe9v8']" for [1marm_controller[0m[0m
+[gz-2] [0m[INFO] [1796573107.033493060] [controller_manager]: Loading controller : 'arm_controller' of type 'joint_trajectory_controller/JointTrajectoryController'[0m
+[gz-2] [0m[INFO] [1796573107.033547813] [controller_manager]: Loading controller 'arm_controller'[0m
+[gz-2] [0m[INFO] [1796573107.038774221] [controller_manager]: Controller 'arm_controller' node arguments: --ros-args --params-file /ws/install/rc10_moveit_config/share/rc10_moveit_config/config/controllers.yaml -p use_sim_time:=true --params-file /tmp/launch_params_6e3xe9v8 --param use_sim_time:=true [0m
+[spawner-7] [0m[INFO] [1796573107.057639350] [spawner_joint_state_broadcaster]: [94mLoaded [1marm_controller[0m[0m
+[gz-2] [0m[INFO] [1796573107.057929873] [controller_manager]: Configuring controller: 'arm_controller'[0m
+[gz-2] [0m[INFO] [1796573107.058229056] [arm_controller]: No specific joint names are used for command interfaces. Using 'joints' parameter.[0m
+[gz-2] [0m[INFO] [1796573107.058286252] [arm_controller]: Command interfaces are [position] and state interfaces are [position velocity].[0m
+[gz-2] [0m[INFO] [1796573107.058336675] [arm_controller]: Using 'splines' interpolation method.[0m
+[gz-2] [0m[INFO] [1796573107.060322776] [arm_controller]: Action status changes will be monitored at 20.00 Hz.[0m
+[gz-2] [0m[INFO] [1796573107.065199858] [arm_controller]: Setting initial scaling factor to 1.000000[0m
+[gz-2] [0m[INFO] [1796573107.065241761] [arm_controller]: No scaling interface set. This controller will not read speed scaling from the hardware.[0m
+[gz-2] [0m[INFO] [1796573107.067122128] [controller_manager]: Activating controllers: [ arm_controller ][0m
+[gz-2] [0m[INFO] [1796573107.076609375] [arm_controller]: action_execution_timeout is disabled (set to 0.0)[0m
+[gz-2] [0m[INFO] [1796573107.076722651] [controller_manager]: Successfully switched controllers![0m
+[spawner-7] [0m[INFO] [1796573107.088060305] [spawner_joint_state_broadcaster]: [92mConfigured and activated [1marm_controller[0m[0m
+[spawner-7] [0m[INFO] [1796573107.093237199] [spawner_joint_state_broadcaster]: [96mSetting controller param "params_file" to "['/tmp/launch_params_6e3xe9v8']" for [1mgripper_controller[0m[0m
+[gz-2] [0m[INFO] [1796573107.094167152] [controller_manager]: Loading controller : 'gripper_controller' of type 'joint_trajectory_controller/JointTrajectoryController'[0m
+[gz-2] [0m[INFO] [1796573107.094211917] [controller_manager]: Loading controller 'gripper_controller'[0m
+[gz-2] [0m[INFO] [1796573107.094559846] [controller_manager]: Controller 'gripper_controller' node arguments: --ros-args --params-file /ws/install/rc10_moveit_config/share/rc10_moveit_config/config/controllers.yaml -p use_sim_time:=true --params-file /tmp/launch_params_6e3xe9v8 --param use_sim_time:=true [0m
+[spawner-7] [0m[INFO] [1796573107.117765289] [spawner_joint_state_broadcaster]: [94mLoaded [1mgripper_controller[0m[0m
+[gz-2] [0m[INFO] [1796573107.118096527] [controller_manager]: Configuring controller: 'gripper_controller'[0m
+[gz-2] [0m[INFO] [1796573107.118312324] [gripper_controller]: No specific joint names are used for command interfaces. Using 'joints' parameter.[0m
+[gz-2] [0m[INFO] [1796573107.118377902] [gripper_controller]: Command interfaces are [position] and state interfaces are [position velocity].[0m
+[gz-2] [0m[INFO] [1796573107.118404091] [gripper_controller]: Using 'splines' interpolation method.[0m
+[gz-2] [0m[INFO] [1796573107.119799997] [gripper_controller]: Action status changes will be monitored at 20.00 Hz.[0m
+[gz-2] [0m[INFO] [1796573107.122684204] [gripper_controller]: Setting initial scaling factor to 1.000000[0m
+[gz-2] [0m[INFO] [1796573107.122730926] [gripper_controller]: No scaling interface set. This controller will not read speed scaling from the hardware.[0m
+[gz-2] [0m[INFO] [1796573107.127189194] [controller_manager]: Activating controllers: [ gripper_controller ][0m
+[gz-2] [0m[INFO] [1796573107.136847682] [controller_manager]: Successfully switched controllers![0m
+[spawner-7] [0m[INFO] [1796573107.147922819] [spawner_joint_state_broadcaster]: [92mConfigured and activated [1mgripper_controller[0m[0m
+[INFO] [spawner-7]: process has finished cleanly [pid 54]
+[move_group-8] [0m[INFO] [1796573144.776500552] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...[0m
+[move_group-8] [0m[INFO] [1796573144.782738894] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'[0m
+[move_group-8] [0m[INFO] [1796573144.782859782] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'[0m
+[move_group-8] [0m[INFO] [1796573144.782911322] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'[0m
+[move_group-8] [33m[WARN] [1796573144.782925150] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.[0m
+[move_group-8] [0m[INFO] [1796573144.782953713] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'[0m
+[move_group-8] [0m[INFO] [1796573144.782998130] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'[0m
+[move_group-8] [0m[INFO] [1796573144.783799999] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-8] [0m[INFO] [1796573144.783967748] [move_group]: Calling Planner 'OMPL'[0m
+[move_group-8] [0m[INFO] [1796573144.940122603] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'[0m
+[move_group-8] [0m[INFO] [1796573144.958345346] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'[0m
+[move_group-8] [0m[INFO] [1796573144.961185623] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'[0m
+[move_group-8] [0m[INFO] [1796573145.157016136] [move_group.moveit.moveit.ros.move_group.clear_octomap_service]: Execution request received[0m
+[move_group-8] [0m[INFO] [1796573145.157099521] [move_group.moveit.moveit.plugins.simple_controller_manager]: Returned 2 controllers in list[0m
+[move_group-8] [0m[INFO] [1796573145.157129481] [move_group.moveit.moveit.plugins.simple_controller_manager]: Returned 2 controllers in list[0m
+[move_group-8] [0m[INFO] [1796573145.157233609] [move_group.moveit.moveit.ros.trajectory_execution_manager]: Validating trajectory with allowed_start_tolerance 0.01[0m
+[move_group-8] [0m[INFO] [1796573145.162652202] [move_group.moveit.moveit.ros.trajectory_execution_manager]: Starting trajectory execution ...[0m
+[move_group-8] [0m[INFO] [1796573145.162738940] [move_group.moveit.moveit.plugins.simple_controller_manager]: Returned 2 controllers in list[0m
+[move_group-8] [0m[INFO] [1796573145.162772322] [move_group.moveit.moveit.plugins.simple_controller_manager]: Returned 2 controllers in list[0m
+[move_group-8] [0m[INFO] [1796573145.162973243] [moveit.simple_controller_manager.follow_joint_trajectory_controller_handle]: sending trajectory to arm_controller[0m
+[gz-2] [0m[INFO] [1796573145.163330739] [arm_controller]: Received new action goal[0m
+[gz-2] [0m[INFO] [1796573145.163419014] [arm_controller]: Accepted new action goal[0m
+[move_group-8] [0m[INFO] [1796573145.163563507] [moveit.simple_controller_manager.follow_joint_trajectory_controller_handle]: arm_controller started execution[0m
+[move_group-8] [0m[INFO] [1796573145.163584109] [moveit.simple_controller_manager.follow_joint_trajectory_controller_handle]: Goal request accepted![0m
+[gz-2] [0m[INFO] [1796573151.432576711] [arm_controller]: Goal reached, success![0m
+[move_group-8] [0m[INFO] [1796573151.463949012] [moveit.simple_controller_manager.follow_joint_trajectory_controller_handle]: Controller 'arm_controller' successfully finished[0m
+[move_group-8] [0m[INFO] [1796573151.464030372] [move_group.moveit.moveit.ros.trajectory_execution_manager]: Completed trajectory execution with status SUCCEEDED ...[0m
+[move_group-8] [0m[INFO] [1796573151.464155520] [move_group.moveit.moveit.ros.move_group.clear_octomap_service]: Execution completed: SUCCEEDED[0m
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [move_group-8]: sending signal 'SIGINT' to process[move_group-8]
+[INFO] [static_transform_publisher-6]: sending signal 'SIGINT' to process[static_transform_publisher-6]
+[INFO] [static_transform_publisher-5]: sending signal 'SIGINT' to process[static_transform_publisher-5]
+[INFO] [parameter_bridge-4]: sending signal 'SIGINT' to process[parameter_bridge-4]
+[INFO] [gz-2]: sending signal 'SIGINT' to process[gz-2]
+[INFO] [robot_state_publisher-1]: sending signal 'SIGINT' to process[robot_state_publisher-1]
+[move_group-8] [0m[INFO] [1796573219.026449433] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[static_transform_publisher-6] [0m[INFO] [1796573219.027561378] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[static_transform_publisher-5] [0m[INFO] [1796573219.028324556] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[parameter_bridge-4] [0m[INFO] [1796573219.029235161] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[robot_state_publisher-1] [0m[INFO] [1796573219.030817178] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[INFO] [parameter_bridge-4]: process has finished cleanly [pid 51]
+[move_group-8] Stack trace (most recent call last):
+[move_group-8] #6    Object "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2", at 0xffffffffffffffff, in 
+[move_group-8] #5    Object "/opt/ros/jazzy/lib/moveit_ros_move_group/move_group", at 0x5891bba97a14, in _start
+[move_group-8] #4    Object "/usr/lib/x86_64-linux-gnu/libc.so.6", at 0x74f638fff28a, in __libc_start_main
+[move_group-8] #3    Object "/usr/lib/x86_64-linux-gnu/libc.so.6", at 0x74f638fff1c9, in 
+[move_group-8] #2    Object "/opt/ros/jazzy/lib/moveit_ros_move_group/move_group", at 0x5891bba964e7, in main
+[move_group-8] #1    Object "/opt/ros/jazzy/lib/librclcpp.so", at 0x74f6395e82f7, in rclcpp::Executor::~Executor()
+[move_group-8] #0    Object "/opt/ros/jazzy/lib/librclcpp.so", at 0x74f6395e2dde, in 
+[move_group-8] Segmentation fault (Address not mapped to object [0x74f5fc37f170])
+[gz-2] [0m[INFO] [1796573219.120582639] [controller_manager.pal_statistics]: Async messages lost 0[0m
+[gz-2] [0m[INFO] [1796573219.120667072] [controller_manager.pal_statistics]: publish_async_failures_ 0[0m
+[gz-2] [0m[INFO] [1796573219.124092716] [controller_manager.pal_statistics]: Async messages lost 0[0m
+[gz-2] [0m[INFO] [1796573219.124127984] [controller_manager.pal_statistics]: publish_async_failures_ 0[0m
+[ERROR] [move_group-8]: process has died [pid 55, exit code -11, cmd '/opt/ros/jazzy/lib/moveit_ros_move_group/move_group --ros-args --params-file /tmp/launch_params_gxo1nvs3 --params-file /tmp/launch_params_ubwg9buu --params-file /tmp/launch_params_hcflgnvx'].
+[INFO] [static_transform_publisher-5]: process has finished cleanly [pid 52]
+[INFO] [static_transform_publisher-6]: process has finished cleanly [pid 53]
+[INFO] [robot_state_publisher-1]: process has finished cleanly [pid 48]
+[INFO] [gz-2]: process has finished cleanly [pid 49]

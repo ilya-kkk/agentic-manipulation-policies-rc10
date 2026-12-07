@@ -1,0 +1,204 @@
+<robot name="rc10">
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.000085 0.000000 0.044500" rpy="0 0 0" />
+      <mass value="6" />
+      <inertia ixx="0.023961" ixy="0" ixz="0" iyy="0.023927" iyz="0" izz="0.039966" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/base_link.STL" />
+      </geometry>
+      <material name="dark_gray">
+        <color rgba="0.2 0.2 0.2 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="link_1">
+    <inertial>
+      <origin xyz="-0.009000 0.000000 0.078000" rpy="0 0 0" />
+      <mass value="6" />
+      <inertia ixx="0.023873" ixy="0" ixz="0" iyy="0.026789" iyz="0" izz="0.026325" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_1.STL" />
+      </geometry>
+      <material name="dark_gray">
+        <color rgba="0.2 0.2 0.2 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_1" type="revolute">
+    <origin xyz="0 0 0.089" rpy="0 0 1.5708" />
+    <parent link="base_link" />
+    <child link="link_1" />
+    <axis xyz="0 0 1" />
+    <limit lower="-3.1416" upper="3.1415" effort="300" velocity="0.65" />
+    <dynamics damping="0.5" friction="0.01" />
+  </joint>
+  <link name="link_2">
+    <inertial>
+      <origin xyz="0.297000 0.000000 0.078000" rpy="0 0 0" />
+      <mass value="11" />
+      <inertia ixx="0.043766" ixy="0" ixz="0" iyy="0.533816" iyz="0" izz="0.532966" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_2.STL" />
+      </geometry>
+      <material name="dark_gray">
+        <color rgba="0.2 0.2 0.2 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_2" type="revolute">
+    <origin xyz="-0.0945 0 0.0795" rpy="3.1416 -1.5708 3.1416" />
+    <parent link="link_1" />
+    <child link="link_2" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-3.1416" upper="3.1415" effort="350" velocity="0.65" />
+    <dynamics damping="0.5" friction="0.01" />
+  </joint>
+  <link name="link_3">
+    <inertial>
+      <origin xyz="0.267350 -0.000250 0.051100" rpy="0 0 0" />
+      <mass value="8" />
+      <inertia ixx="0.020311" ixy="0" ixz="0" iyy="0.297179" iyz="0" izz="0.296389" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_3.STL" />
+      </geometry>
+      <material name="dark_gray">
+        <color rgba="0.2 0.2 0.2 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_3" type="revolute">
+    <origin xyz="0.61 -0.00025 0" rpy="-3.1416 0 0" />
+    <parent link="link_2" />
+    <child link="link_3" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-3.1416" upper="3.1415" effort="220" velocity="0.65" />
+    <dynamics damping="0.5" friction="0.01" />
+  </joint>
+  <link name="link_4">
+    <inertial>
+      <origin xyz="0.017900 -0.000000 0.052000" rpy="0 0 0" />
+      <mass value="3" />
+      <inertia ixx="0.004729" ixy="0" ixz="0" iyy="0.00666" iyz="0" izz="0.005981" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_4.STL" />
+      </geometry>
+      <material name="dark_gray">
+        <color rgba="0.2 0.2 0.2 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_4" type="revolute">
+    <origin xyz="0.5502 -0.00025 -0.0118" rpy="-3.1416 0 0" />
+    <parent link="link_3" />
+    <child link="link_4" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-3.1416" upper="3.1415" effort="100" velocity="0.65" />
+    <dynamics damping="0.5" friction="0.01" />
+  </joint>
+  <link name="link_5">
+    <inertial>
+      <origin xyz="0.017900 0.000000 0.052000" rpy="0 0 0" />
+      <mass value="2.5" />
+      <inertia ixx="0.003941" ixy="0" ixz="0" iyy="0.00555" iyz="0" izz="0.004985" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_5.STL" />
+      </geometry>
+      <material name="dark_gray">
+        <color rgba="0.2 0.2 0.2 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_5" type="revolute">
+    <origin xyz="0.0808 0 0.059" rpy="0 1.5708 0" />
+    <parent link="link_4" />
+    <child link="link_5" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-3.1416" upper="3.1415" effort="100" velocity="0.65" />
+    <dynamics damping="0.5" friction="0.01" />
+  </joint>
+  <link name="link_6">
+    <inertial>
+      <origin xyz="-0.000000 0.000500 0.029500" rpy="0 0 0" />
+      <mass value="1.5" />
+      <inertia ixx="0.00147" ixy="0" ixz="0" iyy="0.001448" iyz="0" izz="0.002048" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_6.STL" />
+      </geometry>
+      <material name="dark_gray">
+        <color rgba="0.2 0.2 0.2 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/link_6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="joint_6" type="revolute">
+    <origin xyz="0.0808 0 0.059" rpy="1.5708 0 1.5708" />
+    <parent link="link_5" />
+    <child link="link_6" />
+    <axis xyz="0 0 1" />
+    <limit lower="-3.1416" upper="3.1415" effort="100" velocity="0.65" />
+    <dynamics damping="0.5" friction="0.01" />
+  </joint>
+</robot>

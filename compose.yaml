@@ -1,0 +1,120 @@
+services:
+  rc10:
+    build:
+      context: .
+      args:
+        ROS_BASE: ${ROS_BASE:-ros:jazzy-ros-base}
+    working_dir: /ws
+    environment:
+      DISPLAY: ${DISPLAY:-:0}
+      RC10_MODE: ${RC10_MODE:-mock}
+      RC10_GUI: ${RC10_GUI:-true}
+      XAUTHORITY: /tmp/rc10.xauth
+      QT_X11_NO_MITSHM: "1"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      ROS_DOMAIN_ID: "87"
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+      GZ_PARTITION: rc10
+    ports:
+      - "127.0.0.1:8710:8710"
+    volumes:
+      - .:/ws
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - ${RC10_XAUTHORITY:-/dev/null}:/tmp/rc10.xauth:ro
+    command: bash -c "source /opt/ros/jazzy/setup.bash && colcon build --symlink-install && source install/setup.bash && ros2 launch rc10_bringup bringup.launch.py mode:=$${RC10_MODE:-mock} gui:=$${RC10_GUI:-true}"
+  amp-bridge:
+    build:
+      context: .
+      args:
+        ROS_BASE: ${ROS_BASE:-ros:jazzy-ros-base}
+    network_mode: service:rc10
+    depends_on:
+      rc10:
+        condition: service_started
+    working_dir: /ws
+    environment:
+      ROS_DOMAIN_ID: "87"
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+      GZ_PARTITION: rc10
+      AMP_TOKEN: rc10
+      AMP_BRIDGE_PORT: "8710"
+      AMP_MAX_MOTION_COMMANDS: ${AMP_MAX_MOTION_COMMANDS:-50}
+    volumes:
+      - .:/ws
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8710/health', timeout=5)"]
+      interval: 5s
+      timeout: 8s
+      retries: 24
+      start_period: 15s
+    command: bash -c "source /opt/ros/jazzy/setup.bash && source /ws/install/setup.bash && PYTHONPATH=/ws/src/amp_ros_bridge:$$PYTHONPATH python3 -m amp_ros_bridge.server"
+  amp-agent:
+    build:
+      context: .
+      dockerfile: docker/agent/Dockerfile
+    # bubblewrap needs a user namespace and a pivot_root. This kernel blocks
+    # unprivileged user namespaces, and sudo is not available here. These three
+    # options let bwrap create the namespace. AMP then skips a fresh /proc,
+    # which this container refuses, and still isolates mount, pid and net.
+    cap_add:
+      - SYS_ADMIN
+      - NET_ADMIN
+    security_opt:
+      - apparmor:unconfined
+      - seccomp:unconfined
+    network_mode: service:rc10
+    depends_on:
+      rc10:
+        condition: service_started
+    environment:
+      BRIDGE_URL: http://127.0.0.1:8710
+      AGENT_PORT: "8720"
+      OPENROUTER_API_KEY_FILE: /run/secrets/openrouter_api_key
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      AMP_MODEL: ${AMP_MODEL:-qwen3.8-flash}
+      AMP_MAX_ITERATIONS: ${AMP_MAX_ITERATIONS:-50}
+      AMP_MAX_TASK_SECONDS: ${AMP_MAX_TASK_SECONDS:-600}
+      AMP_MAX_MOTION_COMMANDS: ${AMP_MAX_MOTION_COMMANDS:-50}
+      AMP_TOKEN: rc10
+      # The container is root, so AMP tries to re-exec bwrap as uid 65534.
+      # That uid cannot create a user namespace while AppArmor restricts them,
+      # and bwrap then fails on the loopback address. off keeps the bwrap
+      # isolation and runs the kernel as root. The uid drop returns when
+      # /etc/apparmor.d/bwrap from Apple's docs/apparmor/bwrap is loaded.
+      AMP_SANDBOX_UID: ${AMP_SANDBOX_UID:-off}
+    volumes:
+      - ./artifacts:/artifacts
+      - ./agent/rc10_amp:/opt/rc10/rc10_amp:ro
+      - ${OPENROUTER_API_KEY_FILE:-./.secrets/openrouter_api_key}:/run/secrets/openrouter_api_key:ro
+    entrypoint: ["python", "-m", "rc10_amp.control"]
+  amp-dashboard:
+    build:
+      context: .
+      dockerfile: docker/dashboard/Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      BRIDGE_URL: http://rc10:8710
+      AGENT_URL: http://rc10:8720
+      RC10_SRC: /ws/src
+      WORLD_SDF: /ws/src/rc10_simulation/worlds/workcell.sdf
+    volumes:
+      - .:/ws:ro
+    depends_on:
+      - rc10
+  tests:
+    build:
+      context: .
+      args:
+        ROS_BASE: ${ROS_BASE:-ros:jazzy-ros-base}
+    working_dir: /ws
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    environment:
+      BRIDGE_URL: http://host.docker.internal:8710
+      ARTIFACT_DIR: /ws/artifacts/bridge
+      ROS_DOMAIN_ID: "87"
+    volumes:
+      - .:/ws
+    entrypoint: ["/ros_entrypoint.sh"]
+    command: bash -lc "source /opt/ros/jazzy/setup.bash && python3 tests/run_tests.py"

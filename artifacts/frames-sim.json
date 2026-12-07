@@ -1,0 +1,23 @@
+{
+  "connected_frames": [
+    "base_link",
+    "link_1",
+    "link_2",
+    "link_3",
+    "link_4",
+    "link_5",
+    "link_6",
+    "flange",
+    "tool0",
+    "tcp",
+    "left_finger",
+    "right_finger",
+    "camera_link",
+    "camera_optical_frame"
+  ],
+  "joint_state_publishers": 1,
+  "base_norm": 0.0,
+  "rest_drift": 4.743384504624082e-20,
+  "wrist_position_error_m": 1.5646792802149704e-06,
+  "wrist_angle_error_rad": 2.368742632270084e-06
+}

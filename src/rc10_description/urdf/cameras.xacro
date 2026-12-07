@@ -1,0 +1,45 @@
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rc10_cameras">
+  <!-- Camera link +X looks forward, matching a Gazebo RGB-D sensor. -->
+  <xacro:macro name="rgbd_on" params="name parent xyz rpy rgba sim">
+    <link name="${name}_link">
+      <inertial>
+        <origin xyz="0.012 0 0"/>
+        <mass value="0.05"/>
+        <inertia ixx="0.00002" ixy="0" ixz="0" iyy="0.00002" iyz="0" izz="0.00002"/>
+      </inertial>
+      <!-- The box sits behind the lens. In front of the origin it covers the
+           RGB-D sensor, and the frame comes back as the clear color. -->
+      <visual>
+        <origin xyz="-0.020 0 0"/>
+        <geometry><box size="0.024 0.036 0.024"/></geometry>
+        <material name="${name}_housing"><color rgba="${rgba}"/></material>
+      </visual>
+      <collision>
+        <origin xyz="-0.020 0 0"/>
+        <geometry><box size="0.024 0.036 0.024"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}_mount" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${name}_optical_frame"/>
+    <joint name="${name}_optical" type="fixed">
+      <parent link="${name}_link"/>
+      <child link="${name}_optical_frame"/>
+      <origin xyz="0 0 0" rpy="-1.570796327 0 -1.570796327"/>
+    </joint>
+    <!-- The RGB-D sensor itself lives in workcell.sdf. A sensor attached to a
+         link of the spawned robot renders a clear frame; follow_cameras moves
+         the world model to this link. The sim argument is accepted so the
+         call sites stay the same in mock and sim. -->
+  </xacro:macro>
+
+  <!-- Beside the palm, looking at the TCP between the fingers.
+       z=0.104 put the lens inside the fingertips, so the near plane started
+       on the table and the frame was a blank surface. -->
+  <xacro:rgbd_on name="wrist_camera" parent="flange" xyz="0.060 0 0.030" rpy="1.5708 -0.8254 3.14159" rgba="0.15 0.72 0.82 1" sim="${mode == 'sim'}"/>
+  <!-- On the J1 axis at the full 0.61 m J2–J3 length, about 20° below the horizon. -->
+  <xacro:rgbd_on name="j1_camera" parent="link_1" xyz="0 0 0.610" rpy="0 0.34296 1.5707963" rgba="0.90 0.45 0.12 1" sim="${mode == 'sim'}"/>
+</robot>

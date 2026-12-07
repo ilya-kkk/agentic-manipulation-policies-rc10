@@ -1,0 +1,26 @@
+planning_plugins:
+  - ompl_interface/OMPLPlanner
+# The order of the elements in the adapter corresponds to the order they are processed by the motion planning pipeline.
+request_adapters:
+  - default_planning_request_adapters/ResolveConstraintFrames
+  - default_planning_request_adapters/ValidateWorkspaceBounds
+  - default_planning_request_adapters/CheckStartStateBounds
+  - default_planning_request_adapters/CheckStartStateCollision
+response_adapters:
+  - default_planning_response_adapters/AddTimeOptimalParameterization
+  - default_planning_response_adapters/ValidateSolution
+  - default_planning_response_adapters/DisplayMotionPath
+planner_configs:
+  RRTConnect:
+    type: geometric::RRTConnect
+    range: 0.08
+arm:
+  planner_configs: [RRTConnect]
+  # Joint-space step must be finer than a finger-sized obstacle, otherwise RRT
+  # jumps through the box and the solution validator rejects every shortcut.
+  longest_valid_segment_fraction: 0.00025
+gripper:
+  planner_configs: [RRTConnect]
+default_planning_response_adapters:
+  time_optimal_trajectory_generation:
+    path_tolerance: 0.005

@@ -1,0 +1,233 @@
+"""Start one natural-language task on the RC10 bridge through Apple's agent loop.
+
+The process that talks to OpenRouter is this one. The model writes Python that runs
+inside AMP's bubblewrap sandbox and can reach only the episode gateway, which is
+a localhost proxy to the ROS bridge. The key stays in this process environment
+and is registered with AMP's redactor so it is not written into the trace.
+"""
+import json
+import os
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+TOKEN = os.environ.get("AMP_TOKEN", "rc10")
+BRIDGE = os.environ.get("BRIDGE_URL", "http://127.0.0.1:8710").rstrip("/")
+
+
+# Figure 5A of arXiv:2611.09892, basic harness, the higher reasoning setting.
+# Prices are OpenRouter's per-million-token rates read from /api/v1/models on 2026-12-06.
+CHOICES = {
+    "gemini-4-argon": {
+        "served": "google/gemini-4-argon",
+        "effort": {"reasoning_effort": "high"},
+        "input": 4.0, "output": 20.0, "context": 1048576,
+        "paper": "85.6% on RoboLab-120, the highest of the 13 models",
+    },
+    "opus-5.5": {
+        "served": "anthropic/claude-opus-5.5",
+        "effort": {"reasoning_effort": "high"},
+        "input": 4.0, "output": 20.0, "context": 1048576,
+        "paper": "82.8% on the same RoboLab-120 setting",
+    },
+    "qwen3.8-flash": {
+        "served": "qwen/qwen3.8-flash",
+        "effort": {"reasoning": {"effort": "xhigh"}},
+        "input": 0.15, "output": 0.47, "context": 262144,
+        "paper": "OpenRouter name for the Qwen3.8 Flash line; Flash-Next scored 64.9%, the best open-weight result",
+    },
+}
+DEFAULT_MODEL = "qwen3.8-flash"
+
+
+def load_key():
+    path = os.environ.get("OPENROUTER_API_KEY_FILE", "")
+    if path and Path(path).is_file() and not os.environ.get("OPENROUTER_API_KEY"):
+        os.environ["OPENROUTER_API_KEY"] = Path(path).read_text().strip()
+    key = os.environ.get("OPENROUTER_API_KEY", "")
+    if not key:
+        raise SystemExit("OPENROUTER_API_KEY is empty. Put the key in the environment or OPENROUTER_API_KEY_FILE.")
+    return key
+
+
+def probe(key, base):
+    """Return the model ids this key can list. Do not print the key or the raw body if it echoes it."""
+    req = urllib.request.Request(base.rstrip("/") + "/models",
+                                 headers={"Authorization": f"Bearer {key}"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            payload = json.load(response)
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode(errors="replace")[:240]
+        if key and key in detail:
+            detail = detail.replace(key, "[redacted]")
+        raise SystemExit(f"OpenRouter rejected the key ({exc.code}) at {base}: {detail}") from None
+    return [item.get("id") for item in payload.get("data", []) if isinstance(item, dict)]
+
+
+def choose_model(requested):
+    if requested not in CHOICES:
+        lines = [f"  {name}: {item['served']} — {item['paper']}" for name, item in CHOICES.items()]
+        raise SystemExit("AMP_MODEL must be one of:\n" + "\n".join(lines))
+    return requested, CHOICES[requested]
+
+
+def install_effort(served, effort):
+    """Ask OpenRouter for the paper's reasoning level. AMP's OpenAI body has no such field for these ids."""
+    from amp.agents.llm.openai_chat import OpenAIChatClient
+    original = OpenAIChatClient.build
+
+    def build(self, **kwargs):
+        body = original(self, **kwargs)
+        body.pop("chat_template_kwargs", None)
+        if self.model == served:
+            body.update(effort)
+        return body
+
+    OpenAIChatClient.build = build
+
+
+class Proxy(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        line = fmt % args
+        if "/api/" in line or "_episode" in line:
+            print(f"[gateway] {line}", flush=True)
+
+    def _forward(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(length) if length else None
+        req = urllib.request.Request(BRIDGE + self.path, data=body, method=self.command)
+        if body is not None:
+            req.add_header("Content-Type", self.headers.get("Content-Type", "application/json"))
+        try:
+            with urllib.request.urlopen(req, timeout=300) as response:
+                payload = response.read()
+                code, content = response.status, response.headers.get("Content-Type", "application/octet-stream")
+        except urllib.error.HTTPError as exc:
+            payload, code = exc.read(), exc.code
+            content = exc.headers.get("Content-Type", "application/json")
+        self.send_response(code)
+        self.send_header("Content-Type", content)
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    do_GET = do_POST = do_HEAD = _forward
+
+
+def bridge_call(method, path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(BRIDGE + path, data=data, method=method,
+                                 headers={"Content-Type": "application/json"} if data else {})
+    with urllib.request.urlopen(req, timeout=60) as response:
+        return json.load(response)
+
+
+def follow(directory):
+    seen = {}
+    interesting = ("python", "code", "instruction", "finish", "error", "plan", "execute")
+    while True:
+        for path in sorted(directory.rglob("*.jsonl")) + sorted(directory.rglob("*.log")):
+            try:
+                text = path.read_text(errors="replace")
+            except OSError:
+                continue
+            if len(text) <= seen.get(path, 0):
+                continue
+            chunk = text[seen.get(path, 0):]
+            seen[path] = len(text)
+            for line in chunk.splitlines():
+                if path.suffix == ".log" or any(word in line.lower() for word in interesting):
+                    print(line[:2000], flush=True)
+        time.sleep(1.0)
+
+
+def main(argv=None):
+    import argparse
+    parser = argparse.ArgumentParser(prog="python -m rc10_amp")
+    parser.add_argument("--task", required=True)
+    parser.add_argument("--artifacts", default=os.environ.get("AMP_ARTIFACTS", "/artifacts"))
+    args = parser.parse_args(argv)
+    key = load_key()
+    base = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+    requested = os.environ.get("AMP_MODEL", DEFAULT_MODEL)
+    name, spec = choose_model(requested)
+    print(f"task: {args.task}", flush=True)
+    print(f"model: {name} -> {spec['served']}", flush=True)
+    print(f"paper: {spec['paper']}", flush=True)
+    print("other AMP_MODEL values: " + ", ".join(item for item in CHOICES if item != name), flush=True)
+    ids = probe(key, base)
+    if spec["served"] not in ids:
+        raise SystemExit(f"{spec['served']} is not in this OpenRouter model list")
+    print("model list contains", spec["served"], flush=True)
+
+    gateway = BRIDGE
+    remote = urlparse(BRIDGE).hostname not in ("127.0.0.1", "localhost")
+    if remote:
+        server = ThreadingHTTPServer(("127.0.0.1", 8710), Proxy)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        gateway = "http://127.0.0.1:8710"
+        print("sandbox gateway is localhost; the bridge stays on the ROS network", flush=True)
+
+    bridge_call("POST", f"/s/{TOKEN}/_episode/begin", {"instruction": args.task})
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    episode = Path(args.artifacts) / "episodes" / stamp
+    episode.mkdir(parents=True)
+    (episode / "episode.json").write_text(json.dumps({
+        "gateway": gateway, "token": TOKEN, "base": f"s/{TOKEN}/",
+        "instruction": args.task, "episode_id": stamp,
+    }, indent=2) + "\n")
+    models = episode / "models.yaml"
+    models.write_text(
+        "servers:\n"
+        "  openrouter:\n"
+        "    wire: openai-chat\n"
+        f"    base_url: {base}\n"
+        "    api_key_env: OPENROUTER_API_KEY\n"
+        "models:\n"
+        "  rc10-openrouter:\n"
+        "    server: openrouter\n"
+        f"    served_model: {spec['served']}\n"
+        f"    context_tokens: {spec['context']}\n"
+        "    price_per_mtok:\n"
+        f"      input: {spec['input']}\n"
+        f"      output: {spec['output']}\n")
+    os.environ["AMP_MODELS_FILE"] = str(models)
+    os.environ["AMP_TRACE_DIR"] = str(episode / "trace")
+    os.environ["AMP_TRACE"] = f"{stamp}/root"
+    from amp.agents.models import get_model
+    from amp.contracts.eval import AgentRunConfig, EvalProtocol
+    from amp.contracts.model import AgentProfile
+    install_effort(spec["served"], spec["effort"])
+    profile = AgentProfile(
+        model=get_model("rc10-openrouter"),
+        reasoning="on",
+        max_turns=int(os.environ.get("AMP_MAX_ITERATIONS", "30")),
+        wall_s=float(os.environ.get("AMP_MAX_TASK_SECONDS", "600")),
+        max_cost_usd=float(os.environ.get("AMP_MAX_COST_USD", "3")),
+    )
+    AgentRunConfig(
+        agent=profile, harness="amp1_basic", kernel_python=sys.executable,
+        protocol=EvalProtocol(sandbox="bwrap",
+                              episode_timeout_s=float(os.environ.get("AMP_MAX_TASK_SECONDS", "600")),
+                              idle_timeout_s=180.0)).write(episode)
+    watcher = threading.Thread(target=follow, args=(episode,), daemon=True)
+    watcher.start()
+    print("stage: agent loop", flush=True)
+    from amp.agents.run import main as agent_main
+    code = agent_main([str(episode)])
+    print(f"status: exit {code}", flush=True)
+    print(f"episode: {episode}", flush=True)
+    return code
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except urllib.error.URLError as exc:
+        raise SystemExit(f"bridge unreachable at {BRIDGE}: {exc.reason}") from None
