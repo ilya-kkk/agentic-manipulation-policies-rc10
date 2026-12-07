@@ -25,4 +25,5 @@ ENV PATH="/opt/amp-venv/bin:${PATH}" \
 WORKDIR /opt/rc10
 COPY agent/rc10_amp /opt/rc10/rc10_amp
 ENV PYTHONPATH=/opt/rc10
+RUN python -m rc10_amp.sdk_patch /opt/ml-amp
 ENTRYPOINT ["python", "-m", "rc10_amp"]

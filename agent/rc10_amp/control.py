@@ -549,8 +549,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    from rc10_amp.sdk_patch import apply
-    apply()
+    from rc10_amp.sdk_patch import verify
+
+    verify()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print(f"[control] listening on {PORT}, bridge {BRIDGE}", flush=True)
     server.serve_forever()

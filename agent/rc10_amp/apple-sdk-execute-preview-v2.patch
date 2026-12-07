@@ -1,0 +1,35 @@
+--- a/src/amp/harnesses/_sdk_amp1_basic/robolab_harness/client.py
++++ b/src/amp/harnesses/_sdk_amp1_basic/robolab_harness/client.py
+@@ -648,7 +648,7 @@
+             waypoints = list(waypoints)  # read twice below: a generator would be spent by the first
+         r = self._post("api/plan/preview", self._plan(waypoints, interp, speed_scale), check=False)
+         if isinstance(r, dict):
+-            # The waypoints as given, so execute(preview) fills an unset gripper when it runs.
++            # Keep the authored waypoints for reference. RC10 executes the saved trajectory.
+             r["request"] = self._plan(waypoints, interp, speed_scale, fill=False)
+             # execute(preview) then runs on the end effector it was checked for, the primary's
+             # when unbound, never on whichever one a handle executing it is bound to.
+@@ -684,9 +684,11 @@
+             if not p.get("ok"):
+                 raise HarnessError(explain(p, p.get("message") or "the preview has errors"),
+                                    None, "execute", p)
+-            req = p["request"]
+-            with self._bind(req.get("ee")):
+-                r = self._post("api/plan/execute", self._plan(req))
++            plan_id = p.get("plan_id")
++            if not isinstance(plan_id, str) or not plan_id:
++                raise HarnessError("preview has no plan_id", None, "execute", p)
++            with self._bind(p["request"].get("ee")):
++                r = self._post("api/plan/execute", {"plan_id": plan_id})
+         elif isinstance(p, (list, tuple)) or isinstance(p, dict) and "waypoints" in p:
+             r = self._post("api/plan/execute", self._plan(p))
+         else:
+@@ -711,7 +713,7 @@
+             if any(i.get("kind") == "velocity" for i in errors) and pv.get("min_duration"):
+                 msg += f" (min_duration {float(pv['min_duration']):.2f} s)"
+             raise HarnessError(msg, None, "api/plan/preview", pv)
+-        return self.execute({"waypoints": [wp], "interp": interp}, wait=wait)
++        return self.execute(pv, wait=wait)
+
+     def gripper(self, closed: bool, duration=1.0, wait=True) -> dict:
+         """Close (True) or open (False) the gripper; the arm holds."""

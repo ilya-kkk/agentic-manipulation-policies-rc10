@@ -185,6 +185,9 @@ def main(argv=None):
     parser.add_argument("--task", required=True)
     parser.add_argument("--artifacts", default=os.environ.get("AMP_ARTIFACTS", "/artifacts"))
     args = parser.parse_args(argv)
+    from rc10_amp.sdk_patch import verify
+
+    verify()
     key = load_key()
     base = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
     requested = os.environ.get("AMP_MODEL", DEFAULT_MODEL)
@@ -198,8 +201,6 @@ def main(argv=None):
         raise SystemExit(f"{spec['served']} is not in this OpenRouter model list")
     print("model list contains", spec["served"], flush=True)
 
-    from rc10_amp.sdk_patch import apply
-    apply()
     from amp.gateway.policy import load_policy
     from amp.harnesses import amp1_basic
     policy = load_policy(Path(amp1_basic.__file__).with_name("routes.json"))
