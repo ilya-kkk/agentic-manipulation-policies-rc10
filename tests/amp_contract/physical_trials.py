@@ -162,7 +162,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ros", nargs=2, metavar=("SEED", "CUBE"), help=argparse.SUPPRESS)
     parser.add_argument("--seed", action="append", type=int, choices=SEEDS)
-    parser.add_argument("--program", type=Path, default=ROOT / "tests/amp_contract/transfer_program.py")
+    parser.add_argument("--program", type=Path, default=ROOT / "tests/amp_contract/bin_transfer_program.py")
     parser.add_argument("--output", type=Path, default=ROOT / "artifacts/amp-fidelity/transfers")
     args = parser.parse_args()
     if args.ros:
