@@ -1,0 +1,6 @@
+{
+  "pending_future_retained": true,
+  "late_cancel_calls": 1,
+  "goal_state_after_timeout": "UNKNOWN",
+  "physical_robot": false
+}

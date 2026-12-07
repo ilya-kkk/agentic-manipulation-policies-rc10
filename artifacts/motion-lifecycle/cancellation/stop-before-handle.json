@@ -1,0 +1,7 @@
+{
+  "goal_state": "TERMINAL",
+  "terminal_status": 5,
+  "cancel_calls": 1,
+  "kind": "cancelled",
+  "physical_robot": false
+}

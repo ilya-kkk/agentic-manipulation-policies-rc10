@@ -1,0 +1,484 @@
+{
+  "tests": 47,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 1,
+  "cases": [
+    {
+      "test": "DeadlineTest.test_open_rejects_a_non_positive_timeout",
+      "status": "pass",
+      "seconds": 0.00014352286234498024,
+      "detail": ""
+    },
+    {
+      "test": "DeadlineTest.test_operation_carries_the_episode_deadline_and_cancel_event",
+      "status": "pass",
+      "seconds": 0.0002763590309768915,
+      "detail": ""
+    },
+    {
+      "test": "PhaseCancelTest.test_concurrent_execute_stop_and_finish_end_consistent",
+      "status": "pass",
+      "seconds": 0.00562209403142333,
+      "detail": ""
+    },
+    {
+      "test": "PhaseCancelTest.test_stop_between_phases_does_not_start_the_next",
+      "status": "pass",
+      "seconds": 0.005503225838765502,
+      "detail": ""
+    },
+    {
+      "test": "PhaseCancelTest.test_stop_during_planning_does_not_store_the_plan",
+      "status": "pass",
+      "seconds": 0.002502107061445713,
+      "detail": ""
+    },
+    {
+      "test": "RegistryEpisodeTest.test_consumed_plan_is_not_executed_again",
+      "status": "pass",
+      "seconds": 0.00028809206560254097,
+      "detail": ""
+    },
+    {
+      "test": "RouteContractTest.test_episode_token_does_not_open_dashboard_cancel",
+      "status": "pass",
+      "seconds": 0.0001198470126837492,
+      "detail": ""
+    },
+    {
+      "test": "StopSplitTest.test_agent_stop_then_continue_rejects_the_old_operation",
+      "status": "pass",
+      "seconds": 0.00016775703988969326,
+      "detail": ""
+    },
+    {
+      "test": "StopSplitTest.test_confirmed_dashboard_cancel_allows_the_next_episode",
+      "status": "pass",
+      "seconds": 0.00010951003059744835,
+      "detail": ""
+    },
+    {
+      "test": "StopSplitTest.test_dashboard_cancel_blocks_control_and_a_new_episode",
+      "status": "pass",
+      "seconds": 0.00016203010454773903,
+      "detail": ""
+    },
+    {
+      "test": "StopSplitTest.test_finish_and_fail_forbid_further_control",
+      "status": "pass",
+      "seconds": 0.00019059516489505768,
+      "detail": ""
+    },
+    {
+      "test": "StopSplitTest.test_late_result_from_the_previous_episode_is_ignored",
+      "status": "pass",
+      "seconds": 0.000156093155965209,
+      "detail": ""
+    },
+    {
+      "module": "test_lifecycle",
+      "elapsed_s": 0.015580797102302313,
+      "wasSuccessful": true
+    },
+    {
+      "test": "ClassifyTest.test_half_millimetre_is_motion_and_noise_is_not_a_hold_of_a_real_request",
+      "status": "pass",
+      "seconds": 0.000254778191447258,
+      "detail": ""
+    },
+    {
+      "test": "ClassifyTest.test_hold_and_gripper_do_not_keep_an_arm_phase",
+      "status": "pass",
+      "seconds": 5.3916824981570244e-05,
+      "detail": ""
+    },
+    {
+      "test": "ConfirmStopTest.test_bundle_leaves_simulation_time_empty_without_a_clock",
+      "status": "pass",
+      "seconds": 0.0005369340069591999,
+      "detail": ""
+    },
+    {
+      "test": "ConfirmStopTest.test_cancel_ack_without_a_terminal_result_is_not_a_stop",
+      "status": "pass",
+      "seconds": 0.0001417070161551237,
+      "detail": ""
+    },
+    {
+      "test": "ConfirmStopTest.test_planning_stop_can_be_confirmed_without_a_controller_goal",
+      "status": "pass",
+      "seconds": 9.205006062984467e-05,
+      "detail": ""
+    },
+    {
+      "test": "ConfirmStopTest.test_terminal_status_and_still_arm_confirm",
+      "status": "pass",
+      "seconds": 8.499599061906338e-05,
+      "detail": ""
+    },
+    {
+      "test": "ConfirmStopTest.test_the_still_threshold_is_not_widened",
+      "status": "pass",
+      "seconds": 8.353008888661861e-05,
+      "detail": ""
+    },
+    {
+      "test": "ConfirmStopTest.test_velocity_or_a_short_window_blocks_confirmation",
+      "status": "pass",
+      "seconds": 0.0001625879667699337,
+      "detail": ""
+    },
+    {
+      "test": "DerivativeTest.test_filled_derivatives_match_the_samples_and_empty_ones_are_not_invented",
+      "status": "pass",
+      "seconds": 0.0005027130246162415,
+      "detail": ""
+    },
+    {
+      "test": "PhaseShapeTest.test_close_and_open_between_arm_segments",
+      "status": "pass",
+      "seconds": 8.366885595023632e-05,
+      "detail": ""
+    },
+    {
+      "test": "PhaseShapeTest.test_second_arm_phase_starts_at_the_end_of_the_first",
+      "status": "pass",
+      "seconds": 0.00012787804007530212,
+      "detail": ""
+    },
+    {
+      "test": "PreflightTest.test_gripper_only_at_the_planned_pose_is_admitted",
+      "status": "pass",
+      "seconds": 0.000122779980301857,
+      "detail": ""
+    },
+    {
+      "test": "PreflightTest.test_missing_joint_is_an_error_for_every_plan",
+      "status": "pass",
+      "seconds": 0.00020679784938693047,
+      "detail": ""
+    },
+    {
+      "test": "PreflightTest.test_stale_gripper_plan_is_not_dispatched",
+      "status": "pass",
+      "seconds": 0.00015839794650673866,
+      "detail": ""
+    },
+    {
+      "test": "PreflightTest.test_stale_hold_is_not_dispatched",
+      "status": "pass",
+      "seconds": 0.00016405503265559673,
+      "detail": ""
+    },
+    {
+      "test": "PreflightTest.test_start_tolerance_stays_at_one_hundredth_of_a_radian",
+      "status": "pass",
+      "seconds": 9.477278217673302e-05,
+      "detail": ""
+    },
+    {
+      "test": "PreflightTest.test_tracking_error_is_measured_when_the_start_matches",
+      "status": "pass",
+      "seconds": 6.467290222644806e-05,
+      "detail": ""
+    },
+    {
+      "module": "test_preflight",
+      "elapsed_s": 0.0032621128484606743,
+      "wasSuccessful": true
+    },
+    {
+      "test": "GoalRaceTest.test_active_cancel_uses_the_numeric_result",
+      "status": "pass",
+      "seconds": 0.0027177741285413504,
+      "detail": ""
+    },
+    {
+      "test": "GoalRaceTest.test_cancel_before_send_does_not_dispatch",
+      "status": "pass",
+      "seconds": 0.00011146580800414085,
+      "detail": ""
+    },
+    {
+      "test": "GoalRaceTest.test_cancel_during_send_cancels_the_accepted_goal",
+      "status": "pass",
+      "seconds": 0.0004809219390153885,
+      "detail": ""
+    },
+    {
+      "test": "GoalRaceTest.test_connection_loss_is_unknown_and_keeps_the_future",
+      "status": "pass",
+      "seconds": 0.00011398014612495899,
+      "detail": ""
+    },
+    {
+      "test": "GoalRaceTest.test_controller_unavailable_does_not_send",
+      "status": "pass",
+      "seconds": 0.00021545798517763615,
+      "detail": ""
+    },
+    {
+      "test": "GoalRaceTest.test_handle_timeout_keeps_the_future_and_cancels_a_late_accept",
+      "status": "pass",
+      "seconds": 0.0005526482127606869,
+      "detail": ""
+    },
+    {
+      "test": "GoalRaceTest.test_recorded_goal_keeps_only_filled_derivatives",
+      "status": "pass",
+      "seconds": 5.908496677875519e-05,
+      "detail": ""
+    },
+    {
+      "test": "GoalRaceTest.test_rejected_goal_is_terminal",
+      "status": "pass",
+      "seconds": 0.00010971911251544952,
+      "detail": ""
+    },
+    {
+      "test": "GoalRaceTest.test_stop_before_the_goal_handle_cancels_when_it_arrives",
+      "status": "pass",
+      "seconds": 0.0009411009959876537,
+      "detail": ""
+    },
+    {
+      "test": "GoalRaceTest.test_success_is_status_4_even_if_the_message_mentions_status_5",
+      "status": "pass",
+      "seconds": 0.0001303229946643114,
+      "detail": ""
+    },
+    {
+      "test": "OutcomeTest.test_status_text_is_not_a_result_code",
+      "status": "pass",
+      "seconds": 0.015103996032848954,
+      "detail": ""
+    },
+    {
+      "module": "test_goal",
+      "elapsed_s": 0.0207855929620564,
+      "wasSuccessful": true
+    },
+    {
+      "test": "ValidatePathTest.test_the_caller_state_and_trajectory_are_not_mutated",
+      "status": "skip",
+      "seconds": 4.595494829118252e-05,
+      "detail": "RC10 client unavailable: No module named 'moveit_msgs'"
+    },
+    {
+      "module": "test_validate",
+      "elapsed_s": 0.00011125579476356506,
+      "wasSuccessful": true
+    },
+    {
+      "test": "KinematicPathTest.test_a_to_b_matches_the_dispatched_samples",
+      "status": "pass",
+      "seconds": 0.21739440690726042,
+      "detail": ""
+    },
+    {
+      "test": "KinematicPathTest.test_a_to_b_to_c_and_back_to_a",
+      "status": "pass",
+      "seconds": 1.5606340889353305,
+      "detail": ""
+    },
+    {
+      "test": "KinematicPathTest.test_closed_tcp_rotation",
+      "status": "pass",
+      "seconds": 0.4883237509056926,
+      "detail": ""
+    },
+    {
+      "test": "KinematicPathTest.test_half_millimetre_request_is_not_a_hold",
+      "status": "pass",
+      "seconds": 0.1364065429661423,
+      "detail": ""
+    },
+    {
+      "module": "test_paths",
+      "elapsed_s": 2.7282495270483196,
+      "wasSuccessful": true
+    },
+    {
+      "test": "test_episode.py",
+      "status": "pass",
+      "seconds": 0.14772657700814307,
+      "exit_code": 0,
+      "detail": ""
+    },
+    {
+      "test": "test_plans.py",
+      "status": "pass",
+      "seconds": 0.15925850812345743,
+      "exit_code": 0,
+      "detail": ""
+    }
+  ],
+  "legacy": [
+    {
+      "command": "/usr/bin/python3 tests/test_episode.py",
+      "exit_code": 0,
+      "status": "pass",
+      "seconds": 0.14772657700814307
+    },
+    {
+      "command": "/usr/bin/python3 tests/test_plans.py",
+      "exit_code": 0,
+      "status": "pass",
+      "seconds": 0.15925850812345743
+    }
+  ],
+  "measurements": [
+    {
+      "name": "episode-token-routes",
+      "payload": {
+        "agent_stop": "POST /api/stop with the episode token; leaves the episode RUNNING when the stop is confirmed",
+        "dashboard_cancel": "POST /_episode/cancel with the control credential only; closes the episode"
+      }
+    },
+    {
+      "name": "small-motion-policy",
+      "payload": {
+        "execute_m": 0.0005,
+        "execute_rad": 0.005,
+        "noise_m": 0.0001,
+        "below_2mm_historical": "gate-02 refused below 2 mm; this branch executes from 0.5 mm and still refuses the band above noise with below_resolution"
+      }
+    },
+    {
+      "name": "stop-ack-is-not-confirmation",
+      "payload": {
+        "confirmed": false,
+        "reasons": [
+          "no_terminal_result"
+        ],
+        "activity": "stopping",
+        "measurements": {
+          "goal_dispatched": true,
+          "terminal_status": null,
+          "position_span_rad": 0.0,
+          "max_velocity_rad_s": 0.0,
+          "sample_count": 5,
+          "window_s": 0.48,
+          "last_sample_age_s": 0.050000000000000044,
+          "tolerance_rad": 0.004,
+          "required_samples": 5,
+          "required_window_s": 0.48
+        }
+      }
+    },
+    {
+      "name": "tracking-error",
+      "payload": {
+        "max_abs_rad": 0.02,
+        "rms_rad": 0.008164965809277261,
+        "per_joint_max_rad": [
+          0.0,
+          0.02
+        ],
+        "samples": 3
+      }
+    },
+    {
+      "name": "stop-during-gripper.json",
+      "payload": {
+        "names": [
+          "left_slide",
+          "right_slide"
+        ],
+        "ack": true,
+        "ack_is_not_stop_confirmation": true,
+        "terminal_status": 5,
+        "kind": "cancelled",
+        "physical_robot": false
+      }
+    },
+    {
+      "name": "stop-during-home.json",
+      "payload": {
+        "names": [
+          "joint_1",
+          "joint_2",
+          "joint_3",
+          "joint_4",
+          "joint_5",
+          "joint_6"
+        ],
+        "ack": true,
+        "ack_is_not_stop_confirmation": true,
+        "terminal_status": 5,
+        "kind": "cancelled",
+        "physical_robot": false
+      }
+    },
+    {
+      "name": "late-handle.json",
+      "payload": {
+        "pending_future_retained": true,
+        "late_cancel_calls": 1,
+        "goal_state_after_timeout": "UNKNOWN",
+        "physical_robot": false
+      }
+    },
+    {
+      "name": "stop-before-handle.json",
+      "payload": {
+        "goal_state": "TERMINAL",
+        "terminal_status": 5,
+        "cancel_calls": 1,
+        "kind": "cancelled",
+        "physical_robot": false
+      }
+    },
+    {
+      "name": "a-to-b",
+      "payload": {
+        "path": "/home/user/Documents/ChatGPT/rc10_amp_worktrees/motion/artifacts/motion-lifecycle/trajectories/a-to-b.json",
+        "wall_time_s": 0.21568247606046498,
+        "planned_tcp_samples": 21
+      }
+    },
+    {
+      "name": "a-to-b-to-c",
+      "payload": {
+        "path": "/home/user/Documents/ChatGPT/rc10_amp_worktrees/motion/artifacts/motion-lifecycle/trajectories/a-to-b-to-c.json",
+        "wall_time_s": 0.4234911249950528,
+        "planned_tcp_samples": 41
+      }
+    },
+    {
+      "name": "a-to-b-to-a",
+      "payload": {
+        "path": "/home/user/Documents/ChatGPT/rc10_amp_worktrees/motion/artifacts/motion-lifecycle/trajectories/a-to-b-to-a.json",
+        "wall_time_s": 0.4509959379211068,
+        "planned_tcp_samples": 41
+      }
+    },
+    {
+      "name": "closed-rotation",
+      "payload": {
+        "path": "/home/user/Documents/ChatGPT/rc10_amp_worktrees/motion/artifacts/motion-lifecycle/trajectories/closed-rotation.json",
+        "wall_time_s": 0.48519580299034715,
+        "planned_tcp_samples": 41
+      }
+    },
+    {
+      "name": "half-millimetre",
+      "payload": {
+        "path": "/home/user/Documents/ChatGPT/rc10_amp_worktrees/motion/artifacts/motion-lifecycle/trajectories/half-millimetre.json",
+        "wall_time_s": 0.13474426791071892,
+        "planned_tcp_samples": 16
+      }
+    },
+    {
+      "name": "half-millimetre-measured",
+      "payload": {
+        "requested_m": 0.0004999999999999449,
+        "planned_move_m": 0.0004999999999999449,
+        "joint_delta_rad": 0.001700902383987346,
+        "classified": "move",
+        "physical_execution": false
+      }
+    }
+  ]
+}

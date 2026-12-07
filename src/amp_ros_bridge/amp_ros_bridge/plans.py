@@ -12,20 +12,34 @@ INVALIDATED = "INVALIDATED"
 FAILED = "FAILED"
 CANCELLED = "CANCELLED"
 
+def _freeze_waypoint(wp):
+    """One waypoint as numbers. A tuple that still holds lists is copied too."""
+    if isinstance(wp, tuple):
+        if len(wp) != 4:
+            raise ValueError("waypoint tuple must be (t, pos, quat, gripper)")
+        stamp, pos, quat, grip = wp
+    else:
+        stamp, pos, quat, grip = wp["t"], wp["pos"], wp["quat"], wp.get("gripper")
+    return (
+        round(float(stamp), 6),
+        tuple(round(float(v), 6) for v in pos),
+        tuple(round(float(v), 6) for v in quat),
+        None if grip is None else round(float(grip), 6),
+    )
+
+
 def _freeze_waypoints(waypoints):
-    """Numeric tuples only. Mutating the caller's dicts cannot change a stored plan."""
+    """Numeric tuples only. Mutating the caller's lists cannot change a stored plan."""
+    return tuple(_freeze_waypoint(wp) for wp in waypoints)
+
+
+def _freeze_phases(phases):
+    """One level of lists becomes tuples. Arm plan objects stay as they are."""
     frozen = []
-    for wp in waypoints:
-        if isinstance(wp, tuple):
-            frozen.append(wp)
-            continue
-        grip = wp.get("gripper")
-        frozen.append((
-            round(float(wp["t"]), 6),
-            tuple(round(float(v), 6) for v in wp["pos"]),
-            tuple(round(float(v), 6) for v in wp["quat"]),
-            None if grip is None else round(float(grip), 6),
-        ))
+    for phase in phases:
+        if isinstance(phase, list):
+            phase = tuple(phase)
+        frozen.append(phase)
     return tuple(frozen)
 
 
@@ -84,7 +98,7 @@ class PlanRegistry:
                 scene_revision=record.scene_revision,
                 attached_objects=tuple(record.attached_objects),
                 trajectory_payload=bytes(record.trajectory_payload),
-                execution_phases=tuple(record.execution_phases),
+                execution_phases=_freeze_phases(record.execution_phases),
                 duration=float(record.duration), stationary=bool(record.stationary),
             )
             self._plans[stored.plan_id] = stored

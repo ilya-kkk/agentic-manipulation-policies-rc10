@@ -78,6 +78,35 @@ class RegistryTest(unittest.TestCase):
         self.assertIsNone(self.registry.get("a"))
         self.assertEqual(self.registry.status("b"), READY)
 
+    def test_tuple_waypoints_do_not_keep_the_caller_lists(self):
+        pos = [0.2, 0.0, 0.4]
+        quat = [1.0, 0.0, 0.0, 0.0]
+        waypoint = (1.0, pos, quat, None)
+        stored = PlanRegistry(ttl=10, clock=self.clock).add(PlanRecord(
+            plan_id="nested", episode_id="ep", created_monotonic=0, expires_monotonic=0,
+            request_fingerprint=(), requested_waypoints=(waypoint,), interpolation="minjerk",
+            speed_scale=None, motion_mode="cartesian", initial_robot_state=(),
+            initial_gripper_state=0, scene_revision=(), attached_objects=(), trajectory_payload=b"",
+        ))
+        pos[0] = 9
+        quat[1] = 9
+        self.assertEqual(stored.requested_waypoints[0][1][0], 0.2)
+        self.assertEqual(stored.requested_waypoints[0][2][1], 0.0)
+        with self.assertRaises(TypeError):
+            stored.requested_waypoints[0][1][0] = 1
+
+    def test_phase_lists_are_not_shared(self):
+        phase = ["hold", 1.5]
+        stored = PlanRegistry(ttl=10, clock=self.clock).add(PlanRecord(
+            plan_id="phase", episode_id="ep", created_monotonic=0, expires_monotonic=0,
+            request_fingerprint=(), requested_waypoints=[], interpolation="minjerk",
+            speed_scale=None, motion_mode="cartesian", initial_robot_state=(),
+            initial_gripper_state=0, scene_revision=(), attached_objects=(),
+            trajectory_payload=b"", execution_phases=[phase],
+        ))
+        phase[1] = 9
+        self.assertEqual(stored.execution_phases[0], ("hold", 1.5))
+
 
 if __name__ == "__main__":
     unittest.main()
