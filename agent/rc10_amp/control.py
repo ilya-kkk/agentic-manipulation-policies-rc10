@@ -219,6 +219,12 @@ def apply_trace(task, obj):
                 tools.append(block.get("name"))
         summary = "model response" + (f": {', '.join(tools)}" if tools else "")
         detail = {"stop_reason": data.get("stop_reason"), "tools": tools, "turn": data.get("turn")}
+    elif kind == "agent.llm.retry":
+        if data.get("cost_usd") is not None:
+            task.cost = round((task.cost or 0) + float(data["cost_usd"]), 6)
+        summary = f"LLM attempt {data.get('attempt')} failed"
+        detail = {key: data.get(key) for key in
+                  ("turn", "attempt", "status", "error", "retry_kind", "retry_in_s", "cost_usd")}
     elif kind == "agent.llm.error":
         task.status = "failed"
         summary = "LLM error"

@@ -53,12 +53,6 @@ class OpenRouterWireTests(unittest.TestCase):
             self.assertNotIn(f'get_model("{served}")', self.text)
             self.assertNotIn(f"get_model('{served}')", self.text)
 
-    def test_install_effort_adds_the_body_field_for_the_served_id(self):
-        self.assertIn('body.pop("chat_template_kwargs", None)', self.text)
-        self.assertIn("if self.model == served:", self.text)
-        self.assertIn("body.update(effort)", self.text)
-        self.assertIn("append_bridge_notes(body)", self.text)
-
     def test_flow_diagram_still_names_kimi(self):
         diagram = ARCH.read_text().split("## Что взято", 1)[0]
         self.assertIn("Kimi", diagram)

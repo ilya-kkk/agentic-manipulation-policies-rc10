@@ -442,6 +442,12 @@ class Library:
         events = self.events(path, info.get("started"))
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            episode_id = self._read_meta(path).get("episode_id") if path.parent == self.sessions else session_id
+            if isinstance(episode_id, str) and SESSION_ID.fullmatch(episode_id):
+                # Generated and redacted by the transport outside the model's sandbox.
+                provider = self.episodes / episode_id / "openrouter_responses.jsonl"
+                if provider.is_file():
+                    archive.write(provider, provider.name)
             archive.writestr("metadata.json", json.dumps(scrub(info), indent=2) + "\n")
             archive.writestr("prompt.txt", (info.get("prompt") or "") + "\n")
             body = "".join(json.dumps(scrub(ev)) + "\n" for ev in events)

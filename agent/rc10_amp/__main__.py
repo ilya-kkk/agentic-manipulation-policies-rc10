@@ -97,22 +97,6 @@ def append_bridge_notes(body):
     return body
 
 
-def install_effort(served, effort):
-    """Ask OpenRouter for the paper's reasoning level. AMP's OpenAI body has no such field for these ids."""
-    from amp.agents.llm.openai_chat import OpenAIChatClient
-    original = OpenAIChatClient.build
-
-    def build(self, **kwargs):
-        body = original(self, **kwargs)
-        body.pop("chat_template_kwargs", None)
-        if self.model == served:
-            body.update(effort)
-        append_bridge_notes(body)
-        return body
-
-    OpenAIChatClient.build = build
-
-
 class Proxy(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         # Request paths carry the bearer token.
@@ -267,10 +251,13 @@ def main(argv=None):
     from amp.agents.models import get_model
     from amp.contracts.eval import AgentRunConfig, EvalProtocol
     from amp.contracts.model import AgentProfile
-    install_effort(spec["served"], spec["effort"])
+    from rc10_amp.openrouter import LOG_NAME, install
+    install(spec["served"], spec["effort"], append_bridge_notes, episode / LOG_NAME,
+            stream=os.environ.get("OPENROUTER_STREAM", "1") != "0")
     profile = AgentProfile(
         model=get_model("rc10-openrouter"),
         reasoning="on",
+        extra={"raw_responses": False},
         max_turns=int(os.environ.get("AMP_MAX_ITERATIONS", "30")),
         wall_s=float(os.environ.get("AMP_MAX_TASK_SECONDS", "600")),
         max_cost_usd=float(os.environ.get("AMP_MAX_COST_USD", "3")),
