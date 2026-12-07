@@ -1,6 +1,7 @@
 """Perception lifecycle over Apple's PerceptionState. Gazebo truth is not an input."""
 from __future__ import annotations
 
+import copy
 import dataclasses
 import time
 
@@ -41,7 +42,7 @@ class SpatialPerception:
         # Apple's 20 mm inflate plus 40 mm cover spheres delete a 30 mm cube at the TCP.
         # 4 mm still removes points inside the robot spheres and leaves the cube body.
         self.state.params = dataclasses.replace(self.state.params, robot_inflate=0.004)
-        self._tighten_finger_spheres()
+        self._configure_finger_spheres(modules['amp.geometry.embodiment.spheres'])
         self.lease = PerceptionLease()
         self.collision = {}
         self.last_scan = None
@@ -66,16 +67,42 @@ class SpatialPerception:
         if self.lease.status != "ok":
             raise PerceptionUnavailable(f"perception is {self.lease.status}: {self.lease.reason}")
 
-    def _tighten_finger_spheres(self):
-        """Finger cover spheres stay, but they may not grow across the grasp opening."""
-        model = self.embodiment.spheres(self.embodiment.arm().name)
-        radii = np.array(model.radius, dtype=np.float64, copy=True)
-        for index, link_index in enumerate(model.link):
-            name = model.link_names[int(link_index)]
-            if "finger" in name:
-                radii[index] = min(float(radii[index]), 0.01)
-        model.radius = radii
+    def _configure_finger_spheres(self, spheres):
+        """Cover each finger once in its zero position, then pose it at capture."""
+        arm = self.embodiment.arm()
+        spec = self.embodiment.ee().gripper
+        description = self.embodiment.description
+        slides = {j.name: j for j in description.joints if j.name in spec.finger_joints}
+        zeroed = dataclasses.replace(description, joints=tuple(
+            dataclasses.replace(j, limits=(0.0, 0.0)) if j.name in slides else j
+            for j in description.joints))
+        cover = self._call("link_cover", spheres.link_cover, zeroed, self.embodiment.blobs,
+                           arm, arm.joints)
+        model = spheres.LinkSpheres(arm, cover, source="RC10 measured finger pose")
         self.state.spheres = model
+        parents = {j.child: j for j in zeroed.joints}
+        self._finger_axes = []
+        for joint_name in spec.finger_joints:
+            joint = slides[joint_name]
+            index = model.link_names.index(joint.child)
+            frame = model.link_frames[index]
+            axis = np.asarray(joint.axis, np.float64)
+            link = joint.child
+            while link != frame:
+                step = parents[link]
+                axis = np.asarray(step.origin).reshape(4, 4)[:3, :3] @ axis
+                link = step.parent
+            self._finger_axes.append((model.link == index, axis))
+
+    def _spheres_at(self, fingers):
+        reference = self.state.spheres
+        if not fingers:
+            return reference
+        model = copy.copy(reference)
+        model.local = reference.local.copy()
+        for value, (mask, direction) in zip(fingers, self._finger_axes, strict=True):
+            model.local[mask] += float(value) * direction
+        return model
 
     def _object_payload(self, obj):
         payload = self._call("object_json", self._objects.object_json, obj)
@@ -101,7 +128,8 @@ class SpatialPerception:
             crop=crop, workspace=self._workspace(), embodiment=self.embodiment)
 
     def reperceive(self, group, *, q, T_world_tcp, gripper_cmd=0, gripper_measured=(),
-                   wanted=(), held=None, now=None, also_perceive=False):
+                   wanted=(), held=None, fingers=(), now=None, also_perceive=False,
+                   compare=False):
         self.last_group = group
         if group.validity != "ok":
             self.lease.invalidate(group.reason or group.validity)
@@ -130,14 +158,23 @@ class SpatialPerception:
                     "perceive", self._pipeline.perceive, scan.xyz, scan.rgb, cams=scan.cams, q=q,
                     T_flange_ee=flange, table_z_hint=table_z, params=self.state.params,
                     embodiment=self.embodiment, now=now)
+            if not fingers:
+                observed = group.by_id()["scene"].joint_state_at_capture
+                joints = self.embodiment.ee().gripper.finger_joints
+                if all(name in observed for name in joints):
+                    fingers = tuple(observed[name] for name in joints)
+            self.capture_spheres = self._spheres_at(fingers)
+            if isinstance(held, dict):
+                held = self._call("held_mesh", self._tools.held_mesh, held, tcp)
             self._call(
                 "perceive_pass", self._tools.perceive_pass, self.state, scan, table_z=table_z,
-                held=held, wanted=tuple(wanted), now=now)
+                held=held, wanted=tuple(wanted), now=now, spheres=self.capture_spheres)
             self._publish(group, table_z, table_source, gripper_cmd, gripper_measured, tcp)
         except Exception as exc:
             self.lease.invalidate(f"{type(exc).__name__}: {exc}")
             raise
-        self.last_comparison = self.compare_cluster()
+        if compare or also_perceive:
+            self.last_comparison = self.compare_cluster()
         return self.read()
 
     def _publish(self, group, table_z, table_source, gripper_cmd, gripper_measured, tcp):
@@ -155,8 +192,8 @@ class SpatialPerception:
         grip = self._call(
             "grip_state", self._held.grip_state, gripper_cmd, tuple(gripper_measured),
             embodiment=self.embodiment)
-        located = self._call("held_from", self._held.held_from, perception, tcp)
-        held = {"grip_state": grip, "object_id": None if located is None else located["object"],
+        located = self._call("held_from", self._held.held_from, perception, tcp) if grip == "object" else None
+        held = {"grip_state": grip, "candidate_id": None if located is None else located["object"],
                 "source": "amp.perception.held"}
         self.lease.publish(
             group.frame_seq, objects, held, list(perception.notes), table_z, table_source,
@@ -181,7 +218,7 @@ class SpatialPerception:
                 "rc10_clustering": [brief(obj) for obj in found], "apple": apple}
 
     def self_filter_mask(self, points, q):
-        model = self.embodiment.spheres(self.embodiment.arm().name)
+        model = self.state.spheres
         self.calls.append("amp.geometry.embodiment.Embodiment.spheres")
         print("APPLE_CALL amp.geometry.embodiment.Embodiment.spheres", flush=True)
         spheres = self._call(
@@ -195,7 +232,7 @@ class SpatialPerception:
         return self._call(
             "clean_cloud", self._cloud.clean_cloud, xyz, rgb, float(table_z),
             q=np.asarray(q, np.float64), T_flange_ee=self._flange_ee(),
-            params=self.state.params, spheres=self.embodiment.spheres(self.embodiment.arm().name),
+            params=self.state.params, spheres=getattr(self, "capture_spheres", self.state.spheres),
             embodiment=self.embodiment)
 
     def segment(self, point, *, radius=0.02, color_tol=None, label=None, kind=None):
@@ -264,6 +301,29 @@ class SpatialPerception:
     def pick_signature(self, oid):
         self._require_fresh()
         return self._call("pick_signature", self._held.pick_signature, self.state.perception, oid)
+
+    def grip_lost_step(self, measurements):
+        return self._call("grip_lost_step", self._held.grip_lost_step,
+                          [1] * len(measurements), measurements, embodiment=self.embodiment)
+
+    def lift_verdict(self, oid, signature, tcp, previous_ids):
+        self._require_fresh()
+        perception = self.state.perception
+        return self._call("pick_verdict", self._held.pick_verdict, oid, signature, perception,
+                          signature["table_z"], tcp[:3], set(perception.objects) - previous_ids)
+
+    def held_geometry(self, oid, tcp):
+        """Make Apple held geometry only for the already validated id."""
+        p = self.state.perception
+        if oid not in p.objects:
+            return None
+        # Nearby fragments need not be the same object. Supply only the confirmed id.
+        selected = dataclasses.replace(p, objects={oid: p.objects[oid]})
+        return self._call("held_from", self._held.held_from, selected, tcp)
+
+    def release_estimate(self, held, tcp):
+        oid, verts, faces = self._call("held_mesh", self._tools.held_mesh, held, tcp)
+        self.note_release(oid, np.mean(verts, axis=0), verts, faces, held["color"])
 
     def reconstruct(self, points, rgb):
         """Direct mesh and segment calls on an array, using the RC10 parameter object."""

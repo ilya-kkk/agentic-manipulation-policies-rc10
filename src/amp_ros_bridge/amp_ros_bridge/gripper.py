@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from .collision import between_fingers, finger_opening, pose_parts
 from .planning_scene import INTEGRATED, Box, MotionBlocked, OperationCancelled, SceneError
@@ -103,7 +104,6 @@ class GripperManager:
         self._window = []
         self._pick = None
         self._track = None
-        self._lease_id = None
         self._last_between = False
 
     def view(self):
@@ -135,19 +135,17 @@ class GripperManager:
         self.commanded = 1.0
         self.state = CLOSING
         self.stopped = None
-        self.target_id = str(semantic_id)
+        self.target_id = None if semantic_id is None else str(semantic_id)
         self.candidate = None
         self.confirmed = None
         self.grasp_loss = None
         self.finger_stall = False
         self._window = []
         self._pick = _centroid_of(self.scene, self.target_id)
-        collision_id = self.scene.collision_id_for(self.target_id) or f"col:{self.target_id}"
-        lease = self.scene.grant_fingers(
-            collision_id, context.episode_id, context.operation_id,
-            getattr(context, "deadline", None),
-        )
-        self._lease_id = lease.lease_id
+        if self.target_id is not None:
+            collision_id = self.scene.collision_id_for(self.target_id) or f"col:{self.target_id}"
+            self.scene.grant_fingers(collision_id, context.episode_id, context.operation_id,
+                                     getattr(context, "deadline", None))
         return self.view()
 
     def begin_open(self, context):
@@ -220,8 +218,7 @@ class GripperManager:
             return self.view()
         if self.measured_fingers is None or not between_fingers(tcp_after, self.measured_fingers, after_c, size):
             return self.view()
-        local = _tcp_local(tcp_after, after_c)
-        box = Box(tuple(float(v) for v in size), (*local, 1.0, 0.0, 0.0, 0.0), "tcp")
+        box = _in_tcp(tcp_after, after_c, size)
         attached = self.scene.confirm_attachment(self.target_id, box)
         grasp_id = (self.candidate or {}).get("grasp_candidate_id") or f"grasp:{self.target_id}"
         self.confirmed = {
@@ -238,36 +235,42 @@ class GripperManager:
         self.candidate = {**(self.candidate or {}), "confirmed": False, "semantic_id": self.target_id,
                           "grasp_candidate_id": grasp_id}
         self.state = HOLDING_CONFIRMED
-        self._track = {"tcp": tuple(float(v) for v in tcp_after[:3]), "centroid": tuple(float(v) for v in after_c)}
+        self._track = {"tcp": tuple(float(v) for v in tcp_after), "centroid": tuple(float(v) for v in after_c)}
         return self.view()
 
     def on_episode_end(self, context):
-        """A confirmed hold stays attached. Ending the episode is not a release."""
+        """Keep a confirmed physical hold across episode boundaries."""
         if not hasattr(context, "episode_id") or not hasattr(context, "operation_id"):
             raise TypeError("OperationContext requires episode_id and operation_id")
-        if self.state == HOLDING_CONFIRMED and self.attachment and self.attachment.get("confirmed"):
+        return self.abort("episode_end")
+
+    def abort(self, reason):
+        self.stopped = reason
+        if self.attachment and self.attachment.get("confirmed"):
+            self.state = HOLDING_CONFIRMED
             return self.view()
-        if self.state == GRASP_CANDIDATE and self.finger_stall and self._last_between:
-            return self.view()
-        self.scene.restore_temporary("episode_end")
-        if self.target_id:
-            self.scene.retire_candidate(self.target_id)
-        self.candidate = None
-        if self.state != HOLDING_CONFIRMED:
-            self.attachment = None
+        self._release_grasp_permissions(reason)
+        self.target_id = None
+        self._track = None
+        self._window = []
+        self.state = ERROR if reason == "controller_error" else UNKNOWN
         return self.view()
 
     def _apply(self, sample):
+        if self.timestamp is not None and float(sample.timestamp) <= self.timestamp:
+            return
         self._record(sample)
         if sample.controller == "error":
             self.controller = "error"
             self.state = ERROR
             self._release_grasp_permissions("controller_error")
             return
+        if self.state == GRASP_LOST and (self.commanded or 0) >= 0.5:
+            return
+        self._window = [*self._window, self.reading][-GRIP_WINDOW:]
         if self.state == HOLDING_CONFIRMED and (self.commanded or 0) >= 0.5:
             self._check_loss(sample)
             return
-        self._window = [*self._window, self.reading][-GRIP_WINDOW:]
         if self.commanded is None:
             self.state = UNKNOWN
             return
@@ -286,7 +289,7 @@ class GripperManager:
             self.finger_stall = False
             self.candidate = None
             self.confirmed = None
-            self.scene.restore_temporary("failed_grasp")
+            self.scene.release_permissions("failed_grasp")
             if self.target_id:
                 self.scene.retire_candidate(self.target_id)
             return
@@ -305,7 +308,7 @@ class GripperManager:
             self.candidate = None
             self.state = CONTACT
             return
-        self.candidate = None
+        self._release_grasp_permissions("no_object_between_fingers")
         self.state = JAMMED
 
     def _apply_open(self, sample):
@@ -320,55 +323,60 @@ class GripperManager:
             if opened and not still and not (self.attachment or self.candidate):
                 self.state = OPEN
             return
-        if obj is None:
-            return
-        world = Box(obj["size"], (*obj["centroid"], 1.0, 0.0, 0.0, 0.0), "world")
-        if self.attachment and self.attachment.get("confirmed"):
-            self.scene.drop_attachment(self.target_id, world, "release")
-        else:
-            self.scene.retire_candidate(self.target_id)
-        self.scene.release_permissions("release")
-        self.confirmed = None
-        self.candidate = None
-        self.attachment = None
+        self._detach("release", obj, sample.tcp_pose)
         self.state = RELEASED
 
     def _check_loss(self, sample):
         obj = self._find(sample, self.target_id)
-        if obj is None or self._track is None:
+        if self._track is None:
             return
-        delta_obj = np.asarray(obj["centroid"], float) - np.asarray(self._track["centroid"], float)
-        delta_tcp = np.asarray(sample.tcp_pose[:3], float) - np.asarray(self._track["tcp"], float)
-        diverged = float(np.linalg.norm(delta_tcp)) > 0.01 and float(np.linalg.norm(delta_obj - delta_tcp)) > COMOTION_M
-        collapsed = self.reading > HELD_BELOW and not between_fingers(
-            sample.tcp_pose, sample.fingers, obj["centroid"], obj["size"])
+        previous_local = _tcp_local(self._track["tcp"], self._track["centroid"])
+        diverged = False
+        if obj is not None:
+            current_local = _tcp_local(sample.tcp_pose, obj["centroid"])
+            diverged = float(np.linalg.norm(np.subtract(current_local, previous_local))) > COMOTION_M
+        collapsed = len(self._window) >= GRIP_WINDOW and all(
+            reading > HELD_BELOW for reading in self._window[-GRIP_WINDOW:])
         if not diverged and not collapsed:
-            if float(np.linalg.norm(delta_tcp)) > 0:
-                self._track = {
-                    "tcp": tuple(float(v) for v in sample.tcp_pose[:3]),
-                    "centroid": tuple(float(v) for v in obj["centroid"]),
-                }
             return
-        reason = "object stopped moving with the gripper" if diverged else (
-            "finger gap collapsed and the object is outside the fingers")
+        self.lose("object stopped moving with the gripper" if diverged else "finger gap collapsed",
+                  obj, sample.tcp_pose)
+
+    def lose(self, reason, observed, tcp):
+        """Consume measured loss evidence and return collision permissions."""
         self.grasp_loss = {
             "reason": reason,
             "measured_gap_m": self.measured_gap_m,
             "measured_joint_sum_m": self.joint_sum,
-            "object_centroid": obj["centroid"],
-            "tcp": sample.tcp_pose[:3],
+            "object_centroid": None if observed is None else observed["centroid"],
+            "tcp": tcp[:3],
             "timestamp": self.timestamp,
         }
+        self._detach("grasp_lost", observed, tcp)
         self.state = GRASP_LOST
+
+    def _detach(self, reason, observed, tcp):
+        if self.attachment and self.attachment.get("confirmed"):
+            if observed is None:
+                # The last observed geometry still constrains motion until the next scan.
+                attached = next(item for item in self.scene.snapshot().attached_objects
+                                if item.semantic_id == self.target_id)
+                origin, rotation = pose_parts(tcp)
+                position = origin + rotation @ np.asarray(attached.box.pose[:3], float)
+                world_q = Rotation.from_matrix(rotation @ pose_parts(attached.box.pose)[1]).as_quat()
+                world = Box(attached.box.size, (*position, world_q[3], *world_q[:3]), "world")
+            else:
+                world = Box(observed["size"], (*observed["centroid"], 1.0, 0.0, 0.0, 0.0), "world")
+            self.scene.drop_attachment(self.target_id, world, reason)
+        else:
+            self.scene.retire_candidate(self.target_id)
+        self.scene.release_permissions(reason)
         self.confirmed = None
-        world = Box(obj["size"], (*obj["centroid"], 1.0, 0.0, 0.0, 0.0), "world")
-        self.scene.drop_attachment(self.target_id, world, "grasp_lost")
+        self.candidate = None
         self.attachment = None
-        self.scene.release_permissions("grasp_lost")
 
     def _mark_candidate(self, obj, sample):
-        local = _tcp_local(sample.tcp_pose, obj["centroid"])
-        box = Box(obj["size"], (*local, 1.0, 0.0, 0.0, 0.0), "tcp")
+        box = _in_tcp(sample.tcp_pose, obj["centroid"], obj["size"])
         collision_id = self.scene.add_candidate(self.target_id, box)
         self.candidate = {
             "semantic_id": self.target_id,
@@ -420,15 +428,11 @@ class GripperManager:
             raise OperationCancelled("deadline")
 
     def _stop(self, exc):
-        if self.state == HOLDING_CONFIRMED:
-            return
-        reason = "timeout" if "deadline" in str(exc) else "cancel"
-        self.stopped = reason
-        self._release_grasp_permissions(reason)
+        self.abort("timeout" if "deadline" in str(exc) else "cancel")
 
     def _release_grasp_permissions(self, reason):
         self.stopped = reason
-        if self.state == HOLDING_CONFIRMED:
+        if self.attachment and self.attachment.get("confirmed"):
             return
         self.scene.release_permissions(reason)
         if self.target_id:
@@ -447,3 +451,10 @@ def _tcp_local(tcp_pose, centroid):
     origin, rotation = pose_parts(tcp_pose)
     local = rotation.T @ (np.asarray(centroid, float) - origin)
     return tuple(float(v) for v in local)
+
+
+def _in_tcp(tcp_pose, centroid, size):
+    local = _tcp_local(tcp_pose, centroid)
+    _, world_R_tcp = pose_parts(tcp_pose)
+    q = Rotation.from_matrix(world_R_tcp.T).as_quat()
+    return Box(tuple(float(v) for v in size), (*local, q[3], *q[:3]), "tcp")

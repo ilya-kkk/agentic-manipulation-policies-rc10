@@ -23,12 +23,12 @@ from urllib.parse import urlparse, parse_qs
 import numpy as np
 import rclpy
 from geometry_msgs.msg import Pose, PoseStamped
-from moveit_msgs.msg import AllowedCollisionEntry, CollisionObject, DisplayTrajectory, PlanningScene, RobotTrajectory
+from moveit_msgs.msg import AllowedCollisionEntry, AttachedCollisionObject, CollisionObject, DisplayTrajectory, PlanningScene, RobotTrajectory
 from moveit_msgs.srv import ApplyPlanningScene, GetPlanningScene
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.serialization import deserialize_message
 from sensor_msgs.msg import CameraInfo, Image, JointState, PointCloud2
-from tf2_ros import Buffer, TransformListener
+from tf2_ros import Buffer, TransformException, TransformListener
 
 from rc10_examples.client import ARM, FINGERS, MotionResult, Plan, RC10, box
 
@@ -36,7 +36,11 @@ from . import ik as agent_ik
 from .cartesian import gripper_bit, gripper_changes, gripper_track, motion_slices, point_derivatives, request_key, sample_path, slice_samples
 from .collision_snapshot import check_configurations
 from .episode import EpisodeManager, LifecycleError, arm_drift
-from .gripper import CLOSED_EMPTY, GRASP_CANDIDATE, HOLDING_CONFIRMED, GripperManager, GripperSample
+from .collision import between_fingers
+from .gripper import (
+    CLOSED_EMPTY, GRASP_CANDIDATE, GRASP_LOST, GRIP_WINDOW, HOLDING_CONFIRMED,
+    LIFT_CLEAR_M, OPEN_JOINT_SUM_M, GripperManager, GripperSample,
+)
 from .motion import activity_after_stop, below_resolution_message, classify_motion, confirm_stop, fresh_joint_window
 from .planning_scene import PlanningSceneSynchronizer, UNSET
 from .plans import CONSUMED, CANCELLED, FAILED, INVALIDATED, PlanRecord, PlanRegistry
@@ -50,7 +54,7 @@ from xml.etree import ElementTree
 from scipy.spatial.transform import Rotation
 
 from .geometry import Geometry
-from .perception import cluster, color_name, region_grow, pixel_surface, select_definition
+from .perception import select_definition
 from .record import SessionRecorder
 from .runtime_identity import source_identity
 from .wire import encode
@@ -61,7 +65,6 @@ CAMERAS = {
     "scene": ("/camera", "camera_optical_frame", "scene"),
 }
 OPEN = 0.036
-PROTECTED = {"table", "container", "route_probe", "camera"}
 CONTROL_KEY = Path(os.environ.get("RC10_CONTROL_KEY_FILE", "/run/rc10-control/key"))
 MAX_MOTIONS = int(os.environ.get("AMP_MAX_MOTION_COMMANDS", "50"))
 
@@ -154,18 +157,22 @@ class Bridge:
         self.clouds = {}
         self.image_pairs = {}
         self.pair_buffers = {n: {} for n in CAMERAS}
+        self.pair_history = {n: deque(maxlen=10) for n in CAMERAS}
         self.joint_history = deque(maxlen=400)
         self.joint_arrivals = deque(maxlen=400)
         self.observations = {}
+        self.capture_after_ns = 0
+        self.perception_lock = threading.RLock()
         self.frame_lock = threading.Lock()
         self.joints = None
         self.lifecycle_lock = threading.Lock()
         self.registry = PlanRegistry(ttl=float(os.environ.get("AMP_PLAN_TTL_S", "60")))
         self.episodes = EpisodeManager()
         self.motion_epoch = 0
-        self.contact_object = None
-        self.acm_previous = {}
         self.attached_id = None
+        self._held_geometry = None
+        self._grasp_reference = None
+        self._grasp_readings = deque(maxlen=32)
         self._seen_collision = set()
         self._kept_collision = set()
         self._collision_swept = False
@@ -193,9 +200,11 @@ class Bridge:
             self.robot.create_subscription(Image, f"{prefix}/depth/image_raw",
                                            lambda msg, name=name: self._image(name, "depth", msg),
                                            qos_profile_sensor_data)
-            self.robot.create_subscription(CameraInfo, f"{prefix}/color/camera_info",
-                                           lambda msg, name=name: self.infos.__setitem__(name, msg),
-                                           qos_profile_sensor_data)
+            for kind, stream in (("rgb", "color"), ("depth", "depth")):
+                self.robot.create_subscription(
+                    CameraInfo, f"{prefix}/{stream}/camera_info",
+                    lambda msg, name=name, kind=kind: self.infos.__setitem__((name, kind), msg),
+                    qos_profile_sensor_data)
             # optical_cloud publishes reliable keep-last, which a best-effort sensor
             # subscription never receives.
             self.robot.create_subscription(PointCloud2, f"{prefix}/points",
@@ -247,7 +256,9 @@ class Bridge:
                 self.joint_history.clear()
                 self.observations.clear()
                 self.image_pairs.clear()
-                for pending in self.pair_buffers.values():
+                self.capture_after_ns = stamp
+                self.perceived = False
+                for pending in (*self.pair_buffers.values(), *self.pair_history.values()):
                     pending.clear()
             self.joint_history.append((stamp, dict(zip(msg.name, msg.position))))
             velocity = {}
@@ -275,9 +286,12 @@ class Bridge:
             pair = pending.setdefault(stamp, {})
             pair[kind] = msg
             if len(pair) == 2:
-                self.image_pairs[name] = pair
+                previous = self.image_pairs.get(name)
+                if previous is None or stamp > ros_time(previous["rgb"].header.stamp).nanoseconds:
+                    self.image_pairs[name] = pair
+                    self.seq += 1
+                    self.pair_history[name].append((stamp, self.seq, pair))
                 del pending[stamp]
-                self.seq += 1
             while len(pending) > 4:
                 del pending[min(pending)]
 
@@ -289,7 +303,7 @@ class Bridge:
                 raise ValueError(f"stale observation: no synchronized frames for {name} at {seq}")
             return pair
 
-    def frame_joints(self, stamp):
+    def frame_joint_sample(self, stamp):
         ns = ros_time(stamp).nanoseconds
         with self.frame_lock:
             if not self.joint_history:
@@ -297,7 +311,10 @@ class Bridge:
             t, joints = min(self.joint_history, key=lambda row: abs(row[0]-ns))
         if abs(t-ns) > 50_000_000:
             raise ValueError("stale observation: joint state outside 50 ms tolerance")
-        return joints
+        return t, joints
+
+    def frame_joints(self, stamp):
+        return self.frame_joint_sample(stamp)[1]
 
     def q(self):
         msg = self.joints or self.robot.sample(JointState, "/joint_states", timeout=5)
@@ -309,7 +326,7 @@ class Bridge:
         measured = max(0.0, min(1.0, 1.0 - gap / (2 * OPEN)))
         return self.gripper_command, measured, gap
 
-    def camera_pose(self, name, stamp):
+    def camera_pose(self, name, stamp, *, include_stamp=False):
         frame = CAMERAS[name][1]
         when = ros_time(stamp)
         if when.nanoseconds == 0:
@@ -321,7 +338,7 @@ class Bridge:
         out = np.eye(4)
         out[:3, :3] = rot
         out[:3, 3] = (t.x, t.y, t.z)
-        return out
+        return (out, ros_time(got.header.stamp).nanoseconds) if include_stamp else out
 
     def rgb(self, name, pair=None):
         self.seen_camera(name)
@@ -357,7 +374,7 @@ class Bridge:
             pair = self.bundle(name)
             depth, msg = self.depth(name, pair)
             image, _ = self.rgb(name, pair)
-            info = self.infos[name]
+            info = self.infos[(name, "rgb")]
             if depth.shape != image.shape[:2] or depth.shape != (info.height, info.width):
                 raise ValueError("unaligned RGB-D calibration")
             k = np.array(info.k, float).reshape(3, 3)
@@ -387,32 +404,32 @@ class Bridge:
             return np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8), {}
         return np.concatenate(xyz), np.concatenate(rgb), counts
 
-    def observe(self):
-        q, pos = self.q()
-        cmd, measured, gap = self.gripper_state(pos)
-        poses = self.geometry.query(pos, ARM)
-        if not self.perceived:
-            self.refresh()
-        cameras = {}
-        with self.frame_lock:
-            seq = self.seq
-            bundles = self.image_pairs.copy()
-            self.observations[seq] = bundles
-            while len(self.observations) > 3:
-                del self.observations[min(self.observations)]
-        for name in CAMERAS:
-            info = self.infos.get(name)
-            rgb = bundles.get(name, {}).get("rgb")
-            if info is None or rgb is None:
-                continue
-            k = np.array(info.k, float).reshape(3, 3)
-            cameras[name] = {
-                "width": int(rgb.width), "height": int(rgb.height),
-                "depth_width": int(rgb.width), "depth_height": int(rgb.height),
-                "stamp_ns": ros_time(rgb.header.stamp).nanoseconds,
-                "frame_seq": seq, "K": k.tolist(), "K_depth": k.tolist(),
-                "T_world_cam": self.camera_pose(name, rgb.header.stamp).tolist(),
+    def observe(self, after_seq=None):
+        with self.perception_lock:
+            session = self._spatial()
+            if not self.perceived or (after_seq is not None and session.lease.frame_seq <= after_seq):
+                self.refresh(after_seq=after_seq)
+            group = session.last_group
+            seq = group.frame_seq
+            cameras = {
+                item.camera_id: {
+                    "width": int(item.rgb.shape[1]), "height": int(item.rgb.shape[0]),
+                    "depth_width": int(item.depth.shape[1]), "depth_height": int(item.depth.shape[0]),
+                    "stamp_ns": item.rgb_timestamp, "depth_stamp_ns": item.depth_timestamp,
+                    "pose_stamp_ns": item.pose_timestamp, "joint_stamp_ns": item.joint_timestamp,
+                    "frame_seq": seq, "K": item.rgb_intrinsics.tolist(),
+                    "K_depth": item.depth_intrinsics.tolist(), "T_world_cam": item.camera_pose.tolist(),
+                } for item in group.cameras
             }
+            positions = group.by_id()["scene"].joint_state_at_capture
+            q = [positions[name] for name in ARM]
+            cmd, measured, gap = self.gripper_state(positions)
+            poses = self.geometry.query(positions, ARM)
+            objects = [public(o) for o in self.visible_objects()]
+            notes = self._perception_notes()
+            held = self.held
+            grasp = self._grippers_for().view()
+            revision, table_z = session.lease.revision, session.lease.table_z
         used_steps, total_steps, steps_left = self.budget_steps()
         return {
             "instruction": self.instruction,
@@ -420,13 +437,15 @@ class Bridge:
             "step": used_steps, "max_steps": total_steps,
             "steps_left": steps_left,
             "motion_commands_left": MAX_MOTIONS - self.motions, "control_dt": 0.05, "frame_seq": seq,
+            "perception_seq": revision, "perception_frame_seq": seq,
+            "table_z": table_z,
             "embodiment": embodiment(self.arm_description, self.workspace_box),
             "robot": {"q": q, "gripper_cmd": cmd, "gripper_measured": measured,
-                      "gripper_gap_m": gap, "ee_pose": poses["ee_pose"], "tcp_pose": poses["tcp_pose"],
+                      "gripper_gap_m": gap, "gripper_fingers_m": [positions[name] for name in FINGERS],
+                      "grasp": grasp, "ee_pose": poses["ee_pose"], "tcp_pose": poses["tcp_pose"],
                       **{k: self.arm_description[k] for k in ("q_min", "q_max", "q_home")}},
-            "cameras": cameras, "held": self.held, "last_chunk": self.last,
-            "objects": [public(o) for o in self.visible_objects()],
-            "perception_notes": self._perception_notes(),
+            "cameras": cameras, "held": held, "last_chunk": self.last,
+            "objects": objects, "perception_notes": notes,
         }
 
     def visible_objects(self):
@@ -466,58 +485,83 @@ class Bridge:
 
     def _grippers_for(self):
         if self._grippers is None:
-            self._grippers = GripperManager(self._scenes_for())
+            self._grippers = GripperManager(self._scenes_for(), clock=time.monotonic)
         return self._grippers
 
-    def _capture_group(self):
-        from amp_ros_bridge.sensors import CaptureGroup, assemble_observation
-        with self.frame_lock:
-            seq = self.seq
-            bundles = {name: dict(pair) for name, pair in self.image_pairs.items()}
-        items = []
-        for name in CAMERAS:
-            pair = bundles.get(name) or {}
-            rgb_msg = pair.get("rgb")
-            depth_msg = pair.get("depth")
-            info = self.infos.get(name)
-            blank = np.eye(3)
-            if rgb_msg is None or depth_msg is None or info is None:
-                items.append(assemble_observation(
-                    name, seq, None, None, blank, blank, 0, 0, np.eye(4), 0, {}, 0))
+    def _capture_group(self, after_seq=None):
+        from amp_ros_bridge.sensors import CaptureGroup, assemble_observation, select_capture_group
+
+        deadline = time.monotonic() + 8.0
+        reason = "waiting for post-motion synchronized RGB-D"
+        while time.monotonic() < deadline:
+            with self.frame_lock:
+                history = {name: tuple(rows) for name, rows in self.pair_history.items()}
+                after_ns = self.capture_after_ns
+            selected = select_capture_group(history, after_ns, after_seq)
+            if selected is None:
+                time.sleep(0.02)
                 continue
-            image, _ = self.rgb(name, pair)
-            depth, _ = self.depth(name, pair)
-            k = np.array(info.k, float).reshape(3, 3)
-            rgb_stamp = ros_time(rgb_msg.header.stamp).nanoseconds
-            depth_stamp = ros_time(depth_msg.header.stamp).nanoseconds
+            seq = max(row[1] for row in selected.values())
+            bundles = {name: row[2] for name, row in selected.items()}
+            items = []
             try:
-                pose = self.camera_pose(name, rgb_msg.header.stamp)
-                joints = self.frame_joints(rgb_msg.header.stamp)
-            except ValueError:
-                items.append(assemble_observation(
-                    name, seq, image, depth, k, k, rgb_stamp, depth_stamp, np.eye(4), 0,
-                    {}, 0))
+                for name, pair in bundles.items():
+                    rgb_info = self.infos[(name, "rgb")]
+                    depth_info = self.infos[(name, "depth")]
+                    image, rgb_msg = self.rgb(name, pair)
+                    depth, depth_msg = self.depth(name, pair)
+                    if image.shape[:2] != (rgb_info.height, rgb_info.width) or depth.shape != (
+                            depth_info.height, depth_info.width):
+                        raise ValueError(f"{name}: frame size disagrees with camera calibration")
+                    stamp = rgb_msg.header.stamp
+                    pose, pose_ns = self.camera_pose(name, stamp, include_stamp=True)
+                    joint_ns, joints = self.frame_joint_sample(stamp)
+                    if not set((*ARM, *FINGERS)).issubset(joints):
+                        raise ValueError(f"{name}: capture joint state is incomplete")
+                    items.append(assemble_observation(
+                        name, seq, image, depth, np.array(rgb_info.k).reshape(3, 3),
+                        np.array(depth_info.k).reshape(3, 3), ros_time(stamp).nanoseconds,
+                        ros_time(depth_msg.header.stamp).nanoseconds, pose, pose_ns, joints, joint_ns))
+            except (KeyError, ValueError, TransformException) as exc:
+                reason = str(exc)
+                time.sleep(0.02)
                 continue
-            items.append(assemble_observation(
-                name, seq, image, depth, k, k, rgb_stamp, depth_stamp, pose, rgb_stamp,
-                joints, rgb_stamp))
-        reason = "; ".join(f"{item.camera_id}: {item.reason}" for item in items if item.validity != "ok")
-        validity = "ok" if reason == "" else "invalid"
-        return CaptureGroup(seq, tuple(items), validity, reason)
+            invalid = [item for item in items if item.validity != "ok"]
+            if invalid:
+                reason = "; ".join(f"{item.camera_id}: {item.reason}" for item in invalid)
+                time.sleep(0.02)
+                continue
+            arm_spread = np.ptp([[item.joint_state_at_capture[n] for n in ARM] for item in items], axis=0)
+            finger_spread = np.ptp([[item.joint_state_at_capture[n] for n in FINGERS] for item in items], axis=0)
+            if np.max(arm_spread) > 0.003 or np.max(finger_spread) > 0.001:
+                reason = "camera captures span moving joints"
+                time.sleep(0.02)
+                continue
+            with self.frame_lock:
+                self.observations[seq] = bundles
+                while len(self.observations) > 12:
+                    del self.observations[min(self.observations)]
+            return CaptureGroup(seq, tuple(items), "ok")
+        raise ValueError(f"fresh RGB-D unavailable: {reason}")
 
     def _invalidate_perception(self, reason):
-        self.perceived = False
-        self.perception_error = None
-        self.objects = []
-        if self._spatial_session is not None:
-            self._spatial_session.invalidate(reason)
+        with self.perception_lock, self.frame_lock:
+            if self.joint_history:
+                self.capture_after_ns = self.joint_history[-1][0]
+            self.perceived = False
+            self.perception_error = None
+            self.objects = []
+            if self._spatial_session is not None:
+                self._spatial_session.invalidate(reason)
 
     def _sync_collision(self, objects):
         """Push observed boxes into MoveIt. forget_object does not remove one."""
         wanted = {}
         for obj in objects:
-            if obj.get("forgotten") or obj["id"] in self._kept_collision:
-                self._kept_collision.add(f"col:{obj['id']}")
+            collision_id = f"col:{obj['id']}"
+            if obj.get("forgotten"):
+                self._kept_collision.add(collision_id)
+            if collision_id in self._kept_collision or collision_id == self.attached_id:
                 continue
             aabb = obj.get("aabb")
             if not aabb:
@@ -531,16 +575,19 @@ class Bridge:
             pose.position.x = (float(lo[0]) + float(hi[0])) / 2
             pose.position.y = (float(lo[1]) + float(hi[1])) / 2
             pose.position.z = (float(lo[2]) + float(hi[2])) / 2
-            wanted[f"col:{obj['id']}"] = (size, pose)
+            wanted[collision_id] = (size, pose)
+        protected = self._kept_collision | {self.attached_id}
+        if self._grippers is not None and self._grippers.target_id is not None:
+            protected.add(f"col:{self._grippers.target_id}")
         remove = [CollisionObject(id=name, operation=CollisionObject.REMOVE)
-                  for name in self._seen_collision - set(wanted) - self._kept_collision]
+                  for name in self._seen_collision - set(wanted) - protected]
         if not self._collision_swept:
             request = GetPlanningScene.Request()
             request.components.components = 16
             scene = self.robot.call(GetPlanningScene, "/get_planning_scene", request).scene
             known = {item.id for item in remove}
             for obj in scene.world.collision_objects:
-                if obj.id.startswith("col:") and obj.id not in wanted and obj.id not in self._kept_collision and obj.id not in known:
+                if obj.id.startswith("col:") and obj.id not in wanted and obj.id not in protected and obj.id not in known:
                     remove.append(CollisionObject(id=obj.id, operation=CollisionObject.REMOVE))
             self._collision_swept = True
         add = []
@@ -550,7 +597,10 @@ class Bridge:
             add.append(item)
         if remove or add:
             self.robot.apply([*remove, *add])
-        self._seen_collision = set(wanted) | (self._seen_collision & self._kept_collision)
+        self._seen_collision = set(wanted) | (self._seen_collision & protected)
+        for obj in remove:
+            if any(row.collision_id == obj.id for row in self._scenes_for().snapshot().observed_dynamic_geometry):
+                self._scenes_for().remove_collision(obj.id, "observation_replaced")
         self._scenes_for().ingest_perception({
             "revision": None if self._spatial_session is None else self._spatial_session.lease.revision,
             "objects": objects,
@@ -580,23 +630,119 @@ class Bridge:
         result = self.robot.call(ApplyPlanningScene, "/apply_planning_scene", ApplyPlanningScene.Request(scene=diff))
         return bool(result.success)
 
-    def _gripper_sample(self, positions, objects):
-        pose = self.geometry.query(positions, ARM)["tcp_pose"]
-        rows = []
-        for obj in objects:
-            aabb = obj.get("aabb")
-            if not aabb:
-                continue
-            lo, hi = aabb
-            size = tuple(float(hi[i]) - float(lo[i]) for i in range(3))
-            rows.append({"id": obj["id"], "centroid": tuple(obj["centroid"]), "size": size})
-        return GripperSample(
-            timestamp=time.monotonic(),
-            fingers=(float(positions.get("left_slide", OPEN)), float(positions.get("right_slide", OPEN))),
-            tcp_pose=tuple(pose),
-            objects=tuple(rows),
-            controller="idle",
-        )
+    @staticmethod
+    def _grasp_object(obj):
+        lo, hi = obj["aabb"]
+        size = np.subtract(hi, lo)
+        return {"id": obj["id"], "centroid": tuple(obj["centroid"]), "size": tuple(size)}
+
+    def _finger_samples(self, after):
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline:
+            with self.frame_lock:
+                recent = {row["stamp_ns"]: row for row in self.joint_arrivals
+                          if row["monotonic"] > after and all(n in row["position"] for n in (*ARM, *FINGERS))}
+            rows = sorted(recent.values(), key=lambda row: row["stamp_ns"])[-GRIP_WINDOW:]
+            if len(rows) == GRIP_WINDOW and time.monotonic() - rows[-1]["monotonic"] < 0.3:
+                return rows
+            time.sleep(0.02)
+        raise RuntimeError("fresh finger telemetry unavailable")
+
+    def _record_grasp_samples(self, operation, rows, objects):
+        manager = self._grippers_for()
+        observed = tuple(self._grasp_object(o) for o in objects
+                         if o.get("source") == "perception" and o.get("aabb"))
+        for row in rows:
+            pos = row["position"]
+            manager.ingest(operation, GripperSample(
+                timestamp=row["monotonic"], fingers=tuple(pos[name] for name in FINGERS),
+                tcp_pose=tuple(self.geometry.query(pos, ARM)["tcp_pose"]), objects=observed))
+            if manager.commanded == 1:
+                self._grasp_readings.append(manager.reading)
+        self._sync_attachment()
+        self._update_held()
+
+    def _finger_permissions(self, oid):
+        scene = self._scenes_for()
+        collision_id = scene.collision_id_for(oid)
+        request = GetPlanningScene.Request()
+        request.components.components = 128
+        acm = self.robot.call(GetPlanningScene, "/get_planning_scene", request).scene.allowed_collision_matrix
+        existing = dict(zip(acm.default_entry_names, acm.default_entry_values))
+
+        def previous(finger):
+            names = acm.entry_names
+            if collision_id in names and finger in names:
+                return acm.entry_values[names.index(collision_id)].enabled[names.index(finger)]
+            return existing.get(collision_id, existing.get(finger, False))
+
+        scene.observe_finger_permissions(collision_id, ((link, previous(link))
+                                         for link in ("left_finger", "right_finger")))
+
+    @staticmethod
+    def _tcp_matrix(pose):
+        matrix = np.eye(4)
+        matrix[:3, :3] = Rotation.from_quat([*pose[4:7], pose[3]]).as_matrix()
+        matrix[:3, 3] = pose[:3]
+        return matrix
+
+    def _sync_attachment(self):
+        scene = self._scenes_for()
+        snapshot = scene.snapshot()
+        attached = next(iter(snapshot.attached_objects), None)
+        desired = None if attached is None else attached.collision_id
+        if desired == self.attached_id:
+            return
+
+        def collision_box(row):
+            pose = Pose()
+            x, y, z, w, qx, qy, qz = row.box.pose
+            pose.position.x, pose.position.y, pose.position.z = x, y, z
+            pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z = w, qx, qy, qz
+            return box(row.collision_id, row.box.size, pose, row.box.frame)
+
+        try:
+            if attached is not None:
+                obj = collision_box(attached)
+                self.robot.apply(
+                    objects=(CollisionObject(id=desired, operation=CollisionObject.REMOVE),),
+                    attached=(AttachedCollisionObject(link_name="tcp", object=obj,
+                              touch_links=["tcp", "tool0", "left_finger", "right_finger"]),))
+                self._seen_collision.discard(desired)
+            else:
+                previous = self.attached_id
+                released = next((row for row in snapshot.observed_dynamic_geometry
+                                 if row.collision_id == previous), None)
+                objects = () if released is None else (collision_box(released),)
+                self.robot.apply(objects=objects, attached=(AttachedCollisionObject(
+                    link_name="tcp", object=CollisionObject(id=previous, operation=CollisionObject.REMOVE)),))
+                if released is not None:
+                    self._seen_collision.add(previous)
+                self._held_geometry = None
+            self.attached_id = desired
+        except Exception as exc:
+            scene.motion_allowed = False
+            scene.motion_block_reason = f"collision attachment update failed: {exc}"
+            raise
+
+    def _update_held(self):
+        view = self._grippers_for().view()
+        confirmed = view["confirmed"] if self.attached_id is not None else None
+        candidate = view["candidate"] if confirmed is None else None
+        self.held = {
+            "object": None if confirmed is None else confirmed["semantic_id"],
+            "candidate": None if candidate is None else candidate["semantic_id"],
+            "state": view["state"],
+            "reason": (view["grasp_loss"] or {}).get("reason") or view["state"],
+        }
+
+    def _end_grasp_episode(self, reason):
+        with self.perception_lock:
+            if self._grippers is not None:
+                self._grippers.abort(reason)
+                self._update_held()
+            self._grasp_reference = None
+            self._invalidate_perception(reason)
 
     def _adopt_perception(self):
         snap = self._spatial().read()
@@ -608,22 +754,30 @@ class Bridge:
         self._sync_collision(self.objects)
         return self.objects
 
-    def refresh(self):
-        """Apple perception is the observation. A failure does not return the previous objects."""
+    def refresh(self, *, after_seq=None, wanted=(), held=None):
+        """Apple perception from a single stopped observation group."""
+        with self.perception_lock:
+            return self._refresh(after_seq, wanted, held)
+
+    def _refresh(self, after_seq, wanted, held):
         self.objects = []
         self.perceived = False
         try:
             session = self._spatial()
-            group = self._capture_group()
-            q, positions = self.q()
-            tcp = np.eye(4)
+            group = self._capture_group(after_seq)
+            positions = group.by_id()["scene"].joint_state_at_capture
+            q = [positions[name] for name in ARM]
             pose = self.geometry.query(positions, ARM)["tcp_pose"]
-            tcp[:3, :3] = Rotation.from_quat([pose[4], pose[5], pose[6], pose[3]]).as_matrix()
-            tcp[:3, 3] = pose[:3]
+            tcp = self._tcp_matrix(pose)
+            if held is False:
+                held = None
+            elif held is None and self.gripper_command and self.attached_id is not None:
+                held = self._held_geometry
             _cmd, measured, _gap = self.gripper_state(positions)
             snapshot = session.reperceive(
                 group, q=q, T_world_tcp=tcp, gripper_cmd=1 if self.gripper_command else 0,
-                gripper_measured=(measured,))
+                gripper_measured=(measured,), wanted=wanted, held=held,
+                fingers=tuple(positions[name] for name in FINGERS))
         except Exception as exc:
             self.perception_error = f"Apple perception failed: {type(exc).__name__}: {exc}"
             if self._spatial_session is not None:
@@ -1198,6 +1352,8 @@ class Bridge:
         There is no fallback to the most recent preview. A missing id is a new request.
         """
         waypoints = waypoints or []
+        if not self._scenes_for().motion_allowed:
+            raise RuntimeError(self._scenes_for().motion_block_reason)
         try:
             operation = self.episodes.operation("execute")
         except LifecycleError as exc:
@@ -1262,7 +1418,13 @@ class Bridge:
                         self.gripper(bool(phase[1]), manage_activity=False)
                     dispatched.append({"kind": "gripper", "closed": bool(phase[1])})
                 else:
+                    _, positions = self.q()
+                    tcp_before = self.geometry.query(positions, ARM)["tcp_pose"]
+                    trajectory = deserialize_message(phase[1].payload, RobotTrajectory).joint_trajectory
+                    final = {**positions, **dict(zip(trajectory.joint_names, trajectory.points[-1].positions))}
+                    requested_z = self.geometry.query(final, ARM)["tcp_pose"][2] - tcp_before[2]
                     sent = self._dispatch(phase[1], epoch)
+                    self._after_arm_phase(operation, tcp_before, requested_z)
                     revalidated = revalidated or sent["revalidated"]
                     dispatched.append(sent)
                 self._phase_gate(f"after-{index}-{phase[0]}")
@@ -1280,10 +1442,14 @@ class Bridge:
             self.registry.finish(plan_id, outcome)
             if self.last_preview == plan_id:
                 self.last_preview = None
-            self.activity = "idle"
+            if self.motion_epoch == epoch:
+                self.activity = "idle"
+            if outcome != CONSUMED:
+                self._end_grasp_episode("execute interrupted")
         after, _ = self.q()
         moved = max(abs(a - b) for a, b in zip(before, after))
-        self._invalidate_perception("arm moved")
+        if any(phase[0] == "arm" for phase in entry.execution_phases):
+            self._invalidate_perception("arm moved")
         self.last = {"kind": "execute", "status": "done", "n_steps": 1,
                      "message": f"executed {plan_id}; max joint change {moved:.4f} rad"}
         return {"ok": True, "plan_id": plan_id, "reused": False, "revalidated": revalidated,
@@ -1378,22 +1544,34 @@ class Bridge:
         except LifecycleError as exc:
             raise RuntimeError(str(exc)) from exc
         epoch = self.motion_epoch
+        manager = self._grippers_for()
+        if closed and manager.state == HOLDING_CONFIRMED and manager.commanded == 1:
+            return {"ok": True, "message": "already closed", "observation": self.observe()}
         if manage_activity:
             self.activity = "executing"
-        target = 0.0 if closed else OPEN
-        manager = self._grippers_for()
         try:
-            if not self.episodes.control_allowed():
+            if not self.episodes.current(operation):
                 raise RuntimeError("cancelled")
+            if not self._scenes_for().motion_allowed:
+                raise RuntimeError(self._scenes_for().motion_block_reason)
             if closed:
+                if manager.candidate is not None:
+                    manager.abort("reclose")
                 if not self.perceived:
                     self.refresh()
-                semantic = self._grasp_target()
-                if semantic is not None:
-                    manager.begin_close(operation, semantic)
+                self._grasp_reference = None
+                self._grasp_readings.clear()
+                selected = self._grasp_target()
+                if selected is not None:
+                    session = self._spatial()
+                    oid = selected["id"]
+                    signature = session.pick_signature(oid)
+                    self._finger_permissions(oid)
+                    self._grasp_reference = (selected, signature, set(session.state.perception.objects))
+                manager.begin_close(operation, None if selected is None else selected["id"])
             else:
                 manager.begin_open(operation)
-            plan = self.robot.plan_joints(dict.fromkeys(FINGERS, target))
+            plan = self.robot.plan_joints(dict.fromkeys(FINGERS, 0.0 if closed else OPEN))
             trajectory_duration = self._trajectory_duration(plan)
             effective_duration = max(duration or 0.0, trajectory_duration)
             self._budget(effective_duration)
@@ -1403,29 +1581,28 @@ class Bridge:
             started = time.monotonic()
             self.robot.execute_plan(plan)
             self._settle_window(effective_duration, started, operation, epoch)
+            rows = self._finger_samples(time.monotonic())
             self._invalidate_perception("gripper moved")
-            objects = self.refresh()
-            _, positions = self.q()
-            sample = self._gripper_sample(positions, objects)
-            view = None
-            for _ in range(5):
-                view = manager.ingest(operation, sample)
-            self.held = {
-                "object": None if view["state"] != HOLDING_CONFIRMED else (view.get("confirmed") or {}).get("semantic_id"),
-                "candidate": None if view["state"] != GRASP_CANDIDATE else (view.get("candidate") or {}).get("semantic_id"),
-                "state": view["state"],
-                "reason": view["state"],
-            }
-            if view["state"] == CLOSED_EMPTY:
-                self.held = {"object": None, "candidate": None, "state": CLOSED_EMPTY, "reason": "empty close"}
-            if not closed and view["state"] != HOLDING_CONFIRMED:
-                self._release()
+            wanted = (manager.target_id,) if manager.target_id else ()
+            if not closed and self._held_geometry is not None:
+                pos = rows[-1]["position"]
+                if sum(pos[n] for n in FINGERS) >= OPEN_JOINT_SUM_M:
+                    tcp = self.geometry.query(pos, ARM)["tcp_pose"]
+                    self._spatial().release_estimate(self._held_geometry, self._tcp_matrix(tcp))
+            objects = self.refresh(wanted=wanted)
+            candidate = None if self._grasp_reference is None else self._grasp_reference[0]
+            if closed and candidate is not None and not any(o["id"] == candidate["id"] for o in objects):
+                # Before a lift, occlusion may leave only the pre-close geometry. It
+                # is used for a candidate, and cannot confirm the lift.
+                objects = [*objects, candidate]
+            self._record_grasp_samples(operation, rows, objects)
         except Exception:
-            if self.attached_id is None:
-                self._allow_nearest_fingers(False)
+            self._invalidate_perception("gripper operation interrupted")
+            manager.abort("controller_error" if self.episodes.current(operation) else "cancel")
+            self._update_held()
             raise
         finally:
-            if manage_activity:
+            if manage_activity and self.motion_epoch == epoch:
                 self.activity = "idle"
         self.last = {"kind": "gripper", "status": "done", "n_steps": 1,
                      "message": "closed" if closed else "opened"}
@@ -1433,25 +1610,66 @@ class Bridge:
                 "duration": effective_duration, "trajectory_duration": trajectory_duration}
 
     def _grasp_target(self):
-        """Which perceived object the close is aimed at. Proximity is not a confirmed hold."""
-        _, positions = self.q()
-        tcp = np.asarray(self.geometry.query(positions, ARM)["tcp_pose"][:3], float)
-        best, dist = None, 0.08
+        """Lease finger contact only for an observed object inside the open pads."""
+        _, pos = self.q()
+        tcp = self.geometry.query(pos, ARM)["tcp_pose"]
+        fingers = tuple(pos[n] for n in FINGERS)
+        candidates = []
         for obj in self.visible_objects():
-            aabb = obj.get("aabb")
-            if not aabb:
+            if obj.get("source") != "perception" or not obj.get("aabb") or obj.get("kind") == "bin":
                 continue
-            lo = np.asarray(aabb[0], float)
-            hi = np.asarray(aabb[1], float)
-            if float((hi - lo).max()) > 0.15:
-                continue
-            clamped = np.minimum(hi, np.maximum(lo, tcp))
-            gap = float(np.linalg.norm(clamped - tcp))
-            if gap < dist:
-                best, dist = obj["id"], gap
-        return best
+            row = self._grasp_object(obj)
+            if f"col:{row['id']}" in self._seen_collision and between_fingers(
+                    tcp, fingers, row["centroid"], row["size"]):
+                candidates.append(obj)
+        return min(candidates, key=lambda o: np.linalg.norm(np.subtract(o["centroid"], tcp[:3])),
+                   default=None)
+
+    def _after_arm_phase(self, operation, tcp_before, requested_z):
+        manager = self._grippers
+        if manager is None or manager.state not in (GRASP_CANDIDATE, HOLDING_CONFIRMED):
+            return
+        rows = self._finger_samples(time.monotonic())
+        self._invalidate_perception("arm moved")
+        pos = rows[-1]["position"]
+        tcp_after = self.geometry.query(pos, ARM)["tcp_pose"]
+        measurements = [*self._grasp_readings, *(self.gripper_state(row["position"])[1] for row in rows)]
+        session = self._spatial()
+        target = manager.target_id
+        lost = session.grip_lost_step(measurements) is not None
+        if lost and manager.state == HOLDING_CONFIRMED:
+            # Remove the held mask so the next pass can recover the dropped geometry.
+            if self._held_geometry is not None:
+                session.release_estimate(self._held_geometry, self._tcp_matrix(tcp_after))
+            self._held_geometry = None
+        objects = self.refresh(wanted=(target,), held=False)
+        self._record_grasp_samples(operation, rows, objects)
+        current = next((obj for obj in objects if obj["id"] == target
+                        and obj.get("source") == "perception"), None)
+        if lost and manager.state == HOLDING_CONFIRMED:
+            manager.lose("finger gap collapsed", None if current is None else self._grasp_object(current),
+                         tcp_after)
+            self._sync_attachment()
+            self._update_held()
+        if requested_z < LIFT_CLEAR_M or manager.state != GRASP_CANDIDATE or self._grasp_reference is None:
+            return
+        before, signature, previous_ids = self._grasp_reference
+        if current is not None and signature is not None:
+            consistent, _reason = session.lift_verdict(target, signature, tcp_after, previous_ids)
+            if consistent:
+                manager.observe_lift(operation, self._grasp_object(before), self._grasp_object(current),
+                                     tcp_before, tcp_after, signature["table_z"], requested_z)
+        if manager.state == HOLDING_CONFIRMED:
+            self._held_geometry = session.held_geometry(target, self._tcp_matrix(tcp_after))
+            self._sync_attachment()
+        else:
+            manager.abort("lift_unconfirmed")
+            self._grasp_reference = None
+        self._update_held()
 
     def home(self, duration=None):
+        if not self._scenes_for().motion_allowed:
+            raise RuntimeError(self._scenes_for().motion_block_reason)
         try:
             operation = self.episodes.operation("home")
         except LifecycleError as exc:
@@ -1466,13 +1684,18 @@ class Bridge:
             if not self.episodes.current(operation) or self.motion_epoch != epoch:
                 raise RuntimeError("cancelled")
             self._remember("home", plan, self.ready, None)
+            _, positions = self.q()
+            tcp_before = self.geometry.query(positions, ARM)["tcp_pose"]
             started = time.monotonic()
             self.robot.execute_plan(plan)
             self._settle_window(effective_duration, started, operation, epoch)
+            self._after_arm_phase(operation, tcp_before, 0.0)
+            self._invalidate_perception("home moved arm")
             if gripper_bit(self.gripper_command, 0) != 0:
                 self.gripper(False, manage_activity=False)
         finally:
-            self.activity = "idle"
+            if self.motion_epoch == epoch:
+                self.activity = "idle"
         self.last = {"kind": "home", "status": "done", "n_steps": 1, "message": "ready pose"}
         return {"ok": True, "message": "ready pose", "observation": self.observe(),
                 "duration": effective_duration, "trajectory_duration": trajectory_duration}
@@ -1487,6 +1710,7 @@ class Bridge:
         confirmation = self._joints_settled(time.monotonic())
         settled = confirmation["confirmed"]
         if settled:
+            self._end_grasp_episode("agent_stop")
             self.episodes.resume_after_agent_stop()
             self.robot._cancel_flag.clear()
             status = "RUNNING"
@@ -1516,6 +1740,8 @@ class Bridge:
         confirmation = self._joints_settled(time.monotonic())
         settled = confirmation["confirmed"]
         final = self.episodes.resolve_cancel(settled)
+        if settled:
+            self._end_grasp_episode("dashboard_cancel")
         self.mode = "over"
         self.activity = activity_after_stop(settled)
         self.last_preview = None
@@ -1524,133 +1750,27 @@ class Bridge:
         return {"ok": final == "CANCELLED", "status": final, "motion_stopped": settled,
                 "cancelled": settled, "message": message, "stop_confirmation": confirmation}
 
-    def _nearest_scene_object(self):
-        tcp = self.robot.get_tcp_pose().pose.position
-        request = GetPlanningScene.Request()
-        request.components.components = 16
-        scene = self.robot.call(GetPlanningScene, "/get_planning_scene", request).scene
-        best, dist = None, 0.08
-        for obj in scene.world.collision_objects:
-            if obj.id in PROTECTED or not obj.primitive_poses:
-                continue
-            size = obj.primitives[0].dimensions if obj.primitives else []
-            if size and max(size) > 0.2:
-                continue
-            pose = obj.primitive_poses[0]
-            gap = ((pose.position.x - tcp.x) ** 2 + (pose.position.y - tcp.y) ** 2
-                   + (pose.position.z - tcp.z) ** 2) ** 0.5
-            if gap < dist:
-                best, dist = obj, gap
-        return best
-
-    def _allow_nearest_fingers(self, allow):
-        if allow and self.contact_object is not None:
-            return
-        obj = self._nearest_scene_object() if allow else self.contact_object
-        if obj is None:
-            return
-        request = GetPlanningScene.Request()
-        request.components.components = 128
-        acm = self.robot.call(GetPlanningScene, "/get_planning_scene", request).scene.allowed_collision_matrix
-        for entry in (obj.id, "left_finger", "right_finger"):
-            if entry not in acm.entry_names:
-                acm.entry_names.append(entry)
-                for row in acm.entry_values:
-                    row.enabled.append(False)
-                acm.entry_values.append(AllowedCollisionEntry(enabled=[False] * len(acm.entry_names)))
-        i = acm.entry_names.index(obj.id)
-        for finger in ("left_finger", "right_finger"):
-            j = acm.entry_names.index(finger)
-            if allow:
-                self.acm_previous[finger] = acm.entry_values[i].enabled[j]
-            permitted = True if allow else self.acm_previous[finger]
-            acm.entry_values[i].enabled[j] = permitted
-            acm.entry_values[j].enabled[i] = permitted
-        diff = PlanningScene(is_diff=True, allowed_collision_matrix=acm)
-        diff.robot_state.is_diff = True
-        result = self.robot.call(ApplyPlanningScene, "/apply_planning_scene", ApplyPlanningScene.Request(scene=diff))
-        if not result.success:
-            raise RuntimeError("MoveIt refused finger contact permissions")
-        self.contact_object = obj if allow else None
-
-    def _perceived_near_tcp(self):
-        _, pos = self.q()
-        finger_gap = float(pos.get("left_slide", OPEN) + pos.get("right_slide", OPEN))
-        tcp = self.robot.get_tcp_pose().pose.position
-        point = np.array([tcp.x, tcp.y, tcp.z])
-        # A 4 cm cube leaves about a 4 cm gap. Fully open is 7.2 cm, empty-closed is 0.
-        pinched = 0.015 <= finger_gap <= 0.055
-        if not pinched:
-            return {
-                "object": None,
-                "reason": (
-                    f"gripper command finished, finger gap {finger_gap:.3f} m, "
-                    "nothing is pinched between the fingers"
-                ),
-            }
-        # The cloud before the close is stale, and the fingers hide the centroid.
-        # Look again, and keep a small object whose box still touches the tool.
-        self.refresh()
-        best, dist = None, 0.06
-        for obj in self.visible_objects():
-            lo = np.asarray(obj["aabb"][0], float)
-            hi = np.asarray(obj["aabb"][1], float)
-            if float((hi - lo).max()) > 0.15:
-                continue
-            clamped = np.minimum(hi, np.maximum(lo, point))
-            gap = float(np.linalg.norm(clamped - point))
-            if gap < dist:
-                best, dist = obj, gap
-        if best is not None:
-            return {
-                "object": best["id"],
-                "reason": f"fingers stopped at gap {finger_gap:.3f} m on {best['id']} ({best['label']})",
-            }
-        xyz, cols, _counts = self.cloud(("scene", "j1_mount", "wrist"), 2)
-        if len(xyz):
-            near = np.linalg.norm(xyz - point, axis=1) < 0.05
-            colors = cols[near].astype(np.float32)
-            if len(colors) >= 40:
-                spread = colors.max(1) - colors.min(1)
-                vivid = colors[spread > 40]
-                if len(vivid) >= 40:
-                    name = color_name(np.median(vivid, axis=0))
-                    return {
-                        "object": name,
-                        "reason": (
-                            f"fingers stopped at gap {finger_gap:.3f} m on a {name} object "
-                            "between the fingers"
-                        ),
-                    }
-        return {
-            "object": None,
-            "reason": (
-                f"gripper command finished, finger gap {finger_gap:.3f} m, "
-                "nothing is pinched between the fingers"
-            ),
-        }
-
-    def _release(self):
-        if self.attached_id is not None:
-            self.robot.detach(self.attached_id)
-            self.attached_id = None
-        self.held = None
-        self._allow_nearest_fingers(False)
-
     def pick(self, cam, u, v):
-        depth, msg = self.depth(cam)
-        h, w = depth.shape
-        ui, vi = int(round(u)), int(round(v))
-        if not (0 <= ui < w and 0 <= vi < h) or depth[vi, ui] <= 0:
-            raise ValueError("no depth at that pixel")
-        info = self.infos[cam]
-        k = np.array(info.k, float).reshape(3, 3)
-        z = float(depth[vi, ui])
-        local, normal = pixel_surface(depth, k, ui, vi)
-        transform = self.camera_pose(cam, msg.header.stamp)
-        point = transform[:3, :3] @ local + transform[:3, 3]
-        return {"point": point.tolist(), "depth": z, "cam": cam,
-                "normal": None if normal is None else (transform[:3, :3] @ normal).tolist()}
+        with self.perception_lock:
+            self.observe()
+            session = self._spatial()
+            observation = session.last_group.by_id()[cam]
+            point = session.locate_pixel(observation, u, v)
+            if point["point"] is None:
+                raise ValueError("no depth at that pixel")
+            return {**point, "cam": cam, "frame_seq": observation.frame_seq}
+
+    def agent_cloud(self, names, stride, max_depth, crop):
+        from amp_ros_bridge.sensors import CaptureGroup
+
+        with self.perception_lock:
+            self.observe()
+            session = self._spatial()
+            group = session.last_group
+            cameras = group.by_id()
+            selected = CaptureGroup(group.frame_seq, tuple(cameras[name] for name in names), "ok")
+            xyz, rgb, counts = session.fuse(selected, stride=stride, max_depth=max_depth, crop=crop)
+            return xyz, rgb, counts, group.frame_seq
 
     def joint_values(self, q):
         current, pos = self.q()
@@ -1876,10 +1996,12 @@ class Handler(BaseHTTPRequestHandler):
         elif parts == ["api", "agent", "observation"] or parts == ["api", "state"]:
             self._json(200, b.observe() if parts[-1] == "observation" else {"state": "ready", "robot": b.observe()["robot"]})
         elif parts[:2] == ["api", "frame"] and len(parts) in (3, 4):
-            image, _msg = b.rgb(parts[2], b.bundle(parts[2], int(parts[3]) if len(parts) == 4 else None))
+            seq = int(parts[3]) if len(parts) == 4 else b.observe()["frame_seq"]
+            image, _msg = b.rgb(parts[2], b.bundle(parts[2], seq))
             self._bytes(png(np.ascontiguousarray(image)), "image/png")
         elif parts[:3] == ["api", "agent", "depth"] and len(parts) in (4, 5):
-            values, _msg = b.depth(parts[3], b.bundle(parts[3], int(parts[4]) if len(parts) == 5 else None))
+            seq = int(parts[4]) if len(parts) == 5 else b.observe()["frame_seq"]
+            values, _msg = b.depth(parts[3], b.bundle(parts[3], seq))
             buf = io.BytesIO()
             np.save(buf, values.astype(np.float32))
             self._bytes(buf.getvalue(), "application/octet-stream")
@@ -1917,8 +2039,8 @@ class Handler(BaseHTTPRequestHandler):
             if (not set(names) <= CAMERAS.keys() or len(set(names)) != len(names)
                     or stride < 1 or not np.isfinite(cutoff) or cutoff <= 0 or crop not in {"0", "1"}):
                 raise ValueError("invalid cloud parameters")
-            xyz, cols, counts = b.cloud(names, stride, cutoff, crop == "1")
-            self._bytes(encode({"per_cam": counts, "seq": b.seq},
+            xyz, cols, counts, seq = b.agent_cloud(names, stride, cutoff, crop == "1")
+            self._bytes(encode({"per_cam": counts, "seq": seq},
                                {"xyz": xyz, "rgb": cols}), "application/x-teleop-frame")
         elif parts == ["api", "scene"]:
             objs = b.visible_objects()
@@ -1951,8 +2073,7 @@ class Handler(BaseHTTPRequestHandler):
             token = secrets.token_urlsafe(32)
             timeout = body.get("episode_timeout_s")
             b.episodes.open(token, timeout_s=timeout)
-            if b._grippers is None or b._grippers.state != HOLDING_CONFIRMED:
-                b._release()
+            b._end_grasp_episode("episode_begin")
             b.instruction = str(body.get("instruction") or "")
             b.mode = "ready"
             b.episode_token = token
@@ -1976,6 +2097,7 @@ class Handler(BaseHTTPRequestHandler):
             except LifecycleError as exc:
                 raise RuntimeError(str(exc)) from exc
             b.mode = "over"
+            b._end_grasp_episode("episode_finish")
             b.registry.invalidate_all()
             b.last_preview = None
             self._json(200, {"ok": True, "state": "over", "status": status})
@@ -1995,7 +2117,8 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(.015)
             if b.mode == "over":
                 raise RuntimeError("the episode is over")
-            self._json(200, {"observation": b.observe(), "timed_out": not ready})
+            self._json(200, {"observation": b.observe(after_seq=after if until == "frame" and ready else None),
+                             "timed_out": not ready})
         elif parts == ["api", "plan", "preview"]:
             self._json(200, b.preview(body.get("waypoints") or [], body.get("interp", "minjerk"),
                                       body.get("speed_scale"), body.get("motion_mode", "cartesian")))
@@ -2039,6 +2162,8 @@ class Handler(BaseHTTPRequestHandler):
             b.refresh()
             self._json(200, {"objects": [public(o) for o in b.visible_objects()],
                              "freshness": b._spatial().read().get("freshness"),
+                             "notes": b._spatial().lease.notes,
+                             "perception_seq": b._spatial().lease.revision,
                              "perception_revision": b._spatial().lease.revision})
         elif parts == ["api", "agent", "define_object"]:
             replace = body.get("replace", [])
@@ -2047,7 +2172,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("replace contains unknown object")
             if not b.perceived:
                 b.refresh()
-            xyz, rgb, _ = b.cloud(tuple(CAMERAS), 4)
+            session = b._spatial()
+            scan = session.last_scan
+            xyz, rgb = session.clean(scan.xyz, scan.rgb, session.lease.table_z, scan.q)
             draft = select_definition(body, xyz, rgb)
             obj = b._spatial().define(points=draft["points"], label=body.get("label"),
                                       kind=body.get("kind"), replace=tuple(replace))

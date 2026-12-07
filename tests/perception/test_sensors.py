@@ -118,3 +118,18 @@ if __name__ == "__main__":
     test_lease_hides_stale_coordinates()
     test_optical_axis_follows_the_link()
     print("sensors ok")
+
+
+def test_matching_uses_capture_history_instead_of_latest_arrivals():
+    from amp_ros_bridge.sensors import select_capture_group
+
+    history = {
+        "scene": [(1_000_000_000, 11, "scene")],
+        "wrist": [(1_040_000_000, 12, "near wrist"), (2_000_000_000, 15, "late wrist")],
+        "j1_mount": [(990_000_000, 10, "near mount"), (2_010_000_000, 16, "late mount")],
+    }
+    selected = select_capture_group(history, 0)
+    assert selected["wrist"][2] == "near wrist"
+    assert selected["j1_mount"][2] == "near mount"
+    assert select_capture_group(history, 1_010_000_000) is None
+    assert select_capture_group(history, 0, after_seq=12) is None

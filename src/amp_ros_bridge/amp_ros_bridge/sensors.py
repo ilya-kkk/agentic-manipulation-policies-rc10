@@ -67,6 +67,29 @@ class CaptureGroup:
         return {item.camera_id: item for item in self.cameras}
 
 
+def select_capture_group(histories, after_ns, after_seq=None):
+    """Match neighboring camera arrivals by sim stamp, even if one camera is delayed.
+
+    Records are (sensor stamp ns, bridge sequence, bundle). Use the scene
+    camera as the anchor and keep the latest group within one 8 Hz period
+    plus scheduling jitter. Each selected camera must clear the motion cut.
+    """
+    usable = {camera: [row for row in histories.get(camera, ()) if row[0] > after_ns]
+              for camera in CAMERA_IDS}
+    if not all(usable.values()):
+        return None
+    for anchor in reversed(usable["scene"]):
+        selected = {camera: min(rows, key=lambda row: abs(row[0] - anchor[0]))
+                    for camera, rows in usable.items()}
+        selected["scene"] = anchor
+        if after_seq is not None and max(row[1] for row in selected.values()) <= after_seq:
+            continue
+        stamps = [row[0] for row in selected.values()]
+        if max(stamps) - min(stamps) <= 160_000_000:
+            return selected
+    return None
+
+
 def _invalid(camera_id, frame_seq, reason):
     empty = np.zeros((0, 0, 3), np.uint8)
     empty.setflags(write=False)

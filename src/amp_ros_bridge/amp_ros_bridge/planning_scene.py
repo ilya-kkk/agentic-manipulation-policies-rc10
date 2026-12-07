@@ -51,7 +51,7 @@ FORBIDDEN_SOURCES = frozenset({
 # Reasons that delete a body. forget, a failed plan, and "to make the check pass"
 # are not in this set.
 REMOVE_REASONS = frozenset({
-    "left_workspace", "merged", "operator_remove", "attached_transfer", "candidate_retired",
+    "left_workspace", "merged", "operator_remove", "attached_transfer", "candidate_retired", "observation_replaced",
 })
 
 STATIC_KINDS = frozenset({
@@ -485,6 +485,11 @@ class PlanningSceneSynchronizer:
         self._candidates.pop(semantic_id)
         self._touch()
         return True
+
+    def observe_finger_permissions(self, object_id, values):
+        """Read the real MoveIt ACM before taking a temporary lease."""
+        for link, allowed in values:
+            self._allowed[_pair(object_id, link)] = bool(allowed)
 
     def grant_fingers(self, object_id, episode_id, operation_id, deadline=None, links=FINGER_LINKS):
         if not self.motion_allowed:

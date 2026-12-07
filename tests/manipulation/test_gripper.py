@@ -82,6 +82,19 @@ class GripperTest(unittest.TestCase):
         self.assertFalse(scene.allowed("col:cube", "left_finger"))
         self.assertEqual(len(scene.snapshot().observed_dynamic_geometry), 1)
 
+    def test_empty_close_without_a_semantic_target_requires_five_distinct_measurements(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.0)
+        context = Context()
+        manager.begin_close(context, None)
+        first = sample(CUBE, (0.0, 0.0), obj=None)
+        for _ in range(5):
+            self.assertEqual(manager.ingest(context, first)["state"], "CLOSING")
+        for timestamp in range(1, 5):
+            view = manager.ingest(context, sample(CUBE, (0.0, 0.0), obj=None, when=timestamp))
+        self.assertEqual(view["state"], CLOSED_EMPTY)
+        self.assertIsNone(view["candidate"])
+        self.assertIsNone(view["confirmed"])
+
     def test_closing_past_the_object_does_not_confirm(self):
         scene = scene_with_cube()
         manager = GripperManager(scene, clock=lambda: 0.0)
