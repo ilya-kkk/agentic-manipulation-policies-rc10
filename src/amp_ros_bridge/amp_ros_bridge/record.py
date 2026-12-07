@@ -200,6 +200,10 @@ class SessionRecorder:
             "tcp": bridge._tcp_xyzq(),
             "objects": dict(self.poses),
             "activity": bridge.activity,
+            "perception_revision": (bridge._spatial_session.lease.revision
+                                    if bridge._spatial_session is not None else None),
+            "gripper_command": bridge.gripper_command,
+            "held": bridge.held,
         })
         disp = bridge.display
         if not disp:

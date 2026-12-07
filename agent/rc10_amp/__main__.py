@@ -142,6 +142,27 @@ class Proxy(BaseHTTPRequestHandler):
         except urllib.error.HTTPError as exc:
             payload, code = exc.read(), exc.code
             content = exc.headers.get("Content-Type", "application/json")
+        trace_file = getattr(self.server, "sdk_trace", None)
+        if trace_file is not None:
+            from rc10_amp.security.redact import redact, secrets_from_env
+
+            def decoded(data):
+                if data is None or len(data) > 2_000_000:
+                    return None
+                try:
+                    return json.loads(data)
+                except (UnicodeError, ValueError):
+                    return None
+
+            secrets_to_remove = [*secrets_from_env(), self.server.worker_token, self.server.episode_token]
+            row = {"t": time.time(), "method": self.command, "route": rest, "status": code,
+                   "request": decoded(body), "response": decoded(payload),
+                   "response_type": content, "response_bytes": len(payload)}
+            try:
+                with self.server.sdk_trace_lock, trace_file.open("a") as log:
+                    log.write(redact(json.dumps(row), secrets_to_remove) + "\n")
+            except OSError:
+                pass
         self.send_response(code)
         self.send_header("Content-Type", content)
         self.send_header("Content-Length", str(len(payload)))
@@ -185,9 +206,12 @@ def main(argv=None):
     parser.add_argument("--task", required=True)
     parser.add_argument("--artifacts", default=os.environ.get("AMP_ARTIFACTS", "/artifacts"))
     args = parser.parse_args(argv)
-    from rc10_amp.sdk_patch import verify
+    from rc10_amp.readiness import require_preflight
 
-    verify()
+    try:
+        require_preflight(Path(args.artifacts), BRIDGE)
+    except RuntimeError as error:
+        raise SystemExit(str(error)) from error
     key = load_key()
     base = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
     requested = os.environ.get("AMP_MODEL", DEFAULT_MODEL)
@@ -215,6 +239,8 @@ def main(argv=None):
     stamp = time.strftime("%Y%m%d-%H%M%S")
     episode = Path(args.artifacts) / "episodes" / stamp
     episode.mkdir(parents=True)
+    server.sdk_trace = episode / "sdk.jsonl"
+    server.sdk_trace_lock = threading.Lock()
     (episode / "episode.json").write_text(json.dumps({
         "gateway": gateway, "token": server.episode_token, "base": f"s/{server.episode_token}/",
         "instruction": args.task, "episode_id": stamp,

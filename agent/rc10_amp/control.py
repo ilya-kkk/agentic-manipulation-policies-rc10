@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from rc10_amp.readiness import require_preflight
 from rc10_amp.security.redact import redact
 
 BRIDGE = os.environ.get("BRIDGE_URL", "http://127.0.0.1:8710").rstrip("/")
@@ -151,6 +152,7 @@ class Task:
         self.report = None
         self.final_episode = None
         self.totals = {}
+        self.configuration = None
 
     def add(self, kind, source, status, summary, detail=None):
         global SEQ
@@ -175,7 +177,7 @@ class Task:
             "llm_requests": self.llm_requests, "tool_calls": self.tool_calls,
             "input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
             "cost_usd": self.cost, "motions": self.motions,
-            "event_count": len(self.events),
+            "event_count": len(self.events), "configuration": self.configuration,
             "runtime_status": self.status if self.ended else "running",
             "termination_reason": self.termination_reason, "evaluation_result": "not_evaluated",
             "agent_report": redact(self.report) if isinstance(self.report, str) else self.report, "limit": self.limit,
@@ -408,8 +410,18 @@ def start_task(instruction, model):
     with LOCK:
         if ACTIVE is not None and ACTIVE.ended is None:
             return None, "a task is already running"
+        try:
+            readiness = require_preflight(ART, BRIDGE)
+        except RuntimeError as error:
+            return None, str(error)
+        from rc10_amp.__main__ import CHOICES, DEFAULT_MODEL
+        requested = model or os.environ.get("AMP_MODEL", DEFAULT_MODEL)
         task_id = time.strftime("%Y%m%d-%H%M%S")
         task = Task(task_id, instruction, model)
+        task.configuration = {**readiness, "model": CHOICES[requested],
+                              "turn_limit": int(os.environ.get("AMP_MAX_ITERATIONS", "50")),
+                              "wall_s": float(os.environ.get("AMP_MAX_TASK_SECONDS", "600")),
+                              "budget_usd": float(os.environ.get("AMP_MAX_COST_USD", "3"))}
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
         if model:

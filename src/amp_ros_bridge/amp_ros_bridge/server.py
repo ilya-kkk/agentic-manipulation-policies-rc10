@@ -31,6 +31,7 @@ from tf2_ros import Buffer, TransformListener
 
 from rc10_examples.client import ARM, FINGERS, MotionResult, Plan, RC10, box
 
+from . import ik as agent_ik
 from .cartesian import gripper_bit, gripper_changes, gripper_track, motion_slices, point_derivatives, request_key, sample_path, slice_samples
 from .collision_snapshot import check_configurations
 from .episode import EpisodeManager, LifecycleError, arm_drift
@@ -50,6 +51,7 @@ from scipy.spatial.transform import Rotation
 from .geometry import Geometry
 from .perception import cluster, color_name, region_grow, pixel_surface, select_definition
 from .record import SessionRecorder
+from .runtime_identity import source_identity
 from .wire import encode
 
 CAMERAS = {
@@ -162,6 +164,10 @@ class Bridge:
         self.motions = 0
         self.instruction = os.environ.get("AMP_INSTRUCTION", "")
         self.mode = "ready"
+        self.planning_mode = os.environ.get("AMP_PLANNING_MODE", "AMP-compatible")
+        if self.planning_mode not in ("AMP-compatible", "RC10-enhanced"):
+            raise ValueError("AMP_PLANNING_MODE must be AMP-compatible or RC10-enhanced")
+        self.runtime_identity = source_identity(Path("/ws"), self.planning_mode)
         self.last = {"kind": None, "status": "done", "n_steps": 0, "message": ""}
         self.objects = []
         self.agent_objects = []
@@ -651,46 +657,14 @@ class Bridge:
         raise ValueError(errors[-1] if errors else "IK failed")
 
     def ik_result(self, tcp, seed, limit=4):
-        pose = np.asarray(tcp, float)
-        if pose.shape != (7,) or not np.isfinite(pose).all() or abs(np.linalg.norm(pose[3:]) - 1) > .001:
-            raise ValueError("expected finite XYZ and unit wxyz quaternion")
-        limit = int(limit)
-        if not 1 <= limit <= 8:
-            raise ValueError("max must be in 1..8")
-        base = np.array([self.joint_values(seed)[n] for n in ARM])
-        lower = np.array([self.geometry.limits[n][0] for n in ARM])
-        upper = np.array([self.geometry.limits[n][1] for n in ARM])
-        guesses = [base]
-        for slot, delta in enumerate((0.6, -0.6, 1.2, -1.2, 0.3, -0.9)):
-            if len(guesses) >= limit:
-                break
-            slot = slot % len(ARM)
-            nudged = base.copy()
-            nudged[slot] = float(np.clip(nudged[slot] + delta, lower[slot], upper[slot]))
-            guesses.append(nudged)
-        solutions, failures = [], []
-        for guess in guesses[:limit]:
-            try:
-                solved = self.solve_ik(tcp, dict(zip(ARM, guess.tolist())))
-            except ValueError as exc:
-                message = str(exc)
-                failures.append(message)
-                # -31 no IK, -12 goal in collision, -6 timed out, -1 generic planning failure.
-                if not any(code in message for code in (" -31", " -12", " -6", " -1:")):
-                    if solutions:
-                        break
-                    raise
-                continue
-            q = np.array([solved[n] for n in ARM])
-            if any(np.max(np.abs(q - np.asarray(item["q"]))) < 0.2 for item in solutions):
-                continue
-            measured = self._pose_error(pose, q)
-            solutions.append({"q": q.tolist(), **measured})
-        reachable = any(item["pos_err_mm"] <= 5 and item["rot_err_deg"] <= 3 for item in solutions)
-        reply = {"ok": True, "reachable": reachable, "solutions": solutions}
-        if not solutions and failures:
-            reply["message"] = failures[-1]
-        return reply
+        embodiment = self._spatial().embodiment
+        joints = self.joint_values(seed)
+        return agent_ik.solve(tcp, [joints[n] for n in ARM], limit, embodiment)
+
+    def ik_batch(self, tcps, seed, limit=1):
+        embodiment = self._spatial().embodiment
+        joints = self.joint_values(seed)
+        return agent_ik.solve_batch(tcps, [joints[n] for n in ARM], limit, embodiment)
 
     def _pose_error(self, pose, q):
         joints = self.joint_values(q)
@@ -1081,6 +1055,8 @@ class Bridge:
         try:
             if not waypoints:
                 raise ValueError("empty waypoints")
+            if motion_mode != "cartesian" and self.planning_mode != "RC10-enhanced":
+                raise ValueError("AMP-compatible uses agent-authored Cartesian trajectories")
             cmd = gripper_bit(self.gripper_command, 0)
             scale = 1. if speed_scale is None else float(speed_scale)
             if not 0 < scale <= 1:
@@ -1640,14 +1616,13 @@ class Bridge:
             rows.append(values.tolist())
         snapshot = self._scenes_for().snapshot()
         results = check_configurations(self.robot, snapshot, rows, held, ignore, pose_of)
-        from .ik import singular as ik_singular
         embodiment = self._spatial().embodiment
         out = []
         for q, free, contacts in results:
             in_limits = all(self.geometry.limits[n][0] <= v <= self.geometry.limits[n][1]
                             for n, v in zip(ARM, q))
             out.append({"q": q, "reachable": True, "in_limits": in_limits,
-                        "singular": ik_singular(q, embodiment),
+                        "singular": agent_ik.singular(q, embodiment),
                         "collision_free": bool(free and in_limits), "contacts": contacts,
                         "min_clearance_m": None, "arm_inside": {}})
         return out
@@ -1837,7 +1812,7 @@ class Handler(BaseHTTPRequestHandler):
     def _get(self, parts, query):
         b = self.bridge
         if parts == ["health"]:
-            self._json(200, {"ok": True, "mode": b.mode})
+            self._json(200, {"ok": True, "mode": b.mode, "runtime": b.runtime_identity})
         elif parts == ["_episode"]:
             self._json(200, {"state": "over" if b.mode == "over" else "ready",
                              "instruction": b.instruction, "end": b.mode == "over",
@@ -1995,10 +1970,7 @@ class Handler(BaseHTTPRequestHandler):
         elif parts == ["api", "agent", "ik"]:
             self._json(200, b.ik_result(body["tcp"], body.get("seed"), body.get("max", 4)))
         elif parts == ["api", "agent", "ik_batch"]:
-            tcps = body["tcps"]
-            if not isinstance(tcps, list) or not 1 <= len(tcps) <= 256:
-                raise ValueError("expected 1..256 poses")
-            self._json(200, {"ok": True, "results": [b.ik_result(t, body.get("seed"), 1) for t in tcps]})
+            self._json(200, b.ik_batch(body["tcps"], body.get("seed"), body.get("max", 1)))
         elif parts == ["api", "agent", "check"]:
             self._json(200, b.check(body.get("q"), body.get("tcp"),
                                     body.get("held", UNSET), body.get("ignore", ())))
