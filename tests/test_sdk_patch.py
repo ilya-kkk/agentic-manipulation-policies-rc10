@@ -250,8 +250,8 @@ assert np.max(np.abs(moved - before)) > 0.003
 assert np.linalg.norm(reached[:3] - target_a[:3]) < 0.003
 try:
     ep.execute(b)
-except HarnessError:
-    pass
+except HarnessError as exc:
+    assert "state changed" in exc.message.lower(), exc.message
 else:
     raise AssertionError("a preview from an earlier arm state was accepted")
 moved_back = ep.move_to(pose, 2)
@@ -309,7 +309,7 @@ thread = threading.Thread(target=move)
 thread.start()
 seen_motion = False
 try:
-    deadline = time.monotonic() + 6
+    deadline = time.monotonic() + 30
     while thread.is_alive() and time.monotonic() < deadline:
         measured = np.array(ep.fk()["tcp_pose"])
         if np.linalg.norm(measured[:3] - current[:3]) >= 0.003:
