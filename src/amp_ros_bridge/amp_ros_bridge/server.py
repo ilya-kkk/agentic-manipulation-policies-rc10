@@ -965,10 +965,11 @@ class Bridge:
                     dispatched.append(sent)
             outcome = CONSUMED
         except Exception as exc:
-            outcome = CANCELLED if self.motion_epoch != epoch or str(exc) == "cancelled" else FAILED
+            cancelled = self.motion_epoch != epoch or str(exc) == "cancelled" or "status 5" in str(exc)
+            outcome = CANCELLED if cancelled else FAILED
             tcp = self._tcp_xyzq()
             where = f"; arm stopped at tcp [{tcp[0]:.3f}, {tcp[1]:.3f}, {tcp[2]:.3f}]" if tcp else ""
-            message = str(exc) + where
+            message = ("cancelled: " if cancelled else "") + str(exc) + where
             self.last = {"kind": "execute", "status": "stopped", "n_steps": 0, "message": message}
             raise RuntimeError(message) from exc
         finally:
