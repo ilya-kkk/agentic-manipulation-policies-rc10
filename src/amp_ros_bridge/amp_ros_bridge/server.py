@@ -574,6 +574,47 @@ class Bridge:
         self._urdf = text
         return text
 
+    def perception_snapshot(self):
+        """Read-only identities for the lab page. Poses and simulator state stay out."""
+        raw = getattr(self, "perception_snapshot_payload", None)
+        refused = {"gazebo", "ground_truth", "ground-truth", "world", "world-file", "world_file", "simulator", "planning_scene"}
+        if not isinstance(raw, dict) or raw.get("available") is not True:
+            return {
+                "available": False,
+                "reason": "perception snapshot absent",
+                "source": None,
+                "revision": None,
+                "freshness": None,
+                "objects": [],
+            }
+        if str(raw.get("source") or "").lower() in refused:
+            return {
+                "available": False,
+                "reason": "perception snapshot absent",
+                "source": None,
+                "revision": None,
+                "freshness": None,
+                "objects": [],
+            }
+        objects = []
+        for item in raw.get("objects") or []:
+            if not isinstance(item, dict):
+                continue
+            objects.append({
+                "id": item.get("id"),
+                "label": item.get("label"),
+                "semantic_id": item.get("semantic_id"),
+                "uncertainty": item.get("uncertainty"),
+            })
+        return {
+            "available": True,
+            "reason": None,
+            "source": "perception",
+            "revision": raw.get("revision"),
+            "freshness": raw.get("freshness"),
+            "objects": objects,
+        }
+
     def telemetry(self, live_world=False):
         msg = self.joints
         joints = {} if msg is None else {name: float(pos) for name, pos in zip(msg.name, msg.position)}
@@ -1518,6 +1559,8 @@ class Handler(BaseHTTPRequestHandler):
             self._bytes(buf.getvalue(), "application/octet-stream")
         elif parts == ["api", "dashboard", "telemetry"]:
             self._json(200, b.telemetry(self.headers.get("X-Lab-View") == "1"))
+        elif parts == ["api", "dashboard", "perception"]:
+            self._json(200, b.perception_snapshot())
         elif parts == ["api", "dashboard", "scene"]:
             self._json(200, b.scene_view())
         elif parts == ["api", "dashboard", "cloud"]:
