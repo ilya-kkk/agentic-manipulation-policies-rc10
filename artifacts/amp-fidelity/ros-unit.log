@@ -1,0 +1,13 @@
+..............................................F
+======================================================================
+FAIL: test_the_caller_state_and_trajectory_are_not_mutated (test_validate.ValidatePathTest.test_the_caller_state_and_trajectory_are_not_mutated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/ws/tests/motion/test_validate.py", line 50, in test_the_caller_state_and_trajectory_are_not_mutated
+    self.assertEqual(bytes(serialize_message(state)), before_state)
+AssertionError: b'\x0[300 chars]0\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\[83 chars]\xb8' != b'\x0[300 chars]0\x00>.<\x00\x00\x00\x00\x00\x00\x00\x00\x00\x[65 chars]\xb8'
+
+----------------------------------------------------------------------
+Ran 47 tests in 2.974s
+
+FAILED (failures=1)

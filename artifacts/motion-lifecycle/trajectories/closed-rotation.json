@@ -1453,7 +1453,7 @@
   "measured_arm_s": null,
   "measured_gripper_s": null,
   "measured_hold_s": null,
-  "wall_time_s": 0.48519580299034715,
+  "wall_time_s": 0.5037317331880331,
   "simulation_time_s": null,
   "simulation_time_source": "no simulation clock was read; Gazebo was not run",
   "collision_check": "Discrete GetStateValidity samples inside validate_path. The call copies RobotState and the trajectory before walking the samples. PlanningSceneSnapshot is not integrated (integrated: false). Continuous collision safety is not claimed.",

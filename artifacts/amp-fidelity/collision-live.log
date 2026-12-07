@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/ws/tests/amp_contract/collision_live.py", line 99, in <module>
+    main()
+  File "/ws/tests/amp_contract/collision_live.py", line 50, in main
+    observed_tcp = robot.get_tcp_pose(dict(zip(ARM, q0))).pose
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/ws/install/rc10_examples/lib/python3.12/site-packages/rc10_examples/client.py", line 159, in get_tcp_pose
+    req = GetPositionFK.Request(robot_state=self.state(joints), fk_link_names=['tcp'])
+                                            ^^^^^^^^^^^^^^^^^^
+  File "/ws/install/rc10_examples/lib/python3.12/site-packages/rc10_examples/client.py", line 152, in state
+    state = self.get_robot_state()
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "/ws/install/rc10_examples/lib/python3.12/site-packages/rc10_examples/client.py", line 132, in get_robot_state
+    raise TimeoutError('/joint_states')
+TimeoutError: /joint_states

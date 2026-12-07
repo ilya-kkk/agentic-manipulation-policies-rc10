@@ -1,0 +1,54 @@
+{
+  "runtime": {
+    "source_sha256": "65106422fd39f9e2245e0d18ba8faf5862445d0a82a3963ba303a517ad7cb6b1",
+    "commit_sha": "2d8ccc4b6f367447e768ec278343697e488fd1c4",
+    "bridge_apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
+    "mode": "AMP-compatible",
+    "apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
+    "sdk_sha256": "5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963",
+    "agent_sha256": "80cde0defa3fc7560c26560700d403a53f4baef05f6c065ac09a08c1e25c3ad9",
+    "harness": "amp1_basic"
+  },
+  "docker_images": {
+    "rc10": "sha256:88dc6035e238d410ff02bb52d51aa448a9da9673a6cf446463437a63a477a09e",
+    "amp-agent": "sha256:7e826f95c41175b7b4e9a8b0b4b5a805af1ac50108da07e4cd3e5534b11a1d82",
+    "amp-bridge": "sha256:88dc6035e238d410ff02bb52d51aa448a9da9673a6cf446463437a63a477a09e",
+    "amp-dashboard": "sha256:b1225deadbb389488b3eb8a5906376e102e5444a97a588423c6dc9f927bf5b40"
+  },
+  "checks": {
+    "openrouter_protocol": "PASS",
+    "sandbox_sdk": "FAIL",
+    "sandbox_isolation": "NOT TESTED",
+    "scene_reset": "PASS"
+  },
+  "initial_reset": {
+    "confirmed": true,
+    "reason": "scene already matched the description",
+    "commanded": false,
+    "position_error_m": {
+      "cube_red": 0.00020080844482844862,
+      "cube_green": 0.00020080844482844862,
+      "cube_blue": 0.00020080844482844862
+    },
+    "orientation_error_rad": {
+      "cube_red": 0.0,
+      "cube_green": 0.0,
+      "cube_blue": 0.0
+    }
+  },
+  "final_reset": {
+    "confirmed": true,
+    "reason": "scene already matched the description",
+    "commanded": false,
+    "position_error_m": {
+      "cube_red": 0.00020080844482844862,
+      "cube_green": 0.00020080844482844862,
+      "cube_blue": 0.00020080844482844862
+    },
+    "orientation_error_rad": {
+      "cube_red": 0.0,
+      "cube_green": 0.0,
+      "cube_blue": 0.0
+    }
+  }
+}

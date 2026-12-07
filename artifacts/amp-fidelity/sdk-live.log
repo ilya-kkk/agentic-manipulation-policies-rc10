@@ -1,0 +1,20 @@
+amp1_basic version 7, sandbox SDK SHA-256 5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963
+PASS sandbox SDK hash
+Traceback (most recent call last):
+  File "<stdin>", line 360, in <module>
+  File "<stdin>", line 354, in main
+  File "<stdin>", line 88, in run
+RuntimeError: cameras, Apple perception and isolation failed: Traceback (most recent call last):
+  File "<cell 2>", line 7, in <module>
+    initial = ep.observe()
+              ^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-_ebq6oai/sdk/robolab_harness/client.py", line 444, in observe
+    obs = self._get("api/agent/observation")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-_ebq6oai/sdk/robolab_harness/client.py", line 371, in _get
+    return self._request("GET", path, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-_ebq6oai/sdk/robolab_harness/client.py", line 362, in _request
+    raise cls(str(msg), e.code, path, reply) from None
+robolab_harness.client.HarnessError: Apple perception failed: ValueError: fresh RGB-D unavailable: waiting for post-motion synchronized RGB-D [400 api/agent/observation]
+
