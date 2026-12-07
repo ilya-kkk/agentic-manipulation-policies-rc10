@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RC10 lab</title>
-  <link rel="stylesheet" href="/style.css?v=7">
+  <link rel="stylesheet" href="/style.css?v=8">
 </head>
 <body>
   <header id="status">
     <span id="svc" class="pill bad">offline</span>
     <span id="phase" class="pill">Idle</span>
+    <span id="episode" class="pill" data-state="unknown">Episode N/A</span>
+    <span id="evaluation" class="pill eval pending" data-result="not_evaluated">not_evaluated</span>
     <span id="model">model N/A</span>
     <span id="elapsed">time N/A</span>
     <span id="llm">llm N/A</span>
@@ -53,7 +55,7 @@
         </select>
         <textarea id="prompt" rows="2" placeholder="Напиши, что сделать рукой, и нажми Run"></textarea>
         <button type="submit" id="run">Run</button>
-        <button type="button" id="stop">Stop</button>
+        <button type="button" id="stop" data-action="episode-cancel" title="Cancel the episode">Stop episode</button>
       </form>
       <div id="replay" hidden>
         <button type="button" id="replay-start" title="Start">|&lt;</button>
@@ -74,9 +76,21 @@
         </select>
         <button type="button" id="replay-download">Download Agent Logs</button>
         <div id="replay-prompt"></div>
+        <div id="replay-event">No recorded event at this time.</div>
+        <div id="replay-frame">No frame at this time.</div>
+        <div id="trial"></div>
       </div>
     </section>
     <aside id="feed">
+      <section id="perception" data-state="absent">
+        <h2>Perception</h2>
+        <p id="perception-status">Perception data is absent.</p>
+        <dl>
+          <dt>revision</dt><dd id="perception-revision">absent</dd>
+          <dt>freshness</dt><dd id="perception-freshness">absent</dd>
+          <dt>objects</dt><dd id="perception-objects">none</dd>
+        </dl>
+      </section>
       <div id="llm-frame">
         <span>Frame sent to the model</span>
         <img alt="" id="sent">
@@ -84,6 +98,6 @@
       <ol id="events"></ol>
     </aside>
   </main>
-  <script type="module" src="/bundle.js?v=11"></script>
+  <script type="module" src="/bundle.js?v=12"></script>
 </body>
 </html>

@@ -47,8 +47,16 @@ figcaption button { padding: 0 6px; }
 #ask { display: grid; grid-template-columns: 168px minmax(0, 1fr) auto auto; gap: 8px; padding: 10px; border-top: 1px solid var(--line); background: #1a1e24; }
 textarea { resize: none; padding: 8px 10px; min-height: 52px; }
 #run { background: #3a2c1c; border-color: #6a5438; }
-#stop { background: #3a2220; border-color: #6a3932; }
-#feed { display: grid; grid-template-rows: 120px minmax(0, 1fr); min-height: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
+#stop { background: #3a2220; border-color: #6a3932; white-space: nowrap; }
+.pill.eval.pending, .eval[data-result="not_evaluated"] { color: var(--dim) !important; border-style: dashed; }
+#perception { border-bottom: 1px solid var(--line); padding: 8px 10px; max-height: 148px; overflow: auto; }
+#perception h2 { margin: 0 0 4px; font: 600 12px/1.2 inherit; color: var(--text); }
+#perception p { margin: 0 0 6px; color: var(--dim); }
+#perception dl { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 2px 8px; margin: 0; }
+#perception dt { color: var(--dim); }
+#perception dd { margin: 0; }
+#perception[data-state="absent"] #perception-status { color: var(--dim); }
+#feed { display: grid; grid-template-rows: auto 120px minmax(0, 1fr); min-height: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
 #llm-frame { border-bottom: 1px solid var(--line); padding: 6px 8px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 4px; color: var(--dim); min-height: 0; }
 #llm-frame img { width: 100%; height: 100%; object-fit: contain; background: #07080a; }
 #events { list-style: none; margin: 0; padding: 0; overflow: auto; }
@@ -68,9 +76,11 @@ textarea { resize: none; padding: 8px 10px; min-height: 52px; }
 .session:hover { background: #222830; }
 .session b { display: block; font-weight: 550; }
 .session .meta { color: var(--dim); }
+.session .eval { display: inline-block; margin-left: 4px; }
 .session .prompt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #replay { display: grid; grid-template-columns: auto auto auto minmax(120px, 1fr) auto auto auto; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); background: #1a1e24; }
-#replay-prompt { grid-column: 1 / -1; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#replay-prompt, #replay-event, #replay-frame, #trial { grid-column: 1 / -1; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#trial { display: flex; gap: 10px; }
 #timeline { position: relative; min-width: 0; height: 22px; }
 #motion-spans { position: absolute; left: 0; right: 0; top: 6px; height: 10px; border-radius: 99px; background: #2a313a; overflow: hidden; pointer-events: none; }
 #motion-spans i { position: absolute; top: 0; bottom: 0; background: #e0a15a; }
