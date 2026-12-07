@@ -30,11 +30,11 @@ Closing the fingers records a candidate when the gap and nearby points suggest c
 
 ## Isolation
 
-Episode routes require a per-episode token. Dashboard and control routes require a separate credential in `.secrets/rc10_control_key`, which is gitignored. The agent sandbox still needs the documented bubblewrap privileges (`SYS_ADMIN`, `NET_ADMIN`, unconfined AppArmor and seccomp) on this kernel. That is not a claim of complete isolation.
+Episode routes require a per-episode token. Dashboard and control routes require a separate credential in `.secrets/rc10_control_key`, which is gitignored. On this kernel bubblewrap still needs `SYS_ADMIN`, `SETFCAP`, unconfined AppArmor and unconfined seccomp, and it still runs as uid 0. `NET_ADMIN` was not required in the smoke test. The already running `rc10_amp` agent was not recreated with that smaller set. This is not complete isolation.
 
 ## Evaluation
 
-Runtime completion and an independent evaluation result are separate fields. Old sessions have no evaluator, so they stay `not_evaluated`. There is no evaluation suite, scene reset, or batch runner yet. The original Gemini trial was not repeated, so no new success rate is claimed.
+Runtime completion and an independent evaluation result are separate fields. `rc10_evals` can score a measured transfer, but the five physical slots on this branch are `not_evaluated`. The original Gemini trial was not repeated, so no new success rate is claimed.
 
 ## Process
 

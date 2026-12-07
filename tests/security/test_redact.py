@@ -66,8 +66,8 @@ class RedactTests(unittest.TestCase):
         self.assertEqual(redact(3, secrets=[]), 3)
 
 
-class CurrentSupervisorGapTests(unittest.TestCase):
-    """What ``rc10_amp.control.redact`` does today. The integrator still owns that file."""
+class SupervisorRedactTests(unittest.TestCase):
+    """The supervisor uses the shared redactor, including quoted and assignment forms."""
 
     @classmethod
     def setUpClass(cls):
@@ -80,14 +80,26 @@ class CurrentSupervisorGapTests(unittest.TestCase):
         masked = self.control.redact(f"key is {SYN_OR} end")
         self.assertNotIn(SYN_OR, masked)
 
-    def test_quoted_json_and_assignment_forms_leak_when_the_env_var_is_unset(self):
-        self.assertIn(SYN_OR, self.control.redact('{"api_key": "%s"}' % SYN_OR))
-        self.assertIn(SYN_OR, self.control.redact(f"OPENROUTER_API_KEY={SYN_OR}"))
+    def test_quoted_json_and_assignment_forms_are_redacted(self):
+        self.assertNotIn(SYN_OR, self.control.redact('{"api_key": "%s"}' % SYN_OR))
+        self.assertNotIn(SYN_OR, self.control.redact(f"OPENROUTER_API_KEY={SYN_OR}"))
 
-    def test_control_key_shape_is_not_redacted(self):
-        self.assertIn(SYN_CTL, self.control.redact(f"control {SYN_CTL}"))
-        bearer = self.control.redact(f"Authorization: Bearer {SYN_CTL}")
-        self.assertIn(SYN_CTL, bearer)
+    def test_control_key_is_redacted_when_its_file_is_visible(self):
+        with tempfile.TemporaryDirectory() as directory:
+            control = Path(directory) / "rc10_control_key"
+            control.write_text(SYN_CTL)
+            previous = os.environ.get("RC10_CONTROL_KEY_FILE")
+            os.environ["RC10_CONTROL_KEY_FILE"] = str(control)
+            try:
+                masked = self.control.redact(f"control {SYN_CTL}")
+                bearer = self.control.redact(f"Authorization: Bearer {SYN_CTL}")
+            finally:
+                if previous is None:
+                    os.environ.pop("RC10_CONTROL_KEY_FILE", None)
+                else:
+                    os.environ["RC10_CONTROL_KEY_FILE"] = previous
+        self.assertNotIn(SYN_CTL, masked)
+        self.assertNotIn(SYN_CTL, bearer)
 
 
 if __name__ == "__main__":

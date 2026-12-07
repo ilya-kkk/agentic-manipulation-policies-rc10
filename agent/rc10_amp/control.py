@@ -16,34 +16,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from rc10_amp.security.redact import redact
+
 BRIDGE = os.environ.get("BRIDGE_URL", "http://127.0.0.1:8710").rstrip("/")
 ART = Path(os.environ.get("AMP_ARTIFACTS", "/artifacts"))
 SESSIONS = ART / "sessions"
 PORT = int(os.environ.get("AGENT_PORT", "8720"))
 MODELS = {"gemini-4-argon", "opus-5.5", "qwen3.8-flash"}
-SECRET = os.environ.get("OPENROUTER_API_KEY", "")
 
 LOCK = threading.Lock()
 TASKS = {}
 ACTIVE = None
 SEQ = 0
-
-
-def redact(text):
-    if not isinstance(text, str):
-        return text
-    if SECRET and SECRET in text:
-        text = text.replace(SECRET, "[redacted]")
-    lowered = text.lower()
-    if "api_key" in lowered or "bearer " in lowered or "sk-" in lowered:
-        out = []
-        for token in text.split():
-            if token.lower().startswith("sk-") or token.lower().startswith("bearer"):
-                out.append("[redacted]")
-            else:
-                out.append(token)
-        text = " ".join(out)
-    return text
 
 
 def clip(value, limit):
@@ -187,14 +171,14 @@ class Task:
             "id": self.id, "instruction": self.instruction, "model": self.model or os.environ.get("AMP_MODEL", "qwen3.8-flash"),
             "status": self.status, "started": self.started, "ended": self.ended,
             "elapsed_s": round((self.ended or time.time()) - self.started, 3),
-            "episode": self.episode, "error": self.error,
+            "episode": self.episode, "error": redact(self.error) if isinstance(self.error, str) else self.error,
             "llm_requests": self.llm_requests, "tool_calls": self.tool_calls,
             "input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
             "cost_usd": self.cost, "motions": self.motions,
             "event_count": len(self.events),
             "runtime_status": self.status if self.ended else "running",
             "termination_reason": self.termination_reason, "evaluation_result": "not_evaluated",
-            "agent_report": self.report, "limit": self.limit,
+            "agent_report": redact(self.report) if isinstance(self.report, str) else self.report, "limit": self.limit,
             "final_episode": self.final_episode, "runtime_totals": self.totals,
         }
 

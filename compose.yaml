@@ -51,15 +51,19 @@ services:
       context: .
       dockerfile: docker/agent/Dockerfile
     # bubblewrap needs a user namespace and a pivot_root. This kernel blocks
-    # unprivileged user namespaces, and sudo is not available here. These three
-    # options let bwrap create the namespace. AMP then skips a fresh /proc,
-    # which this container refuses, and still isolates mount, pid and net.
+    # unprivileged user namespaces, and sudo is not available here. The bwrap
+    # smoke on 2026-12-07 ran as uid 0 with cap_drop ALL and cap_add SETFCAP
+    # and SYS_ADMIN. NET_ADMIN was not required. A fresh /proc still fails,
+    # and uid 65534 still fails with RTM_NEWADDR. This is not non-root.
+    cap_drop:
+      - ALL
     cap_add:
+      - SETFCAP
       - SYS_ADMIN
-      - NET_ADMIN
     security_opt:
       - apparmor:unconfined
       - seccomp:unconfined
+      - no-new-privileges:true
     network_mode: service:rc10
     depends_on:
       rc10:
