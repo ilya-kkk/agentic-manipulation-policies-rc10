@@ -1,0 +1,1912 @@
+{
+  "project": "rc10_amp_infra",
+  "image": "rc10_amp-amp-agent",
+  "protected_containers_still_running": [
+    "rc10_amp-rc10-1",
+    "rc10_amp-amp-bridge-1",
+    "rc10_amp-amp-agent-1",
+    "rc10_amp-amp-dashboard-1",
+    "windows"
+  ],
+  "sysctl_before": {
+    "kernel.apparmor_restrict_unprivileged_userns": {
+      "exit_code": 0,
+      "value": "1"
+    },
+    "kernel.unprivileged_userns_clone": {
+      "exit_code": 0,
+      "value": "1"
+    }
+  },
+  "sysctl_after": {
+    "kernel.apparmor_restrict_unprivileged_userns": {
+      "exit_code": 0,
+      "value": "1"
+    },
+    "kernel.unprivileged_userns_clone": {
+      "exit_code": 0,
+      "value": "1"
+    }
+  },
+  "sysctl_unchanged": true,
+  "host_changed": false,
+  "live_agent_uid_field": "0\t0\t0\t0",
+  "live_agent_cap_eff": [
+    "CHOWN",
+    "DAC_OVERRIDE",
+    "FOWNER",
+    "FSETID",
+    "KILL",
+    "SETGID",
+    "SETUID",
+    "SETPCAP",
+    "NET_BIND_SERVICE",
+    "NET_ADMIN",
+    "NET_RAW",
+    "SYS_CHROOT",
+    "SYS_ADMIN",
+    "MKNOD",
+    "AUDIT_WRITE",
+    "SETFCAP"
+  ],
+  "live_agent_apparmor": "unconfined",
+  "live_agent_privileged_inspect": "false [\"CAP_NET_ADMIN\",\"CAP_SYS_ADMIN\"] [\"apparmor:unconfined\",\"seccomp:unconfined\"] container:895b872bffac59e72960698bbb790262ab3bdc0fdf97b90cf0d6ae3ed17f1363  2104043",
+  "network_namespace_shared_with_rc10": true,
+  "agent_user_namespace_is_host_init": true,
+  "configs": [
+    {
+      "name": "defaults",
+      "user": "0:0",
+      "cap_add": [],
+      "cap_drop": [],
+      "security_opt": [],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.815,
+      "stderr": " Network rc10_amp_infra_probe Creating \n Network rc10_amp_infra_probe Created \n Container rc10_amp_infra-probe-run-60da19f8095b Creating \n Container rc10_amp_infra-probe-run-60da19f8095b Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "FSETID",
+        "KILL",
+        "SETGID",
+        "SETUID",
+        "SETPCAP",
+        "NET_BIND_SERVICE",
+        "NET_RAW",
+        "SYS_CHROOT",
+        "MKNOD",
+        "AUDIT_WRITE",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "00000000a80425fb",
+      "apparmor": "docker-default (enforce)",
+      "seccomp": "2",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533296]",
+        "ipc": "ipc:[4026533294]",
+        "mnt": "mnt:[4026533292]",
+        "net": "net:[4026533297]",
+        "pid": "pid:[4026533295]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533293]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>.",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+        "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>."
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "user_65534_defaults",
+      "user": "65534:65534",
+      "cap_add": [],
+      "cap_drop": [],
+      "security_opt": [],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.919,
+      "stderr": " Container rc10_amp_infra-probe-run-8505948f0025 Creating \n Container rc10_amp_infra-probe-run-8505948f0025 Created \n",
+      "parsed": true,
+      "container_uid": 65534,
+      "container_caps": [],
+      "container_cap_eff": "0000000000000000",
+      "apparmor": "docker-default (enforce)",
+      "seccomp": "2",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533296]",
+        "ipc": "ipc:[4026533294]",
+        "mnt": "mnt:[4026533292]",
+        "net": "net:[4026533297]",
+        "pid": "pid:[4026533295]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533293]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>.",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+        "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>."
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "unconfined_no_extra_caps",
+      "user": "0:0",
+      "cap_add": [],
+      "cap_drop": [],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.662,
+      "stderr": " Container rc10_amp_infra-probe-run-6c1dced564f5 Creating \n Container rc10_amp_infra-probe-run-6c1dced564f5 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "FSETID",
+        "KILL",
+        "SETGID",
+        "SETUID",
+        "SETPCAP",
+        "NET_BIND_SERVICE",
+        "NET_RAW",
+        "SYS_CHROOT",
+        "MKNOD",
+        "AUDIT_WRITE",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "00000000a80425fb",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533296]",
+        "ipc": "ipc:[4026533294]",
+        "mnt": "mnt:[4026533292]",
+        "net": "net:[4026533297]",
+        "pid": "pid:[4026533295]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533293]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted"
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "sys_admin_default_security",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN"
+      ],
+      "cap_drop": [],
+      "security_opt": [],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.89,
+      "stderr": " Container rc10_amp_infra-probe-run-b6f19d887bf9 Creating \n Container rc10_amp_infra-probe-run-b6f19d887bf9 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "FSETID",
+        "KILL",
+        "SETGID",
+        "SETUID",
+        "SETPCAP",
+        "NET_BIND_SERVICE",
+        "NET_RAW",
+        "SYS_CHROOT",
+        "SYS_ADMIN",
+        "MKNOD",
+        "AUDIT_WRITE",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "00000000a82425fb",
+      "apparmor": "docker-default (enforce)",
+      "seccomp": "2",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533296]",
+        "ipc": "ipc:[4026533294]",
+        "mnt": "mnt:[4026533292]",
+        "net": "net:[4026533297]",
+        "pid": "pid:[4026533295]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533293]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "amp-launch: make / private: Permission denied",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: Failed to make / slave: Permission denied",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "amp-launch: make / private: Permission denied",
+        "bwrap: Failed to make / slave: Permission denied"
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "sys_admin_apparmor_unconfined",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN"
+      ],
+      "cap_drop": [],
+      "security_opt": [
+        "apparmor:unconfined"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.831,
+      "stderr": " Container rc10_amp_infra-probe-run-ebbaba553832 Creating \n Container rc10_amp_infra-probe-run-ebbaba553832 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "FSETID",
+        "KILL",
+        "SETGID",
+        "SETUID",
+        "SETPCAP",
+        "NET_BIND_SERVICE",
+        "NET_RAW",
+        "SYS_CHROOT",
+        "SYS_ADMIN",
+        "MKNOD",
+        "AUDIT_WRITE",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "00000000a82425fb",
+      "apparmor": "unconfined",
+      "seccomp": "2",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533296]",
+        "ipc": "ipc:[4026533294]",
+        "mnt": "mnt:[4026533292]",
+        "net": "net:[4026533297]",
+        "pid": "pid:[4026533295]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533293]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: pivot_root: Operation not permitted",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+        "bwrap: pivot_root: Operation not permitted"
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "sys_admin_seccomp_unconfined",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN"
+      ],
+      "cap_drop": [],
+      "security_opt": [
+        "seccomp:unconfined"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.715,
+      "stderr": " Container rc10_amp_infra-probe-run-931bfa249c59 Creating \n Container rc10_amp_infra-probe-run-931bfa249c59 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "FSETID",
+        "KILL",
+        "SETGID",
+        "SETUID",
+        "SETPCAP",
+        "NET_BIND_SERVICE",
+        "NET_RAW",
+        "SYS_CHROOT",
+        "SYS_ADMIN",
+        "MKNOD",
+        "AUDIT_WRITE",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "00000000a82425fb",
+      "apparmor": "docker-default (enforce)",
+      "seccomp": "0",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533295]",
+        "ipc": "ipc:[4026533293]",
+        "mnt": "mnt:[4026532680]",
+        "net": "net:[4026533296]",
+        "pid": "pid:[4026533294]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533292]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "amp-launch: make / private: Permission denied",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: Failed to make / slave: Permission denied",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "amp-launch: make / private: Permission denied",
+        "bwrap: Failed to make / slave: Permission denied"
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "sys_admin_both_unconfined",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN"
+      ],
+      "cap_drop": [],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 5.71,
+      "stderr": " Container rc10_amp_infra-probe-run-ea4747f76105 Creating \n Container rc10_amp_infra-probe-run-ea4747f76105 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "FSETID",
+        "KILL",
+        "SETGID",
+        "SETUID",
+        "SETPCAP",
+        "NET_BIND_SERVICE",
+        "NET_RAW",
+        "SYS_CHROOT",
+        "SYS_ADMIN",
+        "MKNOD",
+        "AUDIT_WRITE",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "00000000a82425fb",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533295]",
+        "ipc": "ipc:[4026533293]",
+        "mnt": "mnt:[4026532680]",
+        "net": "net:[4026533296]",
+        "pid": "pid:[4026533294]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533292]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": true,
+          "error": "",
+          "proc": false,
+          "flags": [
+            "--size"
+          ]
+        }
+      },
+      "errors": [
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+        "bwrap: Can't mount proc on /newroot/proc: Operation not permitted",
+        "bwrap: cannot open /proc/sys/user/max_user_namespaces: Read-only file system"
+      ],
+      "cap_necessity": {
+        "fails_when_dropped": [],
+        "conjunction_caps": [
+          "SYS_ADMIN"
+        ],
+        "conjunction_ran": true,
+        "conjunction_error": "",
+        "conjunction_returncode": 0,
+        "exit_code": 0,
+        "error": null
+      },
+      "smoke": {
+        "bwrap_is_not_isolation": true,
+        "cap_eff_observable": false,
+        "flags": [
+          "--size"
+        ],
+        "full_isolation": false,
+        "goals": {
+          "canary_file_hidden": true,
+          "capabilities_cleared": false,
+          "container_listener_unreachable": true,
+          "filtered_env_hides_control_key": true,
+          "filtered_env_hides_openrouter": true,
+          "host_amp_tree_hidden": true,
+          "host_etc_hostname_hidden": true,
+          "no_docker_socket": true,
+          "opt_canary_hidden": true,
+          "outer_process_hidden": false,
+          "sandbox_not_root": false
+        },
+        "ids": null,
+        "proc": false,
+        "proc_mounted": false,
+        "runs": {
+          "filtered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": false,
+              "env_has_openrouter": false,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          },
+          "unfiltered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": true,
+              "env_has_openrouter": true,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          }
+        }
+      },
+      "bwrap_ran": true,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "sys_admin_both_unconfined_no_new_privs",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN"
+      ],
+      "cap_drop": [],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined",
+        "no-new-privileges:true"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 5.624,
+      "stderr": " Container rc10_amp_infra-probe-run-13b1a3d35a3a Creating \n Container rc10_amp_infra-probe-run-13b1a3d35a3a Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "FSETID",
+        "KILL",
+        "SETGID",
+        "SETUID",
+        "SETPCAP",
+        "NET_BIND_SERVICE",
+        "NET_RAW",
+        "SYS_CHROOT",
+        "SYS_ADMIN",
+        "MKNOD",
+        "AUDIT_WRITE",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "00000000a82425fb",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "1",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533295]",
+        "ipc": "ipc:[4026533293]",
+        "mnt": "mnt:[4026532680]",
+        "net": "net:[4026533296]",
+        "pid": "pid:[4026533294]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533292]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": true,
+          "error": "",
+          "proc": false,
+          "flags": [
+            "--size"
+          ]
+        }
+      },
+      "errors": [
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+        "bwrap: Can't mount proc on /newroot/proc: Operation not permitted",
+        "bwrap: cannot open /proc/sys/user/max_user_namespaces: Read-only file system"
+      ],
+      "cap_necessity": {
+        "fails_when_dropped": [
+          "SETFCAP"
+        ],
+        "conjunction_caps": [
+          "SYS_ADMIN",
+          "SETFCAP"
+        ],
+        "conjunction_ran": true,
+        "conjunction_error": "",
+        "conjunction_returncode": 0,
+        "exit_code": 0,
+        "error": null
+      },
+      "smoke": {
+        "bwrap_is_not_isolation": true,
+        "cap_eff_observable": false,
+        "flags": [
+          "--size"
+        ],
+        "full_isolation": false,
+        "goals": {
+          "canary_file_hidden": true,
+          "capabilities_cleared": false,
+          "container_listener_unreachable": true,
+          "filtered_env_hides_control_key": true,
+          "filtered_env_hides_openrouter": true,
+          "host_amp_tree_hidden": true,
+          "host_etc_hostname_hidden": true,
+          "no_docker_socket": true,
+          "opt_canary_hidden": true,
+          "outer_process_hidden": false,
+          "sandbox_not_root": false
+        },
+        "ids": null,
+        "proc": false,
+        "proc_mounted": false,
+        "runs": {
+          "filtered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": false,
+              "env_has_openrouter": false,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          },
+          "unfiltered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": true,
+              "env_has_openrouter": true,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          }
+        }
+      },
+      "bwrap_ran": true,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "sys_admin_net_admin_apparmor_unconfined",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN",
+        "NET_ADMIN"
+      ],
+      "cap_drop": [],
+      "security_opt": [
+        "apparmor:unconfined"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.745,
+      "stderr": " Container rc10_amp_infra-probe-run-bf0b94b199f7 Creating \n Container rc10_amp_infra-probe-run-bf0b94b199f7 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "FSETID",
+        "KILL",
+        "SETGID",
+        "SETUID",
+        "SETPCAP",
+        "NET_BIND_SERVICE",
+        "NET_ADMIN",
+        "NET_RAW",
+        "SYS_CHROOT",
+        "SYS_ADMIN",
+        "MKNOD",
+        "AUDIT_WRITE",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "00000000a82435fb",
+      "apparmor": "unconfined",
+      "seccomp": "2",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533295]",
+        "ipc": "ipc:[4026533293]",
+        "mnt": "mnt:[4026532680]",
+        "net": "net:[4026533296]",
+        "pid": "pid:[4026533294]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533292]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: pivot_root: Operation not permitted",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+        "bwrap: pivot_root: Operation not permitted"
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "sys_admin_net_admin_both_unconfined",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN",
+        "NET_ADMIN"
+      ],
+      "cap_drop": [],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 6.294,
+      "stderr": " Container rc10_amp_infra-probe-run-c485f3537080 Creating \n Container rc10_amp_infra-probe-run-c485f3537080 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "FSETID",
+        "KILL",
+        "SETGID",
+        "SETUID",
+        "SETPCAP",
+        "NET_BIND_SERVICE",
+        "NET_ADMIN",
+        "NET_RAW",
+        "SYS_CHROOT",
+        "SYS_ADMIN",
+        "MKNOD",
+        "AUDIT_WRITE",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "00000000a82435fb",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533295]",
+        "ipc": "ipc:[4026533293]",
+        "mnt": "mnt:[4026532680]",
+        "net": "net:[4026533296]",
+        "pid": "pid:[4026533294]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533292]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": true,
+          "error": "",
+          "proc": false,
+          "flags": [
+            "--size"
+          ]
+        }
+      },
+      "errors": [
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+        "bwrap: Can't mount proc on /newroot/proc: Operation not permitted",
+        "bwrap: cannot open /proc/sys/user/max_user_namespaces: Read-only file system"
+      ],
+      "cap_necessity": {
+        "fails_when_dropped": [],
+        "conjunction_caps": [
+          "SYS_ADMIN"
+        ],
+        "conjunction_ran": true,
+        "conjunction_error": "",
+        "conjunction_returncode": 0,
+        "exit_code": 0,
+        "error": null
+      },
+      "smoke": {
+        "bwrap_is_not_isolation": true,
+        "cap_eff_observable": false,
+        "flags": [
+          "--size"
+        ],
+        "full_isolation": false,
+        "goals": {
+          "canary_file_hidden": true,
+          "capabilities_cleared": false,
+          "container_listener_unreachable": true,
+          "filtered_env_hides_control_key": true,
+          "filtered_env_hides_openrouter": true,
+          "host_amp_tree_hidden": true,
+          "host_etc_hostname_hidden": true,
+          "no_docker_socket": true,
+          "opt_canary_hidden": true,
+          "outer_process_hidden": false,
+          "sandbox_not_root": false
+        },
+        "ids": null,
+        "proc": false,
+        "proc_mounted": false,
+        "runs": {
+          "filtered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": false,
+              "env_has_openrouter": false,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          },
+          "unfiltered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": true,
+              "env_has_openrouter": true,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          }
+        }
+      },
+      "bwrap_ran": true,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "current_caps_no_new_privs",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN",
+        "NET_ADMIN"
+      ],
+      "cap_drop": [],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined",
+        "no-new-privileges:true"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 6.257,
+      "stderr": " Container rc10_amp_infra-probe-run-d41c03f0bdb0 Creating \n Container rc10_amp_infra-probe-run-d41c03f0bdb0 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "FSETID",
+        "KILL",
+        "SETGID",
+        "SETUID",
+        "SETPCAP",
+        "NET_BIND_SERVICE",
+        "NET_ADMIN",
+        "NET_RAW",
+        "SYS_CHROOT",
+        "SYS_ADMIN",
+        "MKNOD",
+        "AUDIT_WRITE",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "00000000a82435fb",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "1",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533295]",
+        "ipc": "ipc:[4026533293]",
+        "mnt": "mnt:[4026532680]",
+        "net": "net:[4026533296]",
+        "pid": "pid:[4026533294]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533292]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": true,
+          "error": "",
+          "proc": false,
+          "flags": [
+            "--size"
+          ]
+        }
+      },
+      "errors": [
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+        "bwrap: Can't mount proc on /newroot/proc: Operation not permitted",
+        "bwrap: cannot open /proc/sys/user/max_user_namespaces: Read-only file system"
+      ],
+      "cap_necessity": {
+        "fails_when_dropped": [
+          "SETFCAP"
+        ],
+        "conjunction_caps": [
+          "SYS_ADMIN",
+          "SETFCAP"
+        ],
+        "conjunction_ran": true,
+        "conjunction_error": "",
+        "conjunction_returncode": 0,
+        "exit_code": 0,
+        "error": null
+      },
+      "smoke": {
+        "bwrap_is_not_isolation": true,
+        "cap_eff_observable": false,
+        "flags": [
+          "--size"
+        ],
+        "full_isolation": false,
+        "goals": {
+          "canary_file_hidden": true,
+          "capabilities_cleared": false,
+          "container_listener_unreachable": true,
+          "filtered_env_hides_control_key": true,
+          "filtered_env_hides_openrouter": true,
+          "host_amp_tree_hidden": true,
+          "host_etc_hostname_hidden": true,
+          "no_docker_socket": true,
+          "opt_canary_hidden": true,
+          "outer_process_hidden": false,
+          "sandbox_not_root": false
+        },
+        "ids": null,
+        "proc": false,
+        "proc_mounted": false,
+        "runs": {
+          "filtered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": false,
+              "env_has_openrouter": false,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          },
+          "unfiltered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": true,
+              "env_has_openrouter": true,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          }
+        }
+      },
+      "bwrap_ran": true,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "cap_drop_all_sys_admin_both_unconfined",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.36,
+      "stderr": " Container rc10_amp_infra-probe-run-9acaa6efb841 Creating \n Container rc10_amp_infra-probe-run-9acaa6efb841 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "SYS_ADMIN"
+      ],
+      "container_cap_eff": "0000000000200000",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533294]",
+        "ipc": "ipc:[4026533292]",
+        "mnt": "mnt:[4026532680]",
+        "net": "net:[4026533295]",
+        "pid": "pid:[4026533293]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533087]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "PermissionError: [Errno 1] Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: setting up uid map: Operation not permitted",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "PermissionError: [Errno 1] Operation not permitted",
+        "bwrap: setting up uid map: Operation not permitted"
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "cap_drop_all_sys_admin_setuid_setgid",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN",
+        "SETUID",
+        "SETGID"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.434,
+      "stderr": " Container rc10_amp_infra-probe-run-28c827394308 Creating \n Container rc10_amp_infra-probe-run-28c827394308 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "SETGID",
+        "SETUID",
+        "SYS_ADMIN"
+      ],
+      "container_cap_eff": "00000000002000c0",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533294]",
+        "ipc": "ipc:[4026533292]",
+        "mnt": "mnt:[4026532680]",
+        "net": "net:[4026533295]",
+        "pid": "pid:[4026533293]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533087]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "PermissionError: [Errno 1] Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: setting up uid map: Operation not permitted",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "PermissionError: [Errno 1] Operation not permitted",
+        "bwrap: setting up uid map: Operation not permitted"
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "cap_drop_all_sys_admin_setuid_setgid_chown",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN",
+        "SETUID",
+        "SETGID",
+        "CHOWN",
+        "FOWNER",
+        "DAC_OVERRIDE"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.781,
+      "stderr": " Container rc10_amp_infra-probe-run-ddb24405cf7a Creating \n Container rc10_amp_infra-probe-run-ddb24405cf7a Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "SETGID",
+        "SETUID",
+        "SYS_ADMIN"
+      ],
+      "container_cap_eff": "00000000002000cb",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533294]",
+        "ipc": "ipc:[4026533292]",
+        "mnt": "mnt:[4026532680]",
+        "net": "net:[4026533295]",
+        "pid": "pid:[4026533293]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533087]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: setting up uid map: Operation not permitted",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+        "bwrap: setting up uid map: Operation not permitted"
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "minimal_caps_no_new_privs",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN",
+        "SETUID",
+        "SETGID"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined",
+        "no-new-privileges:true"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.395,
+      "stderr": " Container rc10_amp_infra-probe-run-8aab3f6822ab Creating \n Container rc10_amp_infra-probe-run-8aab3f6822ab Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "SETGID",
+        "SETUID",
+        "SYS_ADMIN"
+      ],
+      "container_cap_eff": "00000000002000c0",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "1",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533294]",
+        "ipc": "ipc:[4026533292]",
+        "mnt": "mnt:[4026532680]",
+        "net": "net:[4026533295]",
+        "pid": "pid:[4026533293]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533087]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "PermissionError: [Errno 1] Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: setting up uid map: Operation not permitted",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "PermissionError: [Errno 1] Operation not permitted",
+        "bwrap: setting up uid map: Operation not permitted"
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "user_65534_with_sys_admin_unconfined",
+      "user": "65534:65534",
+      "cap_add": [
+        "SYS_ADMIN",
+        "NET_ADMIN"
+      ],
+      "cap_drop": [],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 1.57,
+      "stderr": " Container rc10_amp_infra-probe-run-7a09c7dd26ad Creating \n Container rc10_amp_infra-probe-run-7a09c7dd26ad Created \n",
+      "parsed": true,
+      "container_uid": 65534,
+      "container_caps": [],
+      "container_cap_eff": "0000000000000000",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533294]",
+        "ipc": "ipc:[4026533292]",
+        "mnt": "mnt:[4026532680]",
+        "net": "net:[4026533295]",
+        "pid": "pid:[4026533293]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533087]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": false,
+          "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+          "proc": null,
+          "flags": []
+        }
+      },
+      "errors": [
+        "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted"
+      ],
+      "smoke": null,
+      "bwrap_ran": false,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "cap_drop_all_sys_admin_setfcap",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN",
+        "SETFCAP"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 2.786,
+      "stderr": " Network rc10_amp_infra_probe Creating \n Network rc10_amp_infra_probe Created \n Container rc10_amp_infra-probe-run-ffe76e032347 Creating \n Container rc10_amp_infra-probe-run-ffe76e032347 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "SYS_ADMIN",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "0000000080200000",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "0",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533294]",
+        "ipc": "ipc:[4026533292]",
+        "mnt": "mnt:[4026533087]",
+        "net": "net:[4026533295]",
+        "pid": "pid:[4026533293]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533171]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "PermissionError: [Errno 1] Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": true,
+          "error": "",
+          "proc": false,
+          "flags": [
+            "--size"
+          ]
+        }
+      },
+      "errors": [
+        "PermissionError: [Errno 1] Operation not permitted",
+        "bwrap: Can't mount proc on /newroot/proc: Operation not permitted",
+        "bwrap: cannot open /proc/sys/user/max_user_namespaces: Read-only file system"
+      ],
+      "cap_necessity": {
+        "fails_when_dropped": [],
+        "conjunction_caps": [
+          "SYS_ADMIN"
+        ],
+        "conjunction_ran": true,
+        "conjunction_error": "",
+        "conjunction_returncode": 0,
+        "exit_code": 0,
+        "error": null
+      },
+      "smoke": {
+        "bwrap_is_not_isolation": true,
+        "cap_eff_observable": false,
+        "flags": [
+          "--size"
+        ],
+        "full_isolation": false,
+        "goals": {
+          "canary_file_hidden": true,
+          "capabilities_cleared": false,
+          "container_listener_unreachable": true,
+          "filtered_env_hides_control_key": true,
+          "filtered_env_hides_openrouter": true,
+          "host_amp_tree_hidden": true,
+          "host_etc_hostname_hidden": true,
+          "no_docker_socket": true,
+          "opt_canary_hidden": true,
+          "outer_process_hidden": false,
+          "sandbox_not_root": false
+        },
+        "ids": null,
+        "proc": false,
+        "proc_mounted": false,
+        "runs": {
+          "filtered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": false,
+              "env_has_openrouter": false,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          },
+          "unfiltered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": true,
+              "env_has_openrouter": true,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          }
+        }
+      },
+      "bwrap_ran": true,
+      "full_isolation": false,
+      "wire_error": null
+    },
+    {
+      "name": "cap_drop_all_sys_admin_setfcap_no_new_privs",
+      "user": "0:0",
+      "cap_add": [
+        "SYS_ADMIN",
+        "SETFCAP"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined",
+        "no-new-privileges:true"
+      ],
+      "privileged": false,
+      "compose_project": "rc10_amp_infra",
+      "exit_code": 0,
+      "seconds": 2.334,
+      "stderr": " Container rc10_amp_infra-probe-run-77f60d92ebc8 Creating \n Container rc10_amp_infra-probe-run-77f60d92ebc8 Created \n",
+      "parsed": true,
+      "container_uid": 0,
+      "container_caps": [
+        "SYS_ADMIN",
+        "SETFCAP"
+      ],
+      "container_cap_eff": "0000000080200000",
+      "apparmor": "unconfined",
+      "seccomp": "0",
+      "no_new_privs": "1",
+      "namespaces": {
+        "cgroup": "cgroup:[4026533294]",
+        "ipc": "ipc:[4026533292]",
+        "mnt": "mnt:[4026533087]",
+        "net": "net:[4026533295]",
+        "pid": "pid:[4026533293]",
+        "user": "user:[4026531837]",
+        "uts": "uts:[4026533171]"
+      },
+      "docker_sock_in_container": false,
+      "secret_mounts_present": false,
+      "launch": {
+        "uid_65534": {
+          "ran": false,
+          "error": "PermissionError: [Errno 1] Operation not permitted",
+          "proc": null,
+          "flags": []
+        },
+        "uid_off": {
+          "ran": true,
+          "error": "",
+          "proc": false,
+          "flags": [
+            "--size"
+          ]
+        }
+      },
+      "errors": [
+        "PermissionError: [Errno 1] Operation not permitted",
+        "bwrap: Can't mount proc on /newroot/proc: Operation not permitted",
+        "bwrap: cannot open /proc/sys/user/max_user_namespaces: Read-only file system"
+      ],
+      "cap_necessity": {
+        "fails_when_dropped": [
+          "SETFCAP"
+        ],
+        "conjunction_caps": [
+          "SYS_ADMIN",
+          "SETFCAP"
+        ],
+        "conjunction_ran": true,
+        "conjunction_error": "",
+        "conjunction_returncode": 0,
+        "exit_code": 0,
+        "error": null
+      },
+      "smoke": {
+        "bwrap_is_not_isolation": true,
+        "cap_eff_observable": false,
+        "flags": [
+          "--size"
+        ],
+        "full_isolation": false,
+        "goals": {
+          "canary_file_hidden": true,
+          "capabilities_cleared": false,
+          "container_listener_unreachable": true,
+          "filtered_env_hides_control_key": true,
+          "filtered_env_hides_openrouter": true,
+          "host_amp_tree_hidden": true,
+          "host_etc_hostname_hidden": true,
+          "no_docker_socket": true,
+          "opt_canary_hidden": true,
+          "outer_process_hidden": false,
+          "sandbox_not_root": false
+        },
+        "ids": null,
+        "proc": false,
+        "proc_mounted": false,
+        "runs": {
+          "filtered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": false,
+              "env_has_openrouter": false,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          },
+          "unfiltered_env": {
+            "inner": {
+              "canary_file_visible": false,
+              "connect_error": "OSError: 101 Network is unreachable",
+              "docker_sock": false,
+              "egid": 0,
+              "env_has_control": true,
+              "env_has_openrouter": true,
+              "etc_hostname_visible": false,
+              "euid": 0,
+              "ifaces": "unreadable:2",
+              "ml_amp_visible": false,
+              "opt_canary_visible": false,
+              "proc_error": "FileNotFoundError:2",
+              "reached_container_listener": false,
+              "saw_outer_process": false
+            },
+            "returncode": 0,
+            "stderr": ""
+          }
+        }
+      },
+      "bwrap_ran": true,
+      "full_isolation": false,
+      "wire_error": null
+    }
+  ],
+  "bwrap_ran": [
+    "sys_admin_both_unconfined",
+    "sys_admin_both_unconfined_no_new_privs",
+    "sys_admin_net_admin_both_unconfined",
+    "current_caps_no_new_privs",
+    "cap_drop_all_sys_admin_setfcap",
+    "cap_drop_all_sys_admin_setfcap_no_new_privs"
+  ],
+  "fewer_privileges_than_current_compose": [
+    "sys_admin_both_unconfined",
+    "sys_admin_both_unconfined_no_new_privs",
+    "current_caps_no_new_privs",
+    "cap_drop_all_sys_admin_setfcap",
+    "cap_drop_all_sys_admin_setfcap_no_new_privs"
+  ],
+  "unit_tests": [
+    {
+      "cmd": [
+        "/usr/bin/python3",
+        "tests/security/test_redact.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.232,
+      "stdout_tail": "",
+      "stderr_tail": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.063s\n\nOK\n"
+    },
+    {
+      "cmd": [
+        "/usr/bin/python3",
+        "tests/security/test_openrouter_wire.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.146,
+      "stdout_tail": "",
+      "stderr_tail": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.007s\n\nOK\n"
+    },
+    {
+      "cmd": [
+        "/usr/bin/python3",
+        "tests/security/test_episode_boundary.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.152,
+      "stdout_tail": "",
+      "stderr_tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nOK\n"
+    }
+  ],
+  "bwrap_present_is_not_isolation": true,
+  "non_root_claimed": false,
+  "secret_files_consulted_for_scrub": true,
+  "secret_values_written": false,
+  "integrated": false,
+  "findings": {
+    "bwrap_present_is_not_isolation": true,
+    "non_root_claimed": false,
+    "full_isolation": false,
+    "live_agent": {
+      "uid": "0 0 0 0",
+      "euid": 0,
+      "privileged": false,
+      "apparmor": "unconfined",
+      "seccomp_mode": "disabled by seccomp:unconfined",
+      "user_namespace_is_host_init": true,
+      "network_namespace_shared_with_rc10": true,
+      "capabilities": [
+        "CHOWN",
+        "DAC_OVERRIDE",
+        "FOWNER",
+        "FSETID",
+        "KILL",
+        "SETGID",
+        "SETUID",
+        "SETPCAP",
+        "NET_BIND_SERVICE",
+        "NET_ADMIN",
+        "NET_RAW",
+        "SYS_CHROOT",
+        "SYS_ADMIN",
+        "MKNOD",
+        "AUDIT_WRITE",
+        "SETFCAP"
+      ]
+    },
+    "smallest_container_that_ran_bwrap": {
+      "name": "cap_drop_all_sys_admin_setfcap_no_new_privs",
+      "uid": 0,
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [
+        "SETFCAP",
+        "SYS_ADMIN"
+      ],
+      "security_opt": [
+        "apparmor:unconfined",
+        "seccomp:unconfined",
+        "no-new-privileges:true"
+      ],
+      "sandbox_euid": 0,
+      "proc_mounted": false,
+      "amp_sandbox_uid": "off",
+      "log": "artifacts/infrastructure-security/sandbox/cap_drop_all_sys_admin_setfcap_no_new_privs.json"
+    },
+    "not_achieved": [
+      "non-root container runtime",
+      "non-root sandbox (AMP_SANDBOX_UID 65534)",
+      "default AppArmor profile",
+      "default Docker seccomp profile",
+      "fresh /proc inside bwrap",
+      "full isolation"
+    ],
+    "errors": {
+      "no_sys_admin_root": "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>.",
+      "no_sys_admin_unconfined_root": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+      "docker_default_apparmor_with_sys_admin": "bwrap: Failed to make / slave: Permission denied",
+      "default_seccomp_with_sys_admin_and_apparmor_unconfined": "bwrap: pivot_root: Operation not permitted",
+      "uid_65534_with_current_caps": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+      "uid_65534_launch_helper_without_sys_admin": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+      "fresh_proc": "bwrap: Can't mount proc on /newroot/proc: Operation not permitted",
+      "disable_userns": "bwrap: cannot open /proc/sys/user/max_user_namespaces: Read-only file system",
+      "bounding_set_sys_admin_only": "bwrap: setting up uid map: Operation not permitted",
+      "container_user_65534": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted"
+    },
+    "openrouter": {
+      "called": false,
+      "path": "/chat/completions",
+      "provider": "openai-chat",
+      "registry_key": "rc10-openrouter",
+      "served_name_is_not_an_amp_registry_key": true,
+      "reasoning_matches_architecture_model_section": true,
+      "flow_diagram_still_names_kimi": true
+    },
+    "secrets": {
+      "printed": false,
+      "values_in_artifacts": false,
+      "openrouter_shape": "sk-or-v1- plus a url-safe body, no internal whitespace",
+      "control_key_shape": "url-safe token, not an sk- prefix",
+      "control_redact_covers_bare_sk_token": true,
+      "control_redact_covers_quoted_or_assignment_form": false,
+      "control_redact_covers_control_key": false,
+      "supervisor_has_OPENROUTER_API_KEY_env": false
+    },
+    "episode_token_opens_dashboard_cancel": false,
+    "episode_boundary_test": "tests/security/test_episode_boundary.py",
+    "live_cancel_not_sent": true,
+    "host_sysctl_apparmor_systemd_changed": false,
+    "compose_project_rc10_amp_recreated": false
+  }
+}

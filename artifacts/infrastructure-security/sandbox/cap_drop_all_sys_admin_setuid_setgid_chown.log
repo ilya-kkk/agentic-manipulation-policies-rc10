@@ -1,0 +1,20 @@
+{
+  "cmd": [
+    "docker",
+    "compose",
+    "-p",
+    "rc10_amp_infra",
+    "--env-file",
+    "/dev/null",
+    "-f",
+    "/home/user/Documents/ChatGPT/rc10_amp_worktrees/infrastructure/artifacts/infrastructure-security/sandbox/cap_drop_all_sys_admin_setuid_setgid_chown.compose.yaml",
+    "run",
+    "--rm",
+    "--no-deps",
+    "probe"
+  ],
+  "exit_code": 0,
+  "seconds": 1.781,
+  "stderr": " Container rc10_amp_infra-probe-run-ddb24405cf7a Creating \n Container rc10_amp_infra-probe-run-ddb24405cf7a Created \n",
+  "stdout_is_json": true
+}

@@ -1,0 +1,20 @@
+{
+  "cmd": [
+    "docker",
+    "compose",
+    "-p",
+    "rc10_amp_infra",
+    "--env-file",
+    "/dev/null",
+    "-f",
+    "/home/user/Documents/ChatGPT/rc10_amp_worktrees/infrastructure/artifacts/infrastructure-security/sandbox/sys_admin_both_unconfined.compose.yaml",
+    "run",
+    "--rm",
+    "--no-deps",
+    "probe"
+  ],
+  "exit_code": 0,
+  "seconds": 5.71,
+  "stderr": " Container rc10_amp_infra-probe-run-ea4747f76105 Creating \n Container rc10_amp_infra-probe-run-ea4747f76105 Created \n",
+  "stdout_is_json": true
+}

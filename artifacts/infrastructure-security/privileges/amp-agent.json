@@ -1,0 +1,110 @@
+{
+  "agent": {
+    "processes": [
+      {
+        "pid": 1,
+        "name": "python",
+        "uid": "0\t0\t0\t0",
+        "cap_eff": "00000000a82435fb",
+        "cap_prm": "00000000a82435fb",
+        "cap_bnd": "00000000a82435fb",
+        "no_new_privs": "0",
+        "seccomp": "0",
+        "cmdline": "python -m rc10_amp.control",
+        "cap_eff_names": [
+          "CHOWN",
+          "DAC_OVERRIDE",
+          "FOWNER",
+          "FSETID",
+          "KILL",
+          "SETGID",
+          "SETUID",
+          "SETPCAP",
+          "NET_BIND_SERVICE",
+          "NET_ADMIN",
+          "NET_RAW",
+          "SYS_CHROOT",
+          "SYS_ADMIN",
+          "MKNOD",
+          "AUDIT_WRITE",
+          "SETFCAP"
+        ]
+      },
+      {
+        "pid": 410,
+        "name": "python",
+        "uid": "0\t0\t0\t0",
+        "cap_eff": "00000000a82435fb",
+        "cap_prm": "00000000a82435fb",
+        "cap_bnd": "00000000a82435fb",
+        "no_new_privs": "0",
+        "seccomp": "0",
+        "cmdline": "python -",
+        "cap_eff_names": [
+          "CHOWN",
+          "DAC_OVERRIDE",
+          "FOWNER",
+          "FSETID",
+          "KILL",
+          "SETGID",
+          "SETUID",
+          "SETPCAP",
+          "NET_BIND_SERVICE",
+          "NET_ADMIN",
+          "NET_RAW",
+          "SYS_CHROOT",
+          "SYS_ADMIN",
+          "MKNOD",
+          "AUDIT_WRITE",
+          "SETFCAP"
+        ]
+      }
+    ],
+    "ns": {
+      "pid": "pid:[4026532375]",
+      "mnt": "mnt:[4026532365]",
+      "net": "net:[4026532915]",
+      "user": "user:[4026531837]",
+      "ipc": "ipc:[4026532374]"
+    },
+    "apparmor": "unconfined",
+    "inspect_exit_code": 0,
+    "inspect": "false [\"CAP_NET_ADMIN\",\"CAP_SYS_ADMIN\"] [\"apparmor:unconfined\",\"seccomp:unconfined\"] container:895b872bffac59e72960698bbb790262ab3bdc0fdf97b90cf0d6ae3ed17f1363  2104043",
+    "exec_exit_code": 0,
+    "exec_stderr": ""
+  },
+  "namespaces": {
+    "rc10_amp-amp-agent-1": {
+      "pid": "unreadable:13",
+      "inspect_exit_code": 0,
+      "net": "unreadable:13",
+      "user": "unreadable:13",
+      "mnt": "unreadable:13"
+    },
+    "rc10_amp-rc10-1": {
+      "pid": "unreadable:13",
+      "inspect_exit_code": 0,
+      "net": "unreadable:13",
+      "user": "unreadable:13",
+      "mnt": "unreadable:13"
+    },
+    "rc10_amp-amp-bridge-1": {
+      "pid": "unreadable:13",
+      "inspect_exit_code": 0,
+      "net": "unreadable:13",
+      "user": "unreadable:13",
+      "mnt": "unreadable:13"
+    },
+    "host_init_user": "unreadable:13"
+  },
+  "sysctl_before": {
+    "kernel.apparmor_restrict_unprivileged_userns": {
+      "exit_code": 0,
+      "value": "1"
+    },
+    "kernel.unprivileged_userns_clone": {
+      "exit_code": 0,
+      "value": "1"
+    }
+  }
+}

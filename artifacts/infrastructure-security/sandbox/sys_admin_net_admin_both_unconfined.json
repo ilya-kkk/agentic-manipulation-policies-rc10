@@ -1,0 +1,426 @@
+{
+  "bwrap": {
+    "bwrap_path": "/usr/bin/bwrap",
+    "bwrap_present": true,
+    "bwrap_version": "bubblewrap 0.9.0",
+    "cap_necessity": {
+      "conjunction_caps": [
+        "SYS_ADMIN"
+      ],
+      "conjunction_error": "",
+      "conjunction_ran": true,
+      "conjunction_returncode": 0,
+      "exit_code": 0,
+      "fails_when_dropped": [],
+      "kept_sys_admin": true,
+      "single_drops": [
+        {
+          "dropped": "CHOWN",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "DAC_OVERRIDE",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "FOWNER",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "FSETID",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "KILL",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "SETGID",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "SETUID",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "SETPCAP",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "NET_BIND_SERVICE",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "NET_ADMIN",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "NET_RAW",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "SYS_CHROOT",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "MKNOD",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "AUDIT_WRITE",
+          "error": "",
+          "returncode": 0
+        },
+        {
+          "dropped": "SETFCAP",
+          "error": "",
+          "returncode": 0
+        }
+      ]
+    },
+    "features": [
+      "--disable-userns",
+      "--size"
+    ],
+    "isolated": false,
+    "modes": {
+      "uid_65534": {
+        "launch": {
+          "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+          "flags": [],
+          "proc": null,
+          "ran": false
+        },
+        "trials": [
+          {
+            "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+            "flags": [
+              "--disable-userns",
+              "--size"
+            ],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+            "flags": [
+              "--disable-userns",
+              "--size"
+            ],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": false,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+            "flags": [
+              "--size"
+            ],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+            "flags": [
+              "--size"
+            ],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": false,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+            "flags": [],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+            "flags": [],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": false,
+            "returncode": 1,
+            "stdout_tail": ""
+          }
+        ]
+      },
+      "uid_off": {
+        "launch": {
+          "error": "",
+          "flags": [
+            "--size"
+          ],
+          "proc": false,
+          "ran": true
+        },
+        "trials": [
+          {
+            "error": "bwrap: Can't mount proc on /newroot/proc: Operation not permitted",
+            "flags": [
+              "--disable-userns",
+              "--size"
+            ],
+            "ids": null,
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: cannot open /proc/sys/user/max_user_namespaces: Read-only file system",
+            "flags": [
+              "--disable-userns",
+              "--size"
+            ],
+            "ids": null,
+            "proc": false,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: Can't mount proc on /newroot/proc: Operation not permitted",
+            "flags": [
+              "--size"
+            ],
+            "ids": null,
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": null,
+            "flags": [
+              "--size"
+            ],
+            "ids": null,
+            "proc": false,
+            "returncode": 0,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: Can't mount proc on /newroot/proc: Operation not permitted",
+            "flags": [],
+            "ids": null,
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": null,
+            "flags": [],
+            "ids": null,
+            "proc": false,
+            "returncode": 0,
+            "stdout_tail": ""
+          }
+        ]
+      }
+    },
+    "smoke": {
+      "bwrap_is_not_isolation": true,
+      "cap_eff_observable": false,
+      "flags": [
+        "--size"
+      ],
+      "full_isolation": false,
+      "goals": {
+        "canary_file_hidden": true,
+        "capabilities_cleared": false,
+        "container_listener_unreachable": true,
+        "filtered_env_hides_control_key": true,
+        "filtered_env_hides_openrouter": true,
+        "host_amp_tree_hidden": true,
+        "host_etc_hostname_hidden": true,
+        "no_docker_socket": true,
+        "opt_canary_hidden": true,
+        "outer_process_hidden": false,
+        "sandbox_not_root": false
+      },
+      "ids": null,
+      "proc": false,
+      "proc_mounted": false,
+      "runs": {
+        "filtered_env": {
+          "inner": {
+            "canary_file_visible": false,
+            "connect_error": "OSError: 101 Network is unreachable",
+            "docker_sock": false,
+            "egid": 0,
+            "env_has_control": false,
+            "env_has_openrouter": false,
+            "etc_hostname_visible": false,
+            "euid": 0,
+            "ifaces": "unreadable:2",
+            "ml_amp_visible": false,
+            "opt_canary_visible": false,
+            "proc_error": "FileNotFoundError:2",
+            "reached_container_listener": false,
+            "saw_outer_process": false
+          },
+          "returncode": 0,
+          "stderr": ""
+        },
+        "unfiltered_env": {
+          "inner": {
+            "canary_file_visible": false,
+            "connect_error": "OSError: 101 Network is unreachable",
+            "docker_sock": false,
+            "egid": 0,
+            "env_has_control": true,
+            "env_has_openrouter": true,
+            "etc_hostname_visible": false,
+            "euid": 0,
+            "ifaces": "unreadable:2",
+            "ml_amp_visible": false,
+            "opt_canary_visible": false,
+            "proc_error": "FileNotFoundError:2",
+            "reached_container_listener": false,
+            "saw_outer_process": false
+          },
+          "returncode": 0,
+          "stderr": ""
+        }
+      }
+    }
+  },
+  "bwrap_present_is_not_isolation": true,
+  "container": {
+    "apparmor": "unconfined",
+    "cap_bnd": "00000000a82435fb",
+    "cap_eff": "00000000a82435fb",
+    "cap_eff_names": [
+      "CHOWN",
+      "DAC_OVERRIDE",
+      "FOWNER",
+      "FSETID",
+      "KILL",
+      "SETGID",
+      "SETUID",
+      "SETPCAP",
+      "NET_BIND_SERVICE",
+      "NET_ADMIN",
+      "NET_RAW",
+      "SYS_CHROOT",
+      "SYS_ADMIN",
+      "MKNOD",
+      "AUDIT_WRITE",
+      "SETFCAP"
+    ],
+    "cap_prm": "00000000a82435fb",
+    "docker_sock": false,
+    "gid": 0,
+    "namespaces": {
+      "cgroup": "cgroup:[4026533295]",
+      "ipc": "ipc:[4026533293]",
+      "mnt": "mnt:[4026532680]",
+      "net": "net:[4026533296]",
+      "pid": "pid:[4026533294]",
+      "user": "user:[4026531837]",
+      "uts": "uts:[4026533292]"
+    },
+    "no_new_privs": "0",
+    "seccomp": "0",
+    "seccomp_filters": "0",
+    "secret_mounts_present": false,
+    "status_uid": "0\t0\t0\t0",
+    "uid": 0
+  },
+  "listener": {
+    "ip": "172.18.0.2",
+    "port": 46351
+  },
+  "wire": {
+    "bodies": {
+      "gemini-4-argon": {
+        "added": {
+          "model": "google/gemini-4-argon",
+          "reasoning_effort": "high"
+        },
+        "bridge_appended": true,
+        "chat_template_kwargs_present": false,
+        "messages_omitted": true,
+        "model": "google/gemini-4-argon"
+      },
+      "opus-5.5": {
+        "added": {
+          "model": "anthropic/claude-opus-5.5",
+          "reasoning_effort": "high"
+        },
+        "bridge_appended": true,
+        "chat_template_kwargs_present": false,
+        "messages_omitted": true,
+        "model": "anthropic/claude-opus-5.5"
+      },
+      "qwen3.8-flash": {
+        "added": {
+          "model": "qwen/qwen3.8-flash",
+          "reasoning": {
+            "effort": "xhigh"
+          }
+        },
+        "bridge_appended": true,
+        "chat_template_kwargs_present": false,
+        "messages_omitted": true,
+        "model": "qwen/qwen3.8-flash"
+      }
+    },
+    "called_openrouter": false,
+    "client_provider": "openai-chat",
+    "file_key_is_registry_key": false,
+    "model_id": "google/gemini-4-argon",
+    "model_key": "rc10-openrouter",
+    "model_provider": "openai-chat",
+    "path": "/chat/completions",
+    "resolved": {
+      "api_key_env": "OPENROUTER_API_KEY",
+      "api_key_header": null,
+      "api_key_set": false,
+      "base_url": "https://openrouter.ai/api/v1",
+      "config": "file",
+      "cost_header": null,
+      "extra_headers": [],
+      "price_source": "file",
+      "served_model": "google/gemini-4-argon",
+      "server": "openrouter"
+    },
+    "served_name_is_registry_key": false
+  }
+}
