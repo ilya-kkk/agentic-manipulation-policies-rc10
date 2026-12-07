@@ -1223,7 +1223,15 @@ class Handler(BaseHTTPRequestHandler):
             route = "/".join(path[3:] if path[1:2] == ["s"] else path[1:])
             print(f"[bridge] {self.command} {route} {args[1]}", flush=True)
 
+    def _drop_motion_lock(self):
+        # Release before the response bytes go out. Otherwise the client can
+        # start the next motion while this handler is still between write and finally.
+        if getattr(self, "_hold_motion", False):
+            self._hold_motion = False
+            self.bridge.motion_lock.release()
+
     def _json(self, code, payload):
+        self._drop_motion_lock()
         body = json.dumps(payload).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
@@ -1323,17 +1331,18 @@ class Handler(BaseHTTPRequestHandler):
         serialized = parts in (["api", "plan", "preview"], ["api", "plan", "execute"],
                                ["api", "gripper"], ["api", "home"], ["api", "hold"],
                                ["_episode", "begin"], ["_episode", "finish"])
+        self._hold_motion = False
         if serialized and not self.bridge.motion_lock.acquire(blocking=False):
             self._json(409, {"message": "motion operation in progress"})
             return
+        self._hold_motion = serialized
         try:
             self._post(parts, body)
         except Exception as exc:
             code = 410 if "episode is over" in str(exc) else 400 if isinstance(exc, ValueError) else 409
             self._json(code, {"ok": False, "message": str(exc), "issues": [issue("refused", str(exc))]})
         finally:
-            if serialized:
-                self.bridge.motion_lock.release()
+            self._drop_motion_lock()
 
     def _get(self, parts, query):
         b = self.bridge
