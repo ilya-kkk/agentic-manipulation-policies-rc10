@@ -16,6 +16,7 @@ import zlib
 import struct
 import secrets
 import tempfile
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -63,6 +64,17 @@ OPEN = 0.036
 PROTECTED = {"table", "container", "route_probe", "camera"}
 CONTROL_KEY = Path(os.environ.get("RC10_CONTROL_KEY_FILE", "/run/rc10-control/key"))
 MAX_MOTIONS = int(os.environ.get("AMP_MAX_MOTION_COMMANDS", "50"))
+
+
+def optional_duration(body):
+    """Duration bounds follow Apple's stationary motion routes."""
+    duration = body.get("duration")
+    if duration is None:
+        return None
+    if (isinstance(duration, bool) or not isinstance(duration, (int, float))
+            or not np.isfinite(duration) or not 1e-6 <= duration <= 60):
+        raise ValueError("duration must be a finite number in [1e-6, 60] seconds")
+    return float(duration)
 
 
 def png(rgb):
@@ -1317,9 +1329,41 @@ class Bridge:
             "times": [pt.time_from_start.sec + pt.time_from_start.nanosec * 1e-9 for pt in path.points],
         }
 
+    @staticmethod
+    def _trajectory_duration(plan):
+        points = deserialize_message(plan.payload, RobotTrajectory).joint_trajectory.points
+        last = points[-1].time_from_start
+        return float(last.sec + last.nanosec * 1e-9)
+
     def _charge_plan(self, plan):
-        last_time = deserialize_message(plan.payload, RobotTrajectory).joint_trajectory.points[-1].time_from_start
-        self._budget(last_time.sec + last_time.nanosec * 1e-9)
+        self._budget(self._trajectory_duration(plan))
+
+    def _stretch_home(self, plan, duration):
+        """Keep the MoveIt path and stretch time, so derivative limits remain satisfied."""
+        minimum = self._trajectory_duration(plan)
+        if duration is None or minimum == 0.0 or duration <= minimum:
+            return plan
+        trajectory = deserialize_message(plan.payload, RobotTrajectory)
+        scale = duration / minimum
+        for point in trajectory.joint_trajectory.points:
+            old = point.time_from_start
+            ns = round((old.sec * 1_000_000_000 + old.nanosec) * scale)
+            old.sec, old.nanosec = divmod(ns, 1_000_000_000)
+            point.velocities = [value / scale for value in point.velocities]
+            point.accelerations = [value / scale**2 for value in point.accelerations]
+        stretched = replace(plan, payload=serialize_message(trajectory))
+        self.robot.pending = stretched
+        return stretched
+
+    def _settle_window(self, duration, started, operation, epoch):
+        """Keep the requested hold time while retaining cancellation across phases."""
+        deadline = started + duration
+        while self.episodes.current(operation) and self.motion_epoch == epoch:
+            left = deadline - time.monotonic()
+            if left <= 0.0:
+                return
+            operation.cancellation_event.wait(min(left, 0.05))
+        raise RuntimeError("cancelled")
     def _budget(self, seconds=0.):
         if self.motions >= MAX_MOTIONS:
             raise RuntimeError(f"motion budget exhausted ({MAX_MOTIONS})")
@@ -1328,11 +1372,12 @@ class Bridge:
         self.motion_seconds += seconds
         self.motions += 1
 
-    def gripper(self, closed, manage_activity=True):
+    def gripper(self, closed, manage_activity=True, duration=None):
         try:
             operation = self.episodes.operation("gripper")
         except LifecycleError as exc:
             raise RuntimeError(str(exc)) from exc
+        epoch = self.motion_epoch
         if manage_activity:
             self.activity = "executing"
         target = 0.0 if closed else OPEN
@@ -1349,11 +1394,15 @@ class Bridge:
             else:
                 manager.begin_open(operation)
             plan = self.robot.plan_joints(dict.fromkeys(FINGERS, target))
-            self._charge_plan(plan)
-            if not self.episodes.control_allowed():
+            trajectory_duration = self._trajectory_duration(plan)
+            effective_duration = max(duration or 0.0, trajectory_duration)
+            self._budget(effective_duration)
+            if not self.episodes.current(operation) or self.motion_epoch != epoch:
                 raise RuntimeError("cancelled")
             self.gripper_command = float(closed)
+            started = time.monotonic()
             self.robot.execute_plan(plan)
+            self._settle_window(effective_duration, started, operation, epoch)
             self._invalidate_perception("gripper moved")
             objects = self.refresh()
             _, positions = self.q()
@@ -1380,7 +1429,8 @@ class Bridge:
                 self.activity = "idle"
         self.last = {"kind": "gripper", "status": "done", "n_steps": 1,
                      "message": "closed" if closed else "opened"}
-        return {"ok": True, "message": self.last["message"], "observation": self.observe()}
+        return {"ok": True, "message": self.last["message"], "observation": self.observe(),
+                "duration": effective_duration, "trajectory_duration": trajectory_duration}
 
     def _grasp_target(self):
         """Which perceived object the close is aimed at. Proximity is not a confirmed hold."""
@@ -1401,25 +1451,31 @@ class Bridge:
                 best, dist = obj["id"], gap
         return best
 
-    def home(self):
+    def home(self, duration=None):
         try:
-            self.episodes.operation("home")
+            operation = self.episodes.operation("home")
         except LifecycleError as exc:
             raise RuntimeError(str(exc)) from exc
+        epoch = self.motion_epoch
         self.activity = "executing"
         try:
-            plan = self.robot.plan_joints(dict(zip(ARM, self.ready)))
-            self._charge_plan(plan)
-            if not self.episodes.control_allowed():
+            plan = self._stretch_home(self.robot.plan_joints(dict(zip(ARM, self.ready))), duration)
+            trajectory_duration = self._trajectory_duration(plan)
+            effective_duration = max(duration or 0.0, trajectory_duration)
+            self._budget(effective_duration)
+            if not self.episodes.current(operation) or self.motion_epoch != epoch:
                 raise RuntimeError("cancelled")
             self._remember("home", plan, self.ready, None)
+            started = time.monotonic()
             self.robot.execute_plan(plan)
+            self._settle_window(effective_duration, started, operation, epoch)
             if gripper_bit(self.gripper_command, 0) != 0:
                 self.gripper(False, manage_activity=False)
         finally:
             self.activity = "idle"
         self.last = {"kind": "home", "status": "done", "n_steps": 1, "message": "ready pose"}
-        return {"ok": True, "message": "ready pose", "observation": self.observe()}
+        return {"ok": True, "message": "ready pose", "observation": self.observe(),
+                "duration": effective_duration, "trajectory_duration": trajectory_duration}
 
     def stop(self):
         """Agent stop. Ends the current operation and leaves the episode open once motion is still."""
@@ -1950,7 +2006,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, b.execute(plan_id, waypoints, body.get("interp", "minjerk"),
                                       body.get("speed_scale"), body.get("motion_mode", "cartesian")))
         elif parts == ["api", "gripper"]:
-            self._json(200, b.gripper(bool(body.get("closed"))))
+            self._json(200, b.gripper(bool(body.get("closed")), duration=optional_duration(body)))
         elif parts == ["api", "hold"]:
             seconds = float(body["duration"])
             if not np.isfinite(seconds) or not 0 < seconds <= 60:
@@ -1958,7 +2014,7 @@ class Handler(BaseHTTPRequestHandler):
             pose = pose7_of(b.robot.get_tcp_pose().pose)
             self._json(200, b.execute(waypoints=[{"pos": pose[:3], "quat": pose[3:], "t": seconds}]))
         elif parts == ["api", "home"]:
-            self._json(200, b.home())
+            self._json(200, b.home(duration=optional_duration(body)))
         elif parts == ["api", "stop"]:
             self._json(200, b.stop())
         elif parts == ["api", "dashboard", "fk_check"]:
