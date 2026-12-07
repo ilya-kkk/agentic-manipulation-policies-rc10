@@ -1,0 +1,29 @@
+{
+  "backend": "snapshot_boxes",
+  "moveit_fcl": false,
+  "clearance_invented": false,
+  "command": "python3 tests/manipulation/test_planning_scene.py && python3 tests/manipulation/test_collision.py",
+  "exit_codes": {
+    "tests/manipulation/test_planning_scene.py": 0,
+    "tests/manipulation/test_collision.py": 0
+  },
+  "counts": {"planning_scene": 13, "collision": 13},
+  "ran": [
+    "known static box blocks a Cartesian sample and remains after the failed check",
+    "snapshot grid planner detours around that box",
+    "a perception aabb changes the snapshot answer",
+    "moving the perception box changes snapshot identity and the old snapshot stays",
+    "an attached box participates; held=False affects only the copy",
+    "forget_semantic leaves the contact",
+    "ignore and held do not change the live ACM or mutation count",
+    "execution rejects ignore; a failed ACM restore blocks execution",
+    "non-adjacent boxes collide and SRDF-adjacent boxes do not",
+    "min_clearance_m stays null, including a mapped GetStateValidity depth"
+  ],
+  "not_run": [
+    "MoveIt OMPL free-space plan on the live robot",
+    "unknown sensor object changing a live MoveIt validity result",
+    "saved MoveIt plan invalidated by a physical obstacle move",
+    "private PlanningSceneMonitor"
+  ]
+}

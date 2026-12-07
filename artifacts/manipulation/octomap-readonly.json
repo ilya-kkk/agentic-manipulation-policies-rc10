@@ -1,0 +1,30 @@
+{
+  "lock": "/tmp/rc10-amp-sim.lock",
+  "moved_arm": false,
+  "applied_scene_diff": false,
+  "scene_exit_code": 0,
+  "scene_stderr": "",
+  "scene": {
+    "ok": true,
+    "octomap_frame": "world",
+    "octomap_resolution_m": 0.0,
+    "octomap_bytes": 0,
+    "octomap_binary": false,
+    "octomap_id": "",
+    "cells_present": false,
+    "collision_object_ids": [
+      "bin_bottom",
+      "bin_east",
+      "bin_north",
+      "bin_south",
+      "bin_west",
+      "floor",
+      "table"
+    ],
+    "attached_ids": [],
+    "acm_entries": 13
+  },
+  "topic_exit_code": 0,
+  "topic_stdout": "Type: sensor_msgs/msg/PointCloud2\n\nPublisher count: 1\n\nNode name: optical_cloud\nNode namespace: /\nTopic type: sensor_msgs/msg/PointCloud2\nTopic type hash: RIHS01_9198cabf7da3796ae6fe19c4cb3bdd3525492988c70522628af5daa124bae2b5\nEndpoint type: PUBLISHER\nGID: 01.10.4e.ff.04.58.1c.a8.15.f7.ce.49.00.00.17.03\nQoS profile:\n  Reliability: RELIABLE\n  History (Depth): KEEP_LAST (5)\n  Durability: VOLATILE\n  Lifespan: Infinite\n  Deadline: Infinite\n  Liveliness: AUTOMATIC\n  Liveliness lease duration: Infinite\n\nSubscription count: 2\n\nNode name: move_group\nNode namespace: /\nTopic type: sensor_msgs/msg/PointCloud2\nTopic type hash: RIHS01_9198cabf7da3796ae6fe19c4cb3bdd3525492988c70522628af5daa124bae2b5\nEndpoint type: SUBSCRIPTION\nGID: 01.10.25.6f.e5.a5.9e.21.d7.7c.e6.26.00.00.69.04\nQoS profile:\n  Reliability: BEST_EFFORT\n  History (Depth): KEEP_LAST (5)\n  Durability: VOLATILE\n  Lifespan: Infinite\n  Deadline: Infinite\n  Liveliness: AUTOMATIC\n  Liveliness lease duration: Infinite\n\nNode name: rc10_client\nNode namespace: /\nTopic type: sensor_msgs/msg/PointCloud2\nTopic type hash: RIHS01_9198cabf7da3796ae6fe19c4cb3bdd3525492988c70522628af5daa124bae2b5\nEndpoint type: SUBSCRIPTION\nGID: 01.10.e4.aa.aa.80.ca.d4.ad.c9.66.5f.00.00.35.04\nQoS profile:\n  Reliability: RELIABLE\n  History (Depth): KEEP_LAST (5)\n  Durability: VOLATILE\n  Lifespan: Infinite\n  Deadline: Infinite\n  Liveliness: AUTOMATIC\n  Liveliness lease duration: Infinite\n\n---TF---\nType: tf2_msgs/msg/TFMessage\n\nPublisher count: 1\n\nNode name: robot_state_publisher\nNode namespace: /\nTopic type: tf2_msgs/msg/TFMessage\nTopic type hash: RIHS01_e369d0f05a23ae52508854b66f6aa0437f3449d652e8cbf22d5abe85d020f087\nEndpoint type: PUBLISHER\nGID: 01.10.29.22.61.f0.fa.0e.07.2c.1a.6b.00.00.18.03\nQoS profile:\n  Reliability: RELIABLE\n  History (Depth): KEEP_LAST (100)\n  Durability: VOLATILE\n  Lifespan: Infinite\n  Deadline: Infinite\n  Liveliness: AUTOMATIC\n  Liveliness lease duration: Infinite\n\nSubscription count: 4\n\nNode name: transform_listener_impl_63324bbfb610\nNode namespace: /\nTopic type: tf2_msgs/msg/TFMessage\nTopic type hash: RIHS01_e369d0f05a23ae52508854b66f6aa0437f3449d652e8cbf22d5abe85d020f087\nEndpoint type: SUBSCRIPTION\nGID: 01.10.25.6f.e5.a5.9e.21.d7.7c.e6.26.00.00.54.04\nQoS profile:\n  Reliability: RELIABLE\n  History (Depth): KEEP_LAST (100)\n  Durability: VOLATILE\n  Lifespan: Infinite\n  Deadline: Infinite\n  Liveliness: AUTOMATIC\n  Liveliness lease duration: Infinite\n\nNode name: transform_listener_impl_63324ca772a0\nNode namespace: /\nTopic type: tf2_msgs/msg/TFMessage\nTopic type hash: RIHS01_e369d0f05a23ae52508854b66f6aa0437f3449d652e8cbf22d5abe85d020f087\nEndpoint type: SUBSCRIPTION\nGID: 01.10.25.6f.e5.a5.9e.21.d7.7c.e6.26.00.00.62.04\nQoS profile:\n  Reliability: RELIABLE\n  History (Depth): KEEP_LAST (100)\n  Durability: VOLATILE\n  Lifespan: Infinite\n  Deadline: Infinite\n  Liveliness: AUTOMATIC\n  Liveliness lease duration: Infinite\n\nNode name: follow_cameras\nNode namespace: /\nTopic type: tf2_msgs/msg/TFMessage\nTopic type hash: RIHS01_e369d0f05a23ae52508854b66f6aa0437f3449d652e8cbf22d5abe85d020f087\nEndpoint type: SUBSCRIPTION\nGID: 01.10.56.b8.c9.0f.1e.3c.a2.fc.13.3f.00.00.18.04\nQoS profile:\n  Reliability: RELIABLE\n  History (Depth): KEEP_LAST (100)\n  Durability: VOLATILE\n  Lifespan: Infinite\n  Deadline: Infinite\n  Liveliness: AUTOMATIC\n  Liveliness lease duration: Infinite\n\nNode name: rc10_client\nNode namespace: /\nTopic type: tf2_msgs/msg/TFMessage\nTopic type hash: RIHS01_e369d0f05a23ae52508854b66f6aa0437f3449d652e8cbf22d5abe85d020f087\nEndpoint type: SUBSCRIPTION\nGID: 01.10.e4.aa.aa.80.ca.d4.ad.c9.66.5f.00.00.28.04\nQoS profile:\n  Reliability: RELIABLE\n  History (Depth): KEEP_LAST (100)\n  Durability: VOLATILE\n  Lifespan: Infinite\n  Deadline: Infinite\n  Liveliness: AUTOMATIC\n  Liveliness lease duration: Infinite\n\n",
+  "topic_stderr": ""
+}
