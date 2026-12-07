@@ -1,0 +1,51 @@
+<testsuite name="motion-lifecycle" tests="47" failures="0" errors="0" skipped="1">
+  <testcase classname="DeadlineTest" name="test_open_rejects_a_non_positive_timeout" time="0.000144" />
+  <testcase classname="DeadlineTest" name="test_operation_carries_the_episode_deadline_and_cancel_event" time="0.000276" />
+  <testcase classname="PhaseCancelTest" name="test_concurrent_execute_stop_and_finish_end_consistent" time="0.005622" />
+  <testcase classname="PhaseCancelTest" name="test_stop_between_phases_does_not_start_the_next" time="0.005503" />
+  <testcase classname="PhaseCancelTest" name="test_stop_during_planning_does_not_store_the_plan" time="0.002502" />
+  <testcase classname="RegistryEpisodeTest" name="test_consumed_plan_is_not_executed_again" time="0.000288" />
+  <testcase classname="RouteContractTest" name="test_episode_token_does_not_open_dashboard_cancel" time="0.000120" />
+  <testcase classname="StopSplitTest" name="test_agent_stop_then_continue_rejects_the_old_operation" time="0.000168" />
+  <testcase classname="StopSplitTest" name="test_confirmed_dashboard_cancel_allows_the_next_episode" time="0.000110" />
+  <testcase classname="StopSplitTest" name="test_dashboard_cancel_blocks_control_and_a_new_episode" time="0.000162" />
+  <testcase classname="StopSplitTest" name="test_finish_and_fail_forbid_further_control" time="0.000191" />
+  <testcase classname="StopSplitTest" name="test_late_result_from_the_previous_episode_is_ignored" time="0.000156" />
+  <testcase classname="ClassifyTest" name="test_half_millimetre_is_motion_and_noise_is_not_a_hold_of_a_real_request" time="0.000255" />
+  <testcase classname="ClassifyTest" name="test_hold_and_gripper_do_not_keep_an_arm_phase" time="0.000054" />
+  <testcase classname="ConfirmStopTest" name="test_bundle_leaves_simulation_time_empty_without_a_clock" time="0.000537" />
+  <testcase classname="ConfirmStopTest" name="test_cancel_ack_without_a_terminal_result_is_not_a_stop" time="0.000142" />
+  <testcase classname="ConfirmStopTest" name="test_planning_stop_can_be_confirmed_without_a_controller_goal" time="0.000092" />
+  <testcase classname="ConfirmStopTest" name="test_terminal_status_and_still_arm_confirm" time="0.000085" />
+  <testcase classname="ConfirmStopTest" name="test_the_still_threshold_is_not_widened" time="0.000084" />
+  <testcase classname="ConfirmStopTest" name="test_velocity_or_a_short_window_blocks_confirmation" time="0.000163" />
+  <testcase classname="DerivativeTest" name="test_filled_derivatives_match_the_samples_and_empty_ones_are_not_invented" time="0.000503" />
+  <testcase classname="PhaseShapeTest" name="test_close_and_open_between_arm_segments" time="0.000084" />
+  <testcase classname="PhaseShapeTest" name="test_second_arm_phase_starts_at_the_end_of_the_first" time="0.000128" />
+  <testcase classname="PreflightTest" name="test_gripper_only_at_the_planned_pose_is_admitted" time="0.000123" />
+  <testcase classname="PreflightTest" name="test_missing_joint_is_an_error_for_every_plan" time="0.000207" />
+  <testcase classname="PreflightTest" name="test_stale_gripper_plan_is_not_dispatched" time="0.000158" />
+  <testcase classname="PreflightTest" name="test_stale_hold_is_not_dispatched" time="0.000164" />
+  <testcase classname="PreflightTest" name="test_start_tolerance_stays_at_one_hundredth_of_a_radian" time="0.000095" />
+  <testcase classname="PreflightTest" name="test_tracking_error_is_measured_when_the_start_matches" time="0.000065" />
+  <testcase classname="GoalRaceTest" name="test_active_cancel_uses_the_numeric_result" time="0.002718" />
+  <testcase classname="GoalRaceTest" name="test_cancel_before_send_does_not_dispatch" time="0.000111" />
+  <testcase classname="GoalRaceTest" name="test_cancel_during_send_cancels_the_accepted_goal" time="0.000481" />
+  <testcase classname="GoalRaceTest" name="test_connection_loss_is_unknown_and_keeps_the_future" time="0.000114" />
+  <testcase classname="GoalRaceTest" name="test_controller_unavailable_does_not_send" time="0.000215" />
+  <testcase classname="GoalRaceTest" name="test_handle_timeout_keeps_the_future_and_cancels_a_late_accept" time="0.000553" />
+  <testcase classname="GoalRaceTest" name="test_recorded_goal_keeps_only_filled_derivatives" time="0.000059" />
+  <testcase classname="GoalRaceTest" name="test_rejected_goal_is_terminal" time="0.000110" />
+  <testcase classname="GoalRaceTest" name="test_stop_before_the_goal_handle_cancels_when_it_arrives" time="0.000941" />
+  <testcase classname="GoalRaceTest" name="test_success_is_status_4_even_if_the_message_mentions_status_5" time="0.000130" />
+  <testcase classname="OutcomeTest" name="test_status_text_is_not_a_result_code" time="0.015104" />
+  <testcase classname="ValidatePathTest" name="test_the_caller_state_and_trajectory_are_not_mutated" time="0.000046">
+    <skipped message="RC10 client unavailable: No module named 'moveit_msgs'" />
+  </testcase>
+  <testcase classname="KinematicPathTest" name="test_a_to_b_matches_the_dispatched_samples" time="0.217394" />
+  <testcase classname="KinematicPathTest" name="test_a_to_b_to_c_and_back_to_a" time="1.560634" />
+  <testcase classname="KinematicPathTest" name="test_closed_tcp_rotation" time="0.488324" />
+  <testcase classname="KinematicPathTest" name="test_half_millimetre_request_is_not_a_hold" time="0.136407" />
+  <testcase classname="ScriptResult" name="test_episode.py" time="0.147727" />
+  <testcase classname="ScriptResult" name="test_plans.py" time="0.159259" />
+</testsuite>

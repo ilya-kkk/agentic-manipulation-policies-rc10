@@ -1,8 +1,9 @@
 """One place that decides whether an episode may move the robot."""
+import math
 import threading
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 READY = "READY"
@@ -25,6 +26,11 @@ _TRANSITIONS = {
     STOP_UNCONFIRMED: set(),
 }
 
+# Terminal states in which a new episode may be opened. CANCELLING and
+# STOP_UNCONFIRMED are intentionally absent: a new episode waits until the
+# stop is resolved, and an unconfirmed stop is not cleared by open().
+_OPEN_BLOCKED = frozenset({CANCELLING, STOP_UNCONFIRMED})
+
 
 class LifecycleError(RuntimeError):
     def __init__(self, status, message):
@@ -34,11 +40,19 @@ class LifecycleError(RuntimeError):
 
 @dataclass(frozen=True)
 class OperationContext:
+    """Admitted work. kind and started_monotonic stay; cancellation and deadline are added.
+
+    cancellation_event is the EpisodeManager event set by agent stop, dashboard
+    cancel, and finish. deadline is monotonic seconds.
+    """
+
     operation_id: str
     episode_id: str
     generation: int
     kind: str
     started_monotonic: float
+    cancellation_event: threading.Event = field(compare=False, hash=False)
+    deadline: float = math.inf
 
 
 def arm_drift(expected, positions, arm, tolerance=0.01):
@@ -60,6 +74,8 @@ def arm_drift(expected, positions, arm, tolerance=0.01):
 
 
 class EpisodeManager:
+    """The only episode lifecycle. episode_id is the existing episode token."""
+
     def __init__(self, clock=None):
         self.clock = clock or time.monotonic
         self._lock = threading.Lock()
@@ -68,7 +84,9 @@ class EpisodeManager:
         self.created_monotonic = 0.0
         self.generation = 0
         self.reason = ""
+        self.deadline = math.inf
         self._cancel = threading.Event()
+        self._finalized = {}
 
     def snapshot(self):
         with self._lock:
@@ -77,42 +95,69 @@ class EpisodeManager:
                 "episode_id": self.episode_id,
                 "generation": self.generation,
                 "reason": self.reason,
+                "deadline": None if math.isinf(self.deadline) else self.deadline,
+                "control_allowed": self._control_allowed_locked(),
             }
 
-    def open(self, episode_id):
+    def open(self, episode_id, timeout_s=None):
+        """Start an episode. Refuses CANCELLING and STOP_UNCONFIRMED.
+
+        timeout_s None keeps the historical episode with no deadline. A positive
+        finite timeout is monotonic seconds from now and is copied onto every
+        operation admitted for this episode.
+        """
         with self._lock:
-            if self.status in (CANCELLING, STOP_UNCONFIRMED):
+            if self.status in _OPEN_BLOCKED:
                 raise LifecycleError(self.status, f"episode is {self.status}")
+            deadline = self._deadline_for(timeout_s)
             if self.status == RUNNING:
                 self._move(FINISHING)
                 self._move(FINISHED)
             self._move(RUNNING)
             self.episode_id = episode_id
             self.created_monotonic = self.clock()
+            self.deadline = deadline
             self.generation += 1
             self.reason = ""
+            self._finalized.clear()
             self._cancel.clear()
             return self.generation
 
     def operation(self, kind):
+        """Admit one operation before planning. The same call is the check for the next one."""
         with self._lock:
-            if self.status != RUNNING:
-                raise LifecycleError(self.status, f"episode is {self.status}")
-            return OperationContext(
-                operation_id=uuid.uuid4().hex[:12],
-                episode_id=self.episode_id,
-                generation=self.generation,
-                kind=kind,
-                started_monotonic=self.clock(),
-            )
+            self._admit_locked()
+            return self._context_locked(kind)
 
     def current(self, operation):
-        """False once this operation's generation has been superseded or the episode left RUNNING."""
+        """False once this operation was superseded, finalized, cancelled, or the deadline passed."""
+        with self._lock:
+            return self._current_locked(operation)
+
+    def accept_result(self, operation):
+        """A controller result may be applied only for the live, unfinished operation."""
+        with self._lock:
+            return self._current_locked(operation)
+
+    def finalize(self, operation, status="done"):
+        """Record a terminal outcome. A later result for this operation is ignored."""
         with self._lock:
             if operation is None:
-                return self.status == RUNNING and not self._cancel.is_set()
-            return (self.status == RUNNING and operation.generation == self.generation
-                    and operation.episode_id == self.episode_id and not self._cancel.is_set())
+                return False
+            self._finalized[operation.operation_id] = str(status)
+            return (operation.episode_id == self.episode_id and operation.generation == self.generation
+                    and self.status == RUNNING and not self._cancel.is_set()
+                    and not self._expired_locked())
+
+    def control_allowed(self):
+        """False after completion and while a cancel or unconfirmed stop is in progress."""
+        with self._lock:
+            return self._control_allowed_locked()
+
+    def owns_plan(self, episode_id):
+        """Plans stay on the episode token that created them, and only while it may move."""
+        with self._lock:
+            return bool(episode_id) and episode_id == self.episode_id and self._control_allowed_locked()
 
     def agent_stop(self):
         """Stop the current operation. The episode stays open when the call returns to RUNNING."""
@@ -165,6 +210,68 @@ class EpisodeManager:
                 self._move(FINISHED)
                 self.reason = "finished"
             return self.status
+
+    def fail(self, reason="failed"):
+        with self._lock:
+            if self.status == FAILED:
+                return FAILED
+            if self.status not in (RUNNING, FINISHING):
+                raise LifecycleError(self.status, f"episode is {self.status}")
+            self._move(FAILED)
+            self.generation += 1
+            self._cancel.set()
+            self.reason = reason or "failed"
+            return FAILED
+
+    def _deadline_for(self, timeout_s):
+        if timeout_s is None:
+            return math.inf
+        try:
+            timeout_s = float(timeout_s)
+        except (TypeError, ValueError) as exc:
+            raise LifecycleError(self.status, "episode timeout must be positive") from exc
+        if not math.isfinite(timeout_s) or timeout_s <= 0:
+            raise LifecycleError(self.status, "episode timeout must be positive")
+        return self.clock() + timeout_s
+
+    def _expired_locked(self):
+        return self.clock() > self.deadline
+
+    def _control_allowed_locked(self):
+        return self.status == RUNNING and not self._cancel.is_set() and not self._expired_locked()
+
+    def _admit_locked(self):
+        if self.status != RUNNING:
+            raise LifecycleError(self.status, f"episode is {self.status}")
+        if self._cancel.is_set():
+            raise LifecycleError(self.status, "episode is cancelling")
+        if self._expired_locked():
+            raise LifecycleError(self.status, "episode deadline exceeded")
+
+    def _context_locked(self, kind):
+        now = self.clock()
+        return OperationContext(
+            operation_id=uuid.uuid4().hex[:12],
+            episode_id=self.episode_id,
+            generation=self.generation,
+            kind=kind,
+            started_monotonic=now,
+            cancellation_event=self._cancel,
+            deadline=self.deadline,
+        )
+
+    def _current_locked(self, operation):
+        if self.status != RUNNING or self._cancel.is_set() or self._expired_locked():
+            return False
+        if operation is None:
+            return True
+        if operation.operation_id in self._finalized:
+            return False
+        if operation.cancellation_event.is_set():
+            return False
+        if self.clock() > operation.deadline:
+            return False
+        return operation.generation == self.generation and operation.episode_id == self.episode_id
 
     def _move(self, target):
         allowed = _TRANSITIONS.get(self.status, set())

@@ -1,0 +1,11 @@
+{
+  "names": [
+    "left_slide",
+    "right_slide"
+  ],
+  "ack": true,
+  "ack_is_not_stop_confirmation": true,
+  "terminal_status": 5,
+  "kind": "cancelled",
+  "physical_robot": false
+}

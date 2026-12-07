@@ -23,14 +23,10 @@ ARM = tuple(f'joint_{i}' for i in range(1, 7))
 FINGERS = ('left_slide', 'right_slide')
 
 
-class MotionResult(Exception):
-    """Controller outcome. kind is succeeded, cancelled, aborted, rejected, timeout, or controller."""
-
-    def __init__(self, kind, message, status=None, code=None):
-        super().__init__(message)
-        self.kind = kind
-        self.status = status
-        self.code = code
+from .goals import (
+    STATUS_ABORTED, STATUS_CANCELED, STATUS_SUCCEEDED, GoalTracker, MotionResult,
+    controller_outcome, ensure_controller, trajectory_goal_record, wait,
+)
 
 
 @dataclass(frozen=True)
@@ -52,14 +48,6 @@ def box(name, size, pose, frame='world'):
     return obj
 
 
-def wait(future, timeout):
-    event = Event()
-    future.add_done_callback(lambda _: event.set())
-    if not event.wait(timeout):
-        raise TimeoutError('ROS response timeout')
-    return future.result()
-
-
 class RC10(Node):
     def __init__(self, use_sim_time=False):
         super().__init__('rc10_client')
@@ -79,13 +67,26 @@ class RC10(Node):
         self.actions = {name: ActionClient(self, FollowJointTrajectory, f'/{name}_controller/follow_joint_trajectory')
                         for name in ('arm','gripper')}
         self.pending = None
-        self.active = None
-        self.pending_future = None
-        self.goal_state = 'NO_GOAL'
-        self._cancel_flag = Event()
         # HTTP handlers call into this node from many threads. rclpy's executor
         # is not safe for overlapping call_async, so every outside call queues.
         self.guard = RLock()
+        self._goals = GoalTracker(self.guard)
+
+    @property
+    def active(self):
+        return self._goals.active
+
+    @property
+    def pending_future(self):
+        return self._goals.pending_future
+
+    @property
+    def goal_state(self):
+        return self._goals.goal_state
+
+    @property
+    def _cancel_flag(self):
+        return self._goals.cancel_flag
 
     def close(self):
         self.executor_thread.shutdown()
@@ -333,73 +334,27 @@ class RC10(Node):
                 raise ValueError('Plan expired before dispatch')
             self._require_fresh(plan, self.get_robot_state().joint_state)
             action = self.actions['arm' if set(path.joint_names)==set(ARM) else 'gripper']
-            if not action.wait_for_server(timeout_sec=5):
-                raise TimeoutError('Trajectory controller unavailable')
-            if self._cancel_flag.is_set():
-                raise MotionResult('cancelled', 'cancelled before dispatch')
+            ensure_controller(action)
             self._record_goal(path)
-            self.goal_state = 'PENDING_GOAL'
-            future = action.send_goal_async(FollowJointTrajectory.Goal(trajectory=path))
-            self.pending_future = future
-        handle = wait(future, 5)
-        with self.guard:
-            self.pending_future = None
-            self.active = handle
-            self.goal_state = 'ACTIVE_GOAL'
-            late_cancel = self._cancel_flag.is_set()
-        if not handle.accepted:
-            with self.guard:
-                self.active = None
-                self.goal_state = 'NO_GOAL'
-            raise MotionResult('rejected', 'Execution rejected')
-        if late_cancel:
-            wait(handle.cancel_goal_async(), 5)
-            response = wait(handle.get_result_async(), 15)
-            with self.guard:
-                self.active = None
-                self.goal_state = 'TERMINAL'
-            raise MotionResult('cancelled', 'cancelled after the goal was accepted',
-                               getattr(response, 'status', None),
-                               getattr(getattr(response, 'result', None), 'error_code', None))
-        try:
-            response = wait(handle.get_result_async(), 90)
-        except TimeoutError:
-            self.cancel()
-            raise MotionResult('timeout', 'controller result timeout') from None
-        finally:
-            with self.guard:
-                self.active = None
-                if self.goal_state == 'ACTIVE_GOAL':
-                    self.goal_state = 'NO_GOAL'
-        code = getattr(getattr(response, 'result', None), 'error_code', None)
-        if response.status == 4 and code == 0:
-            return
-        kind = {5: 'cancelled', 6: 'aborted'}.get(response.status, 'controller')
-        raise MotionResult(kind, f'Controller status {response.status}, code {code}', response.status, code)
+            goal = FollowJointTrajectory.Goal(trajectory=path)
+        # follow() waits. Holding guard across that wait would block cancel().
+        self._goals.follow(lambda: action.send_goal_async(goal))
 
     def _record_goal(self, path):
         """Append the trajectory actually handed to the controller."""
         import json
-        row = {
-            "names": list(path.joint_names),
-            "positions": [[float(v) for v in pt.positions] for pt in path.points],
-            "times": [pt.time_from_start.sec + pt.time_from_start.nanosec * 1e-9 for pt in path.points],
-        }
+        row = trajectory_goal_record(path)
         with open("/tmp/rc10-controller-goals.jsonl", "a") as handle:
             handle.write(json.dumps(row) + "\n")
 
     def cancel(self):
-        """Ask the controller to drop the current goal, including one whose handle has not arrived."""
-        self._cancel_flag.set()
-        with self.guard:
-            handle = self.active
-        if handle is None:
-            return False
-        try:
-            ack = wait(handle.cancel_goal_async(), 5)
-        except TimeoutError:
-            return False
-        return bool(getattr(ack, 'goals_canceling', None) or getattr(ack, 'return_code', 1) == 0)
+        """Ask the controller to drop the current goal, including one whose handle has not arrived.
+
+        The boolean is the cancel acknowledgement only. It does not mean the arm
+        is still. The numeric result, when the controller produced one, is
+        last_terminal_status on the goal tracker.
+        """
+        return self._goals.cancel()
 
     def open_gripper(self):
         self.execute_plan(self.plan_joints(dict.fromkeys(FINGERS,.036)))

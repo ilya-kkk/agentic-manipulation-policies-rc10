@@ -1,0 +1,5 @@
+{
+  "still_tolerance_rad": 0.004,
+  "still_interval_s": 0.12,
+  "collision_check": "Discrete GetStateValidity samples inside validate_path. The call copies RobotState and the trajectory before walking the samples. PlanningSceneSnapshot is not integrated (integrated: false). Continuous collision safety is not claimed."
+}

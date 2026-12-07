@@ -119,6 +119,32 @@ def slice_samples(times, qs, start, stop):
     return chosen_t - chosen_t[0], chosen_q
 
 
+def point_derivatives(times, positions):
+    """Finite-difference velocity and acceleration aligned with the sample rows.
+
+    Point 0 is zero. Later points use the interval that arrives at that point:
+    v[i] = (q[i] - q[i-1]) / dt[i], a[i] = (v[i] - v[i-1]) / dt[i].
+    This is the derivative this module can justify. It is not a claim about how
+    JointTrajectoryController interpolates an empty velocity field.
+    """
+    times = np.asarray(times, float)
+    positions = np.asarray(positions, float)
+    if positions.ndim != 2:
+        raise ValueError("positions must be samples by joints")
+    if len(times) != len(positions):
+        raise ValueError("times and positions must have the same length")
+    velocity = np.zeros_like(positions)
+    acceleration = np.zeros_like(positions)
+    if len(times) < 2:
+        return velocity, acceleration
+    dt = np.diff(times)
+    if np.any(dt <= 0) or not np.isfinite(dt).all() or not np.isfinite(positions).all():
+        raise ValueError("times must increase and positions must be finite")
+    velocity[1:] = np.diff(positions, axis=0) / dt[:, None]
+    acceleration[1:] = np.diff(velocity, axis=0) / dt[:, None]
+    return velocity, acceleration
+
+
 def request_key(waypoints, interp, speed_scale, motion_mode):
     packed = []
     for wp in waypoints:

@@ -1,0 +1,98 @@
+{
+  "branch": "feature/motion-lifecycle",
+  "baseline_commit": "2b0f62d2f8d3135776f8583a1bd561258a91bc39",
+  "preserved_code_commit": "0b401a7df28310932c206e58ccd739a9232c6731",
+  "physical_robot_connected": false,
+  "paid_llm_called": false,
+  "commands": [
+    {
+      "command": "source /opt/ros/jazzy/setup.bash && python3 tests/motion/run_motion_tests.py",
+      "cwd": "/home/user/Documents/ChatGPT/rc10_amp_worktrees/motion",
+      "exit_code": 0,
+      "result": {"tests": 47, "failures": 0, "errors": 0, "skipped": 1},
+      "xml": "artifacts/motion-lifecycle/test-results.xml",
+      "skipped_on_host": "ValidatePathTest.test_the_caller_state_and_trajectory_are_not_mutated: No module named 'moveit_msgs'"
+    },
+    {
+      "command": "docker run --rm --network none -e ROS_DOMAIN_ID=41 -v /home/user/Documents/ChatGPT/rc10_amp_worktrees/motion:/work -w /work rc10_amp-rc10 python3 -m unittest tests.motion.test_validate -v",
+      "exit_code": 0,
+      "result": "1 test OK in 0.153 s",
+      "note": "One-off container from image rc10_amp-rc10. Compose project rc10_amp was not stopped or recreated. Network none and ROS_DOMAIN_ID 41. This is not Gazebo."
+    }
+  ],
+  "legacy_inside_runner": [
+    {"command": "/usr/bin/python3 tests/test_episode.py", "exit_code": 0, "seconds": 0.14772657700814307},
+    {"command": "/usr/bin/python3 tests/test_plans.py", "exit_code": 0, "seconds": 0.15925850812345743}
+  ],
+  "sim_lock": {
+    "path": "/tmp/rc10-amp-sim.lock",
+    "present": false,
+    "acquired": false,
+    "reason": "The running Compose project rc10_amp mounts /home/user/Documents/ChatGPT/rc10_amp, not this worktree. A live command there would not execute feature/motion-lifecycle. The lock was not taken. A second Gazebo was not started."
+  },
+  "scenarios": [
+    {"id": 1, "name": "A to B", "status": "PASS", "scope": "kinematic sample_path, not the controller", "measurements": {"offset_m": [0.0, -0.04, 0.0], "planned_travel_m": 0.04, "kinematic_end_error_m": 0.0, "wall_time_s": 0.21568247606046498, "points": 21}},
+    {"id": 2, "name": "A to B to C", "status": "PASS", "scope": "kinematic", "measurements": {"mid_travel_m": 0.04, "end_error_m": 0.0, "wall_time_s": 0.4234911249950528, "points": 41}},
+    {"id": 3, "name": "A to B to A", "status": "PASS", "scope": "kinematic", "measurements": {"far_m": 0.04, "return_error_m": 0.0, "wall_time_s": 0.4509959379211068, "points": 41}},
+    {"id": 4, "name": "closed TCP rotation", "status": "PASS", "scope": "kinematic", "measurements": {"requested_angle_rad": 0.35, "planned_swing_rad": 0.35, "return_rad": 2.4196749845665633e-16, "wall_time_s": 0.48519580299034715}},
+    {"id": 5, "name": "A to B to Close to C to Open to D", "status": "PASS", "scope": "phase structure from motion_slices and slice_samples, not a full IK execution", "measurements": {"phase_kinds": ["arm", "gripper", "arm", "gripper", "arm"], "second_arm_starts_at_end_of_first": true}},
+    {"id": 6, "name": "gripper-only plan at the planned pose", "status": "PASS", "scope": "preflight", "measurements": {"phases": ["gripper"]}},
+    {"id": 7, "name": "stale gripper-only plan", "status": "PASS", "scope": "preflight refuses, dispatch list stays empty"},
+    {"id": 8, "name": "stale hold", "status": "PASS", "scope": "preflight refuses when an arm joint has moved"},
+    {"id": 9, "name": "missing joint", "status": "PASS", "scope": "arm_drift and preflight raise ValueError"},
+    {"id": 10, "name": "immutable waypoint", "status": "PASS", "scope": "tests/test_plans.py nested tuple and the existing dict test"},
+    {"id": 11, "name": "motion from 0.5 mm", "status": "PASS", "scope": "classify_motion and kinematic IK, not the live HTTP server", "measurements": {"requested_m": 0.0004999999999999449, "planned_move_m": 0.0004999999999999449, "joint_delta_rad": 0.001700902383987346, "wall_time_s": 0.13474426791071892, "classified": "move"}},
+    {"id": 12, "name": "stop after at least 15 mm", "status": "NOT RUN", "reason": "Needs the live arm. This branch is not mounted in the running simulator."},
+    {"id": 13, "name": "stop between phases", "status": "PASS", "scope": "barrier test: the next phase is not dispatched. Live controller replay of STOP-002 was not repeated.", "historical": "artifacts/gate-02/result.json STOP-002 remains PASS from the earlier run and was not erased"},
+    {"id": 14, "name": "stop during planning", "status": "PASS", "scope": "plan_if_current does not store the plan"},
+    {"id": 15, "name": "stop before the goal handle", "status": "PASS", "scope": "fake action server", "measurements": {"terminal_status": 5, "cancel_calls": 1, "goal_state": "TERMINAL", "physical_robot": false}},
+    {"id": 16, "name": "stop during gripper", "status": "PASS", "scope": "fake action server with finger joint names", "measurements": {"terminal_status": 5, "ack": true, "ack_is_not_stop_confirmation": true, "physical_robot": false}},
+    {"id": 17, "name": "stop during home", "status": "PASS", "scope": "fake action server with the six arm joints", "measurements": {"terminal_status": 5, "ack": true, "physical_robot": false}},
+    {"id": 18, "name": "controller unavailable", "status": "PASS", "scope": "ensure_controller raises and does not send. A live controller was not taken down."},
+    {"id": 19, "name": "dashboard cancellation", "status": "PASS", "scope": "EpisodeManager. HTTP POST /_episode/cancel on the running bridge was not called."},
+    {"id": 20, "name": "agent stop then continue", "status": "PASS", "scope": "EpisodeManager. The old operation result is rejected and a new operation is admitted after resume."},
+    {"id": 21, "name": "concurrent execute, stop, and finish", "status": "PASS", "measurements": {"final_status": "FINISHED", "control_allowed": false}},
+    {"id": 22, "name": "late result from the previous episode", "status": "PASS", "measurements": {"accept_result": false}}
+  ],
+  "other_measurements": {
+    "still_tolerance_rad": 0.004,
+    "still_samples": 5,
+    "still_interval_s": 0.12,
+    "still_window_s": 0.48,
+    "arm_start_tolerance_rad": 0.01,
+    "execute_m": 0.0005,
+    "execute_rad": 0.005,
+    "noise_m": 0.0001,
+    "noise_rad": 0.001,
+    "synthetic_tracking_max_abs_rad": 0.02,
+    "synthetic_tracking_rms_rad": 0.008164965809277261,
+    "validate_path_samples": 2,
+    "validate_path_caller_state_unchanged": true,
+    "validate_path_caller_trajectory_unchanged": true,
+    "simulation_time_s": null,
+    "simulation_time_source": "no simulation clock was read; Gazebo was not run",
+    "integrated_planning_scene_snapshot": false,
+    "action_status_codes_checked_against_action_msgs": {"succeeded": 4, "canceled": 5, "aborted": 6}
+  },
+  "not_run": [
+    "Live Gazebo motion: tests/motion_closed.py, tests/motion_stop.py, tests/gate2_live.py, make test-motion, make test-stop. The simulator mounts the other checkout.",
+    "Physical stop after 15 mm of TCP motion.",
+    "Measured arm, gripper, and hold durations on the robot. Planned durations are in the kinematic bundles. measured_arm_s, measured_gripper_s, and measured_hold_s are null.",
+    "JointState history and measured TCP from the controller. Those bundle fields are null.",
+    "tests/test_perception.py. It was not part of this change.",
+    "Host ValidatePathTest inside run_motion_tests.py, because the host Python has no moveit_msgs. The same test was then run in rc10_amp-rc10 and passed."
+  ],
+  "integration_requests": [
+    "docs/development/requests/motion-server-lifecycle.md",
+    "docs/development/requests/motion-stop-routes.md"
+  ],
+  "not_claimed": [
+    "The running HTTP server still refuses motions below 2 mm. classify_motion uses 0.5 mm only after the server patch.",
+    "Saved trajectory velocities and accelerations were filled by point_derivatives in the kinematic test. server._arm_plan still sends positions and time_from_start only. JointTrajectoryController interpolation was not observed.",
+    "A cancel acknowledgement is not a stopped arm.",
+    "Continuous collision safety. The check that exists is discrete validate_path on a copied RobotState. PlanningSceneSnapshot is not integrated.",
+    "HTTP 200, process exit 0, and activity=idle were not treated as physical success.",
+    "Gripper and home stops were not executed on the simulated fingers or arm.",
+    "gate-02 PASS rows were not re-run and were not rewritten."
+  ]
+}
