@@ -234,7 +234,7 @@ target_b[2] += 0.022
 a = ep.preview([rh.waypoint(2.0, target_a)])
 b = ep.preview([rh.waypoint(2.5, target_b)])
 assert a["ok"] and b["ok"] and a["plan_id"] != b["plan_id"], (a.get("message"), b.get("message"))
-after_preview = np.array(ep.observe()["robot"]["q"])
+after_preview = np.array(ep.fk()["q"])
 assert np.max(np.abs(after_preview - before)) < 0.001
 done = ep.execute(a)
 assert done["plan_id"] == a["plan_id"] and done["plan_id"] != b["plan_id"]
@@ -266,6 +266,8 @@ LIVE_GRIPPER = """
 gripper_open = ep.gripper(False)["observation"]["robot"]
 gripper_closed = ep.gripper(True)["observation"]["robot"]
 assert gripper_open["gripper_gap_m"] - gripper_closed["gripper_gap_m"] > 0.03
+assert np.all(np.array(gripper_open["gripper_fingers_m"]) >
+              np.array(gripper_closed["gripper_fingers_m"]) + 0.01)
 assert not (ep.observe().get("held") or {}).get("object"), "empty close reported an object"
 holding = ep.hold(0.35)["observation"]["robot"]
 np.testing.assert_allclose(holding["q"], gripper_closed["q"], atol=0.001, rtol=0)
@@ -282,6 +284,8 @@ home = ep.home()["observation"]["robot"]
 np.testing.assert_allclose(home["q"], home["q_home"], atol=0.01, rtol=0)
 print(json.dumps({"open_gap_m": gripper_open["gripper_gap_m"],
                   "closed_gap_m": gripper_closed["gripper_gap_m"],
+                  "open_fingers_m": gripper_open["gripper_fingers_m"],
+                  "closed_fingers_m": gripper_closed["gripper_fingers_m"],
                   "hold_q": holding["q"], "home_q": home["q"]}))
 """
 
@@ -289,7 +293,7 @@ LIVE_STOP = """
 import threading
 import time
 
-current = np.array(ep.observe()["robot"]["tcp_pose"])
+current = np.array(ep.fk()["tcp_pose"])
 higher = current.copy()
 higher[2] += 0.035
 moving = ep.preview([rh.waypoint(8.0, higher)])
@@ -307,7 +311,7 @@ seen_motion = False
 try:
     deadline = time.monotonic() + 6
     while thread.is_alive() and time.monotonic() < deadline:
-        measured = np.array(ep.observe()["robot"]["tcp_pose"])
+        measured = np.array(ep.fk()["tcp_pose"])
         if np.linalg.norm(measured[:3] - current[:3]) >= 0.003:
             seen_motion = True
             break
@@ -317,9 +321,9 @@ finally:
     thread.join(timeout=10)
 assert seen_motion and not thread.is_alive(), "no active motion was measured before stop"
 assert stopped["motion_stopped"] and stopped["stop_confirmation"]["confirmed"], stopped
-still = ep.observe()["robot"]
+still = ep.fk()
 time.sleep(0.25)
-np.testing.assert_allclose(ep.observe()["robot"]["q"], still["q"], atol=0.001, rtol=0)
+np.testing.assert_allclose(ep.fk()["q"], still["q"], atol=0.001, rtol=0)
 assert np.linalg.norm(np.array(still["tcp_pose"][:3]) - higher[:3]) > 0.005
 assert errors, "active execution completed without reporting a stop"
 print(json.dumps({"stop_confirmation": stopped["stop_confirmation"], "tcp_stopped": still["tcp_pose"]}))
