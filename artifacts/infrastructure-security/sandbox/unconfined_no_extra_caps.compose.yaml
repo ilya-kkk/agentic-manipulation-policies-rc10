@@ -1,0 +1,20 @@
+name: rc10_amp_infra
+services:
+  probe:
+    image: rc10_amp-amp-agent
+    entrypoint: [python, /opt/probe/inside_probe.py]
+    pull_policy: never
+    privileged: false
+    user: "0:0"
+    working_dir: /tmp
+    volumes:
+      - /home/user/Documents/ChatGPT/rc10_amp_worktrees/infrastructure/tests/security/inside_probe.py:/opt/probe/inside_probe.py:ro
+      - /home/user/Documents/ChatGPT/rc10_amp_worktrees/infrastructure/agent/rc10_amp:/opt/rc10/rc10_amp:ro
+    networks: [probe]
+    security_opt:
+      - apparmor:unconfined
+      - seccomp:unconfined
+networks:
+  probe:
+    name: rc10_amp_infra_probe
+    driver: bridge

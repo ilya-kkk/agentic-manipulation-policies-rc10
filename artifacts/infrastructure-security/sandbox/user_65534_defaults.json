@@ -1,0 +1,254 @@
+{
+  "bwrap": {
+    "bwrap_path": "/usr/bin/bwrap",
+    "bwrap_present": true,
+    "bwrap_version": "bubblewrap 0.9.0",
+    "features": [
+      "--disable-userns",
+      "--size"
+    ],
+    "isolated": false,
+    "modes": {
+      "uid_65534": {
+        "launch": {
+          "error": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+          "flags": [],
+          "proc": null,
+          "ran": false
+        },
+        "trials": [
+          {
+            "error": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+            "flags": [
+              "--disable-userns",
+              "--size"
+            ],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+            "flags": [
+              "--disable-userns",
+              "--size"
+            ],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": false,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+            "flags": [
+              "--size"
+            ],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+            "flags": [
+              "--size"
+            ],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": false,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+            "flags": [],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "amp-launch: unshare(CLONE_NEWNS): Operation not permitted",
+            "flags": [],
+            "ids": [
+              65534,
+              65534
+            ],
+            "proc": false,
+            "returncode": 1,
+            "stdout_tail": ""
+          }
+        ]
+      },
+      "uid_off": {
+        "launch": {
+          "error": "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>.",
+          "flags": [],
+          "proc": null,
+          "ran": false
+        },
+        "trials": [
+          {
+            "error": "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>.",
+            "flags": [
+              "--disable-userns",
+              "--size"
+            ],
+            "ids": null,
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>.",
+            "flags": [
+              "--disable-userns",
+              "--size"
+            ],
+            "ids": null,
+            "proc": false,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>.",
+            "flags": [
+              "--size"
+            ],
+            "ids": null,
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>.",
+            "flags": [
+              "--size"
+            ],
+            "ids": null,
+            "proc": false,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>.",
+            "flags": [],
+            "ids": null,
+            "proc": true,
+            "returncode": 1,
+            "stdout_tail": ""
+          },
+          {
+            "error": "bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. See <https://deb.li/bubblewrap> or <file:///usr/share/doc/bubblewrap/README.Debian.gz>.",
+            "flags": [],
+            "ids": null,
+            "proc": false,
+            "returncode": 1,
+            "stdout_tail": ""
+          }
+        ]
+      }
+    },
+    "smoke": null
+  },
+  "bwrap_present_is_not_isolation": true,
+  "container": {
+    "apparmor": "docker-default (enforce)",
+    "cap_bnd": "00000000a80425fb",
+    "cap_eff": "0000000000000000",
+    "cap_eff_names": [],
+    "cap_prm": "0000000000000000",
+    "docker_sock": false,
+    "gid": 65534,
+    "namespaces": {
+      "cgroup": "cgroup:[4026533296]",
+      "ipc": "ipc:[4026533294]",
+      "mnt": "mnt:[4026533292]",
+      "net": "net:[4026533297]",
+      "pid": "pid:[4026533295]",
+      "user": "user:[4026531837]",
+      "uts": "uts:[4026533293]"
+    },
+    "no_new_privs": "0",
+    "seccomp": "2",
+    "seccomp_filters": "1",
+    "secret_mounts_present": false,
+    "status_uid": "65534\t65534\t65534\t65534",
+    "uid": 65534
+  },
+  "listener": {
+    "ip": "172.18.0.2",
+    "port": 36259
+  },
+  "wire": {
+    "bodies": {
+      "gemini-4-argon": {
+        "added": {
+          "model": "google/gemini-4-argon",
+          "reasoning_effort": "high"
+        },
+        "bridge_appended": true,
+        "chat_template_kwargs_present": false,
+        "messages_omitted": true,
+        "model": "google/gemini-4-argon"
+      },
+      "opus-5.5": {
+        "added": {
+          "model": "anthropic/claude-opus-5.5",
+          "reasoning_effort": "high"
+        },
+        "bridge_appended": true,
+        "chat_template_kwargs_present": false,
+        "messages_omitted": true,
+        "model": "anthropic/claude-opus-5.5"
+      },
+      "qwen3.8-flash": {
+        "added": {
+          "model": "qwen/qwen3.8-flash",
+          "reasoning": {
+            "effort": "xhigh"
+          }
+        },
+        "bridge_appended": true,
+        "chat_template_kwargs_present": false,
+        "messages_omitted": true,
+        "model": "qwen/qwen3.8-flash"
+      }
+    },
+    "called_openrouter": false,
+    "client_provider": "openai-chat",
+    "file_key_is_registry_key": false,
+    "model_id": "google/gemini-4-argon",
+    "model_key": "rc10-openrouter",
+    "model_provider": "openai-chat",
+    "path": "/chat/completions",
+    "resolved": {
+      "api_key_env": "OPENROUTER_API_KEY",
+      "api_key_header": null,
+      "api_key_set": false,
+      "base_url": "https://openrouter.ai/api/v1",
+      "config": "file",
+      "cost_header": null,
+      "extra_headers": [],
+      "price_source": "file",
+      "served_model": "google/gemini-4-argon",
+      "server": "openrouter"
+    },
+    "served_name_is_registry_key": false
+  }
+}
