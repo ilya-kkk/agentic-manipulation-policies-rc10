@@ -39,9 +39,11 @@ class SpatialPerception:
         state_cls = modules["amp.perception.state"].PerceptionState
         self.state = self._call("PerceptionState", state_cls, embodiment=embodiment, params=params)
         self.embodiment = embodiment
-        # Apple's 20 mm inflate plus 40 mm cover spheres delete a 30 mm cube at the TCP.
-        # 4 mm still removes points inside the robot spheres and leaves the cube body.
-        self.state.params = dataclasses.replace(self.state.params, robot_inflate=0.004)
+        # Measured 12 mm pads and the instantaneous finger cover let us limit
+        # inflation to 4 mm. A segment within 6 mm of the URDF cover can be
+        # surface residue; Apple's 50 mm remnant distance spans the entire jaw.
+        self.state.params = dataclasses.replace(
+            self.state.params, robot_inflate=0.004, remnant_dist=0.006)
         self._configure_finger_spheres(modules['amp.geometry.embodiment.spheres'])
         self.lease = PerceptionLease()
         self.collision = {}

@@ -458,7 +458,12 @@ def main():
         "match": match(grasp_snap["objects"] or [], [grasp_center]),
         "objects": grasp_snap["objects"],
     }
-    print(f"SCENE at_tcp {json.dumps(report['scenes']['at_tcp'], default=_json)}", flush=True)
+    at_tcp = report["scenes"]["at_tcp"]["match"]
+    if at_tcp["matched"] != 1 or at_tcp["max_mm"] > 15.0:
+        raise AssertionError(f"self-filter hid the 30 mm near-TCP object: {at_tcp}")
+    if grasp_snap["held"]["candidate_id"] is None:
+        raise AssertionError("Apple held_from could not locate the observed candidate")
+    print(f"SCENE at_tcp {json.dumps(at_tcp)}", flush=True)
     # Stride changes the fused cloud from the same frames.
     dense = one.fuse(stale_group, stride=1)
     sparse = one.fuse(stale_group, stride=2, max_depth=2.5, crop=True)

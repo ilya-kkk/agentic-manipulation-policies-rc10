@@ -36,7 +36,7 @@ from . import ik as agent_ik
 from .cartesian import gripper_bit, gripper_changes, gripper_track, motion_slices, point_derivatives, request_key, sample_path, slice_samples
 from .collision_snapshot import check_configurations
 from .episode import EpisodeManager, LifecycleError, arm_drift
-from .collision import between_fingers
+from .collision import between_fingers, finger_opening
 from .gripper import (
     CLOSED_EMPTY, GRASP_CANDIDATE, GRASP_LOST, GRIP_WINDOW, HOLDING_CONFIRMED,
     LIFT_CLEAR_M, OPEN_JOINT_SUM_M, GripperManager, GripperSample,
@@ -322,8 +322,8 @@ class Bridge:
         return [float(pos[name]) for name in ARM], pos
 
     def gripper_state(self, pos):
-        gap = float(pos.get("left_slide", OPEN) + pos.get("right_slide", OPEN))
-        measured = max(0.0, min(1.0, 1.0 - gap / (2 * OPEN)))
+        gap, joint_sum = finger_opening(tuple(pos[name] for name in FINGERS))
+        measured = max(0.0, min(1.0, 1.0 - joint_sum / (2 * OPEN)))
         return self.gripper_command, measured, gap
 
     def camera_pose(self, name, stamp, *, include_stamp=False):
@@ -428,7 +428,7 @@ class Bridge:
             objects = [public(o) for o in self.visible_objects()]
             notes = self._perception_notes()
             held = self.held
-            grasp = self._grippers_for().view()
+            grasp = {**self._grippers_for().view(), "integrated": True}
             revision, table_z = session.lease.revision, session.lease.table_z
         used_steps, total_steps, steps_left = self.budget_steps()
         return {
@@ -628,13 +628,24 @@ class Bridge:
         diff = PlanningScene(is_diff=True, allowed_collision_matrix=acm)
         diff.robot_state.is_diff = True
         result = self.robot.call(ApplyPlanningScene, "/apply_planning_scene", ApplyPlanningScene.Request(scene=diff))
-        return bool(result.success)
+        if not result.success:
+            return False
+        actual = self.robot.call(GetPlanningScene, "/get_planning_scene", request).scene.allowed_collision_matrix
+        positions = {name: index for index, name in enumerate(actual.entry_names)}
+        return all(
+            bool(actual.entry_values[positions[left]].enabled[positions[right]]) == bool(allowed)
+            and bool(actual.entry_values[positions[right]].enabled[positions[left]]) == bool(allowed)
+            for left, right, allowed in pairs if "finger" in left or "finger" in right)
 
     @staticmethod
     def _grasp_object(obj):
-        lo, hi = obj["aabb"]
-        size = np.subtract(hi, lo)
-        return {"id": obj["id"], "centroid": tuple(obj["centroid"]), "size": tuple(size)}
+        # The Apple scene mesh can extrude to the table even when its observed
+        # points are suspended. Only the RGB-D point extent measures the lift.
+        points = np.asarray(obj["points"], dtype=float)
+        lo, hi = (points.min(axis=0), points.max(axis=0)) if len(points) else obj["aabb"]
+        size = np.maximum(np.subtract(hi, lo), 0.006)
+        center = (np.asarray(lo) + hi) / 2
+        return {"id": obj["id"], "centroid": tuple(center), "size": tuple(size)}
 
     def _finger_samples(self, after):
         deadline = time.monotonic() + 2.0
@@ -1448,8 +1459,8 @@ class Bridge:
                 self._end_grasp_episode("execute interrupted")
         after, _ = self.q()
         moved = max(abs(a - b) for a, b in zip(before, after))
-        if any(phase[0] == "arm" for phase in entry.execution_phases):
-            self._invalidate_perception("arm moved")
+        if any(phase[0] in ("arm", "hold") for phase in entry.execution_phases):
+            self._invalidate_perception("trajectory or hold completed")
         self.last = {"kind": "execute", "status": "done", "n_steps": 1,
                      "message": f"executed {plan_id}; max joint change {moved:.4f} rad"}
         return {"ok": True, "plan_id": plan_id, "reused": False, "revalidated": revalidated,

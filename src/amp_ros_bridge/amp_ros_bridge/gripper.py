@@ -218,7 +218,9 @@ class GripperManager:
             return self.view()
         if self.measured_fingers is None or not between_fingers(tcp_after, self.measured_fingers, after_c, size):
             return self.view()
-        box = _in_tcp(tcp_after, after_c, size)
+        # Include the observed pre-close extent when the fingers occlude part
+        # of the lifted body, rather than shrinking its collision envelope.
+        box = _in_tcp(tcp_after, after_c, np.maximum(size, before["size"]))
         attached = self.scene.confirm_attachment(self.target_id, box)
         grasp_id = (self.candidate or {}).get("grasp_candidate_id") or f"grasp:{self.target_id}"
         self.confirmed = {
