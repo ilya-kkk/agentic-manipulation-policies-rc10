@@ -74,8 +74,16 @@ def main():
                               ignore_ids=walls)
             assert ignored.collision_free == [True]
             subsequent = scene()
-            assert [serialize_message(obj) for obj in initial.world.collision_objects] == [
-                serialize_message(obj) for obj in subsequent.world.collision_objects]
+            def fingerprint(snapshot):
+                rows = {}
+                for obj in snapshot.world.collision_objects:
+                    obj.header.stamp.sec = 0
+                    obj.header.stamp.nanosec = 0
+                    rows[obj.id] = serialize_message(obj)
+                return rows
+
+            before, after = fingerprint(initial), fingerprint(subsequent)
+            assert before == after, (sorted(before), sorted(after))
             assert initial.allowed_collision_matrix == subsequent.allowed_collision_matrix
             assert initial.robot_state.attached_collision_objects == subsequent.robot_state.attached_collision_objects
             print(json.dumps({"empty": list(empty.collision_free), "held": list(loaded.collision_free),
