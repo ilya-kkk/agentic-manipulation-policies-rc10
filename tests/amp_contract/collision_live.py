@@ -6,7 +6,6 @@ import rclpy
 from geometry_msgs.msg import Pose
 from moveit_msgs.msg import PlanningSceneComponents
 from moveit_msgs.srv import GetPlanningScene
-from rclpy.serialization import serialize_message
 from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import JointState
 
@@ -79,7 +78,7 @@ def main():
                 for obj in snapshot.world.collision_objects:
                     obj.header.stamp.sec = 0
                     obj.header.stamp.nanosec = 0
-                    rows[obj.id] = serialize_message(obj)
+                    rows[obj.id] = obj
                 return rows
 
             before, after = fingerprint(initial), fingerprint(subsequent)

@@ -52,7 +52,7 @@ def episode_kernel(live):
             register_secret(server.episode_token)
             worker_token = None
             if live:
-                server.policy = load_policy(registry.path(spec, spec.route_policy))
+                server.policy = load_policy(registry.DEFAULT.path(spec, spec.route_policy))
                 worker_token = bridge_call("POST", "/_episode/begin", {"instruction": INSTRUCTION})["token"]
                 server.worker_token = worker_token
                 register_secret(worker_token)

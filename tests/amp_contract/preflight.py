@@ -41,7 +41,7 @@ def main():
     command = """set -e
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
-tar -xf - -C "$dir"
+tar --no-same-owner -xf - -C "$dir"
 python "$dir/$1"
 """
     with (ARTIFACTS / "openrouter-protocol.log").open("wb") as log:

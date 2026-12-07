@@ -6,6 +6,8 @@ services:
       args:
         ROS_BASE: ${ROS_BASE:-ros:jazzy-ros-base}
     working_dir: /ws
+    ipc: shareable
+    shm_size: 1gb
     environment:
       DISPLAY: ${DISPLAY:-:0}
       RC10_MODE: ${RC10_MODE:-mock}
@@ -13,6 +15,7 @@ services:
       XAUTHORITY: /tmp/rc10.xauth
       QT_X11_NO_MITSHM: "1"
       LIBGL_ALWAYS_SOFTWARE: "1"
+      LP_NUM_THREADS: "4"
       ROS_DOMAIN_ID: "${RC10_ROS_DOMAIN_ID:-87}"
       ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
       GZ_PARTITION: ${RC10_GZ_PARTITION:-rc10}
@@ -35,6 +38,7 @@ services:
   amp-bridge:
     image: ${RC10_IMAGE:-rc10_amp-rc10}
     network_mode: service:rc10
+    ipc: service:rc10
     depends_on:
       rc10:
         condition: service_healthy
@@ -93,6 +97,7 @@ services:
       OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
       AMP_MODEL: ${AMP_MODEL:-qwen3.8-flash}
       AMP_MAX_ITERATIONS: ${AMP_MAX_ITERATIONS:-50}
+      AMP_MAX_COST_USD: ${AMP_MAX_COST_USD:-3}
       AMP_MAX_TASK_SECONDS: ${AMP_MAX_TASK_SECONDS:-600}
       AMP_MAX_MOTION_COMMANDS: ${AMP_MAX_MOTION_COMMANDS:-50}
       # The container is root, so AMP tries to re-exec bwrap as uid 65534.

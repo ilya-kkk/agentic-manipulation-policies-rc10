@@ -27,7 +27,7 @@ from moveit_msgs.msg import AllowedCollisionEntry, AttachedCollisionObject, Coll
 from moveit_msgs.srv import ApplyPlanningScene, GetPlanningScene
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.serialization import deserialize_message
-from sensor_msgs.msg import CameraInfo, Image, JointState, PointCloud2
+from sensor_msgs.msg import CameraInfo, Image, JointState
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from rc10_examples.client import ARM, FINGERS, MotionResult, Plan, RC10, box
@@ -154,7 +154,6 @@ class Bridge:
         self.listener = TransformListener(self.tf, self.robot, spin_thread=False)
         self.frames = {}
         self.infos = {}
-        self.clouds = {}
         self.image_pairs = {}
         self.pair_buffers = {n: {} for n in CAMERAS}
         self.pair_history = {n: deque(maxlen=10) for n in CAMERAS}
@@ -205,10 +204,6 @@ class Bridge:
                     CameraInfo, f"{prefix}/{stream}/camera_info",
                     lambda msg, name=name, kind=kind: self.infos.__setitem__((name, kind), msg),
                     qos_profile_sensor_data)
-            # optical_cloud publishes reliable keep-last, which a best-effort sensor
-            # subscription never receives.
-            self.robot.create_subscription(PointCloud2, f"{prefix}/points",
-                                           lambda msg, name=name: self.clouds.__setitem__(name, msg), 5)
         self.robot.create_subscription(JointState, "/joint_states", self._joints, qos_profile_sensor_data)
         self.robot.create_subscription(DisplayTrajectory, "/display_planned_path", self._display_topic, 10)
         self.activity = "idle"
@@ -1486,10 +1481,7 @@ class Bridge:
         if drift:
             name, amount = drift
             raise ValueError(f"Robot state changed since planning: {name} {amount:+.5f}")
-        untouched = serialize_message(state)
         self.robot.validate_path(trajectory, state)
-        if serialize_message(state) != untouched:
-            raise RuntimeError("validate_path mutated the robot state")
         current = self.robot._scene_key()
         revalidated = current != plan.scene
         if self.motion_epoch != epoch:
@@ -1737,8 +1729,8 @@ class Bridge:
             self.mode = "over"
             status = "STOP_UNCONFIRMED"
         self.activity = activity_after_stop(settled)
-        self.last = {"kind": "stop", "status": "stopped", "n_steps": 0,
-                     "message": "cancel requested" if cancelled or settled else "stop unconfirmed"}
+        self.last = {"kind": "stop", "status": "stopped" if settled else "unconfirmed", "n_steps": 0,
+                     "message": "motion stopped" if settled else "stop unconfirmed"}
         return {"ok": settled, "cancelled": bool(cancelled), "motion_stopped": settled,
                 "status": status, "message": self.last["message"], "stop_confirmation": confirmation}
 

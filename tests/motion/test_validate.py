@@ -1,4 +1,5 @@
 """validate_path copies the state it checks. No planning scene service is contacted."""
+from copy import deepcopy
 import json
 import unittest
 from types import SimpleNamespace
@@ -24,7 +25,6 @@ class ValidatePathTest(unittest.TestCase):
         try:
             from builtin_interfaces.msg import Duration
             from moveit_msgs.msg import RobotState, RobotTrajectory
-            from rclpy.serialization import serialize_message
             from sensor_msgs.msg import JointState
             from trajectory_msgs.msg import JointTrajectoryPoint
         except Exception as exc:
@@ -36,8 +36,8 @@ class ValidatePathTest(unittest.TestCase):
         trajectory.joint_trajectory.joint_names = ["joint_1", "joint_2"]
         trajectory.joint_trajectory.points.append(JointTrajectoryPoint(
             positions=[0.2, -0.2], time_from_start=Duration(sec=1, nanosec=0)))
-        before_state = bytes(serialize_message(state))
-        before_path = bytes(serialize_message(trajectory))
+        before_state = deepcopy(state)
+        before_path = deepcopy(trajectory)
 
         class Checker:
             def validity(self, seen):
@@ -47,8 +47,8 @@ class ValidatePathTest(unittest.TestCase):
 
         count = RC10.validate_path(Checker(), trajectory, state, step=0.05)
         self.assertGreater(count, 0)
-        self.assertEqual(bytes(serialize_message(state)), before_state)
-        self.assertEqual(bytes(serialize_message(trajectory)), before_path)
+        self.assertEqual(state, before_state)
+        self.assertEqual(trajectory, before_path)
         payload = {"samples": count, "caller_state_unchanged": True, "caller_trajectory_unchanged": True}
         support.record("validate-path", payload)
         support.ARTIFACTS.mkdir(parents=True, exist_ok=True)
