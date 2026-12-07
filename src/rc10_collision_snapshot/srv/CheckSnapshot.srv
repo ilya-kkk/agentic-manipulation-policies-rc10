@@ -1,0 +1,10 @@
+moveit_msgs/PlanningScene scene
+sensor_msgs/JointState[] configurations
+bool override_held
+string held_id
+string[] ignore_ids
+---
+moveit_msgs/ContactInformation[] contacts
+uint32[] contact_counts
+bool[] collision_free
+string error

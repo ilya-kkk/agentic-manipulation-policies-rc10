@@ -51,6 +51,8 @@ def setup(context):
         node('controller_manager', 'ros2_control_node', params=[str(config / 'controllers.yaml')])
     node('controller_manager', 'spawner', ['joint_state_broadcaster','arm_controller','gripper_controller','--controller-manager-timeout','90'])
     node('moveit_ros_move_group', 'move_group', params=[moveit.to_dict(), {'octomap_resolution': 0.025,'octomap_frame':'world'}])
+    node('rc10_collision_snapshot', 'check_snapshot',
+         params=[moveit.robot_description, moveit.robot_description_semantic])
     node('rc10_examples', 'scene.py')
     if gui:
         node('rviz2', 'rviz2', ['-d',str(config / 'rc10.rviz')], params=[moveit.robot_description,moveit.robot_description_semantic,moveit.robot_description_kinematics,moveit.planning_pipelines])

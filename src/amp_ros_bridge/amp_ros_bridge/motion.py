@@ -1,9 +1,5 @@
-"""Motion decisions that do not need a live controller.
-
-The HTTP server still owns the request loop. This module is the behaviour that
-loop should call. Until the integrator applies the patch in
-docs/development/requests/, server.py keeps its previous copy of the checks.
-"""
+"""Motion decisions that do not need a live controller."""
+from bisect import bisect_right
 import math
 
 from .episode import LifecycleError, arm_drift
@@ -172,7 +168,7 @@ def episode_token_route_allowed(parts):
     return False
 
 
-def fresh_joint_window(records):
+def fresh_joint_window(records, after=None):
     """Keep one sample per JointState stamp.
 
     A cached message read five times is still one sample. The monotonic time is
@@ -183,7 +179,7 @@ def fresh_joint_window(records):
     seen = set()
     for row in records:
         stamp = row.get("stamp_ns")
-        if stamp in seen:
+        if not stamp or stamp in seen or (after is not None and row["monotonic"] < after):
             continue
         seen.add(stamp)
         position = row.get("position") or {}
@@ -232,8 +228,11 @@ def confirm_stop(*, terminal_status, samples, sample_times, now, goal_dispatched
     if len(samples) < STILL_SAMPLES or len(sample_times) < STILL_SAMPLES:
         reasons.append("too_few_samples")
         return _confirmation(False, reasons, measurements)
-    window = list(samples[-STILL_SAMPLES:])
-    times = [float(t) for t in sample_times[-STILL_SAMPLES:]]
+    stamps = [float(t) for t in sample_times]
+    boundary = bisect_right(stamps, stamps[-1] - STILL_WINDOW_S + 1e-9) - 1
+    start = min(max(boundary, 0), len(samples) - STILL_SAMPLES)
+    window = samples[start:]
+    times = stamps[start:]
     measurements["window_s"] = times[-1] - times[0]
     measurements["last_sample_age_s"] = float(now) - times[-1]
     if measurements["window_s"] + 1e-9 < STILL_WINDOW_S:
@@ -251,18 +250,24 @@ def confirm_stop(*, terminal_status, samples, sample_times, now, goal_dispatched
         positions.append([float(position[name]) for name in arm])
         velocity = sample.get("velocity") if isinstance(sample, dict) else None
         velocities.append(velocity)
-    base = positions[0]
-    span = max(max(abs(value - origin) for value, origin in zip(row, base)) for row in positions[1:])
+    if any(not math.isfinite(value) for position in positions for value in position):
+        reasons.append("invalid_joint_position")
+        return _confirmation(False, reasons, measurements)
+    span = max(max(values) - min(values) for values in zip(*positions))
     measurements["position_span_rad"] = span
     if span >= STILL_TOLERANCE_RAD:
         reasons.append("not_still")
     have_velocity = all(
         isinstance(velocity, dict) and all(name in velocity for name in arm) for velocity in velocities)
     if have_velocity:
-        speed = max(abs(float(velocity[name])) for velocity in velocities for name in arm)
-        measurements["max_velocity_rad_s"] = speed
-        if speed > STILL_VELOCITY_RAD_S:
-            reasons.append("velocity_not_settled")
+        speeds = [abs(float(velocity[name])) for velocity in velocities for name in arm]
+        if not all(math.isfinite(speed) for speed in speeds):
+            reasons.append("invalid_joint_velocity")
+        else:
+            speed = max(speeds)
+            measurements["max_velocity_rad_s"] = speed
+            if speed > STILL_VELOCITY_RAD_S:
+                reasons.append("velocity_not_settled")
     elif measurements["position_span_rad"] is None:
         reasons.append("no_velocity_or_position")
     return _confirmation(not reasons, reasons, measurements)

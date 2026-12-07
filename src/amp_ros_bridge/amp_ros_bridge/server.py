@@ -32,10 +32,11 @@ from tf2_ros import Buffer, TransformListener
 from rc10_examples.client import ARM, FINGERS, MotionResult, Plan, RC10, box
 
 from .cartesian import gripper_bit, gripper_changes, gripper_track, motion_slices, point_derivatives, request_key, sample_path, slice_samples
+from .collision_snapshot import check_configurations
 from .episode import EpisodeManager, LifecycleError, arm_drift
 from .gripper import CLOSED_EMPTY, GRASP_CANDIDATE, HOLDING_CONFIRMED, GripperManager, GripperSample
 from .motion import activity_after_stop, below_resolution_message, classify_motion, confirm_stop, fresh_joint_window
-from .planning_scene import PlanningSceneSynchronizer
+from .planning_scene import PlanningSceneSynchronizer, UNSET
 from .plans import CONSUMED, CANCELLED, FAILED, INVALIDATED, PlanRecord, PlanRegistry
 from builtin_interfaces.msg import Duration
 from trajectory_msgs.msg import JointTrajectoryPoint
@@ -144,7 +145,7 @@ class Bridge:
         self.observations = {}
         self.frame_lock = threading.Lock()
         self.joints = None
-        self.lock = threading.Lock()
+        self.lifecycle_lock = threading.Lock()
         self.registry = PlanRegistry(ttl=float(os.environ.get("AMP_PLAN_TTL_S", "60")))
         self.episodes = EpisodeManager()
         self.motion_epoch = 0
@@ -993,7 +994,7 @@ class Bridge:
         positions = dict(zip(joint_state.name, joint_state.position))
         return arm_drift(expected, positions, ARM)
 
-    def _joints_settled(self):
+    def _joints_settled(self, after):
         """Confirm a stop from distinct JointState messages, including the fingers.
 
         Reading one cached message five times does not count. Without five fresh
@@ -1004,16 +1005,17 @@ class Bridge:
         while time.monotonic() < deadline:
             with self.frame_lock:
                 records = list(self.joint_arrivals)
-            samples, times = fresh_joint_window(records)
-            if len(samples) >= 5 and times[-1] - times[0] >= 0.48:
-                goals = self.robot._goals
-                return confirm_stop(
-                    terminal_status=goals.last_terminal_status,
-                    samples=samples, sample_times=times, now=time.monotonic(),
-                    goal_dispatched=goals.goal_dispatched, arm=names,
-                )["confirmed"]
+            samples, times = fresh_joint_window(records, after=after)
+            goals = self.robot._goals
+            verdict = confirm_stop(
+                terminal_status=goals.last_terminal_status,
+                samples=samples, sample_times=times, now=time.monotonic(),
+                goal_dispatched=goals.goal_dispatched, arm=names,
+            )
+            if verdict["confirmed"]:
+                return verdict
             time.sleep(0.05)
-        return False
+        return verdict
 
     def _phase_gate(self, label):
         path = Path("/tmp/rc10-phase-gate")
@@ -1448,8 +1450,10 @@ class Bridge:
         self.episodes.agent_stop()
         self.motion_epoch += 1
         self._epoch = -1
+        self.activity = "stopping"
         cancelled = self.robot.cancel()
-        settled = self._joints_settled()
+        confirmation = self._joints_settled(time.monotonic())
+        settled = confirmation["confirmed"]
         if settled:
             self.episodes.resume_after_agent_stop()
             self.robot._cancel_flag.clear()
@@ -1463,7 +1467,7 @@ class Bridge:
         self.last = {"kind": "stop", "status": "stopped", "n_steps": 0,
                      "message": "cancel requested" if cancelled or settled else "stop unconfirmed"}
         return {"ok": settled, "cancelled": bool(cancelled), "motion_stopped": settled,
-                "status": status, "message": self.last["message"]}
+                "status": status, "message": self.last["message"], "stop_confirmation": confirmation}
 
     def cancel_episode(self):
         """Dashboard stop. Closes the episode after the arm is measured still."""
@@ -1474,9 +1478,11 @@ class Bridge:
                     "message": f"episode is {entered}"}
         self.motion_epoch += 1
         self._epoch = -1
+        self.activity = "stopping"
         self.robot.cancel()
         self.registry.invalidate_all()
-        settled = self._joints_settled()
+        confirmation = self._joints_settled(time.monotonic())
+        settled = confirmation["confirmed"]
         final = self.episodes.resolve_cancel(settled)
         self.mode = "over"
         self.activity = activity_after_stop(settled)
@@ -1484,7 +1490,7 @@ class Bridge:
         message = "episode cancelled" if final == "CANCELLED" else "stop unconfirmed"
         self.last = {"kind": "cancel", "status": final, "n_steps": 0, "message": message}
         return {"ok": final == "CANCELLED", "status": final, "motion_stopped": settled,
-                "cancelled": settled, "message": message}
+                "cancelled": settled, "message": message, "stop_confirmation": confirmation}
 
     def _nearest_scene_object(self):
         tcp = self.robot.get_tcp_pose().pose.position
@@ -1622,24 +1628,47 @@ class Bridge:
         pos.update(zip(ARM, values.tolist()))
         return pos
 
-    def check(self, q=None, tcp=None):
+    def _checked_configurations(self, configurations, held, ignore):
+        rows = []
+        for q in configurations:
+            if q is None:
+                rows.append(None)
+                continue
+            values = np.asarray(q, dtype=float)
+            if values.shape != (len(ARM),) or not np.isfinite(values).all():
+                raise ValueError("q must contain six finite joint angles")
+            rows.append(values.tolist())
+        snapshot = self._scenes_for().snapshot()
+        results = check_configurations(self.robot, snapshot, rows, held, ignore, pose_of)
+        from .ik import singular as ik_singular
+        embodiment = self._spatial().embodiment
+        out = []
+        for q, free, contacts in results:
+            in_limits = all(self.geometry.limits[n][0] <= v <= self.geometry.limits[n][1]
+                            for n, v in zip(ARM, q))
+            out.append({"q": q, "reachable": True, "in_limits": in_limits,
+                        "singular": ik_singular(q, embodiment),
+                        "collision_free": bool(free and in_limits), "contacts": contacts,
+                        "min_clearance_m": None, "arm_inside": {}})
+        return out
+
+    def check(self, q=None, tcp=None, held=UNSET, ignore=()):
         if q is not None and tcp is not None:
             raise ValueError("check takes q or tcp")
         if tcp is not None:
-            try:
-                solution = self.solve_ik(tcp)
-            except ValueError as exc:
+            solved = self.ik_result(tcp, None, 1)
+            best = next(iter(solved["solutions"]), {})
+            q = best.get("q")
+            if not solved["reachable"]:
                 return {"ok": True, "reachable": False, "collision_free": False,
-                        "contacts": [], "min_clearance_m": None, "message": str(exc)}
-            q = [solution[n] for n in ARM]
-        joints = self.joint_values(q)
-        in_limits = all(self.geometry.limits[n][0] <= joints[n] <= self.geometry.limits[n][1] for n in ARM)
-        result = self.robot.validity(self.robot.state({n: joints[n] for n in (*ARM, *FINGERS)}))
-        contacts = [{"link": c.contact_body_1, "obstacle": c.contact_body_2,
-                     "clearance_m": -abs(c.depth)} for c in result.contacts]
-        return {"ok": True, "q": [joints[n] for n in ARM], "reachable": True,
-                "in_limits": in_limits, "collision_free": bool(result.valid and in_limits),
-                "contacts": contacts, "min_clearance_m": None, "arm_inside": {}}
+                        "q": q, "in_limits": best.get("in_limits"), "singular": best.get("singular"),
+                        "contacts": [], "min_clearance_m": None, "arm_inside": {}}
+        return {"ok": True, **self._checked_configurations([q], held, ignore)[0]}
+
+    def check_batch(self, qs, held=UNSET, ignore=()):
+        if not isinstance(qs, list) or not 1 <= len(qs) <= 256 or any(q is None for q in qs):
+            raise ValueError("expected 1..256 joint configurations")
+        return {"ok": True, "results": self._checked_configurations(qs, held, ignore)}
 
 
 def public(obj):
@@ -1774,7 +1803,9 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as exc:
             self._json(400, {"message": str(exc)})
             return
-        if body.get("disable_collision") or body.get("skip_check"):
+        collision_queries = (["api", "agent", "check"], ["api", "agent", "check_batch"])
+        if (body.get("disable_collision") or body.get("skip_check")
+                or (parts not in collision_queries and {"held", "ignore"}.intersection(body))):
             self._json(403, {"message": "collision checking cannot be disabled"})
             return
         serialized = parts in (["api", "plan", "preview"], ["api", "plan", "execute"],
@@ -1786,7 +1817,17 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._hold_motion = serialized
         try:
-            self._post(parts, body)
+            if parts in (["_episode", "begin"], ["_episode", "finish"], ["_episode", "cancel"], ["api", "stop"]):
+                with self.bridge.lifecycle_lock:
+                    if original[:1] == ["s"] and not self._same_secret(original[1], self.bridge.episode_token):
+                        self._json(403, {"message": "episode changed"})
+                        return
+                    self._post(parts, body)
+            else:
+                if serialized and original[:1] == ["s"] and not self._same_secret(original[1], self.bridge.episode_token):
+                    self._json(403, {"message": "episode changed"})
+                    return
+                self._post(parts, body)
         except Exception as exc:
             code = 410 if "episode is over" in str(exc) else 400 if isinstance(exc, ValueError) else 409
             self._json(code, {"ok": False, "message": str(exc), "issues": [issue("refused", str(exc))]})
@@ -1867,9 +1908,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post(self, parts, body):
         b = self.bridge
-        if parts in (["api", "agent", "check"], ["api", "agent", "check_batch"]):
-            if "held" in body or body.get("ignore"):
-                raise ValueError("unsupported capability: hypothetical collision scene")
         if parts == ["api", "dashboard", "record", "start"]:
             self._json(200, b.recorder.start(str(body.get("id") or "")))
             return
@@ -1879,29 +1917,25 @@ class Handler(BaseHTTPRequestHandler):
         if b.mode == "over" and parts not in (["_episode", "begin"], ["_episode", "finish"], ["api", "stop"]):
             raise RuntimeError("the episode is over")
         if parts == ["_episode", "begin"]:
-            snap = b.episodes.snapshot()
-            if snap["status"] in ("CANCELLING", "STOP_UNCONFIRMED"):
-                raise RuntimeError(f"episode is {snap['status']}")
+            token = secrets.token_urlsafe(32)
+            timeout = body.get("episode_timeout_s")
+            b.episodes.open(token, timeout_s=timeout)
             if b._grippers is None or b._grippers.state != HOLDING_CONFIRMED:
                 b._release()
             b.instruction = str(body.get("instruction") or "")
             b.mode = "ready"
-            b.episode_token = secrets.token_urlsafe(32)
+            b.episode_token = token
             b.agent_objects.clear()
             b.objects.clear()
             b.exclusions.clear()
             b.next_object_id = 1
             b.perceived = False
             b.started_mono = time.monotonic()
-            b.episode_timeout = body.get("episode_timeout_s")
+            b.episode_timeout = timeout
             b.last_preview = None
             b.motion_seconds = 0.
             b.motions = 0
             b.registry.invalidate_all()
-            try:
-                b.episodes.open(b.episode_token, timeout_s=b.episode_timeout)
-            except LifecycleError as exc:
-                raise RuntimeError(str(exc)) from exc
             b.robot._cancel_flag.clear()
             self._json(200, {"ok": True, "instruction": b.instruction, "token": b.episode_token,
                              "status": b.episodes.snapshot()["status"]})
@@ -1966,9 +2000,11 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("expected 1..256 poses")
             self._json(200, {"ok": True, "results": [b.ik_result(t, body.get("seed"), 1) for t in tcps]})
         elif parts == ["api", "agent", "check"]:
-            self._json(200, b.check(body.get("q"), body.get("tcp")))
+            self._json(200, b.check(body.get("q"), body.get("tcp"),
+                                    body.get("held", UNSET), body.get("ignore", ())))
         elif parts == ["api", "agent", "check_batch"]:
-            self._json(200, {"results": [b.check(q) for q in body.get("qs") or []]})
+            self._json(200, b.check_batch(body.get("qs"), body.get("held", UNSET),
+                                          body.get("ignore", ())))
         elif parts == ["api", "pick"]:
             self._json(200, b.pick(body["cam"], float(body["u"]), float(body["v"])))
         elif parts == ["api", "agent", "reperceive"]:

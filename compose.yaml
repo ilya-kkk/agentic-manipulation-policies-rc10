@@ -12,15 +12,21 @@ services:
       XAUTHORITY: /tmp/rc10.xauth
       QT_X11_NO_MITSHM: "1"
       LIBGL_ALWAYS_SOFTWARE: "1"
-      ROS_DOMAIN_ID: "87"
+      ROS_DOMAIN_ID: "${RC10_ROS_DOMAIN_ID:-87}"
       ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
-      GZ_PARTITION: rc10
+      GZ_PARTITION: ${RC10_GZ_PARTITION:-rc10}
     ports:
       - "127.0.0.1:8710:8710"
     volumes:
       - .:/ws
       - /tmp/.X11-unix:/tmp/.X11-unix:ro
       - ${RC10_XAUTHORITY:-/dev/null}:/tmp/rc10.xauth:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8710/health', timeout=5)"]
+      interval: 10s
+      timeout: 8s
+      retries: 24
+      start_period: 30s
     command: bash -c "source /opt/ros/jazzy/setup.bash && colcon build --symlink-install && source install/setup.bash && ros2 launch rc10_bringup bringup.launch.py mode:=$${RC10_MODE:-mock} gui:=$${RC10_GUI:-true}"
   amp-bridge:
     image: rc10_amp-rc10
@@ -30,11 +36,11 @@ services:
         condition: service_started
     working_dir: /ws
     environment:
-      ROS_DOMAIN_ID: "87"
+      ROS_DOMAIN_ID: "${RC10_ROS_DOMAIN_ID:-87}"
       ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
-      GZ_PARTITION: rc10
+      GZ_PARTITION: ${RC10_GZ_PARTITION:-rc10}
       AMP_BRIDGE_PORT: "8710"
-      AMP_ML_ROOT: /ws/.runtime/ml-amp/src
+      AMP_ML_ROOT: /opt/ml-amp/src
       AMP_MAX_MOTION_COMMANDS: ${AMP_MAX_MOTION_COMMANDS:-50}
       OPENBLAS_NUM_THREADS: "1"
       RC10_CONTROL_KEY_FILE: /ws/.secrets/rc10_control_key
@@ -121,7 +127,7 @@ services:
     environment:
       BRIDGE_URL: http://host.docker.internal:8710
       ARTIFACT_DIR: /ws/artifacts/bridge
-      ROS_DOMAIN_ID: "87"
+      ROS_DOMAIN_ID: "${RC10_ROS_DOMAIN_ID:-87}"
     volumes:
       - ./.secrets/rc10_control_key:/run/rc10-control/key:ro
       - .:/ws
