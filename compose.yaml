@@ -1,5 +1,6 @@
 services:
   rc10:
+    image: ${RC10_IMAGE:-rc10_amp-rc10}
     build:
       context: .
       args:
@@ -29,7 +30,7 @@ services:
       start_period: 30s
     command: bash -c "source /opt/ros/jazzy/setup.bash && colcon build --symlink-install && source install/setup.bash && ros2 launch rc10_bringup bringup.launch.py mode:=$${RC10_MODE:-mock} gui:=$${RC10_GUI:-true}"
   amp-bridge:
-    image: rc10_amp-rc10
+    image: ${RC10_IMAGE:-rc10_amp-rc10}
     network_mode: service:rc10
     depends_on:
       rc10:

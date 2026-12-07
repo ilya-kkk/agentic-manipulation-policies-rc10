@@ -1,0 +1,29 @@
+{
+  "remote_reference": "ac76c61bc9c9aeb96ae1457505bf77d712541483",
+  "local_source_checkpoint": "982cad3",
+  "apple_pin": "d887c5f2accb258a633cd6d3db308adc677a7a27",
+  "archive": "logs/20261207-190620-agent-logs.zip",
+  "archive_sha256": "7275ae07d78258e205591721a58045bff37176f0a915330a98cd11832dc7ba7b",
+  "archive_findings": {
+    "model": "qwen/qwen3.8-flash",
+    "elapsed_s": 581.652,
+    "cost_usd": 0.020474,
+    "llm_requests": 52,
+    "work_turns": 50,
+    "unknown_empty_tool_errors": 30,
+    "python_errors": 6,
+    "motion_intervals": 0,
+    "termination_reason": "turn_limit",
+    "independent_evaluation": "not_evaluated"
+  },
+  "running_environment_observed_before_edits": {
+    "agent_image": "sha256:297314e75cc7564fa3eb929e82d28eb135c9971ed0432531740943c5daa5ba5a",
+    "bridge_and_sim_image": "sha256:d4c33488da8c79b489593b110eee0efb340cab23505f36e3c0f31d5ebfd7c709",
+    "dashboard_image": "sha256:ac40c9ce5aa3fb8a13bed4e2a2b51571d40bfafda6c23f0a7241ab9582ee3815",
+    "agent_code_mount": "agent/rc10_amp -> /opt/rc10/rc10_amp",
+    "bridge_checkout_mount": ". -> /ws",
+    "bridge_upstream_mount_at_start": ".runtime/ml-amp/src -> /ws/.runtime/ml-amp/src",
+    "agent_sdk_packaging_sha256": "defbbb8d1e3b595b96214440a91e05f9dd979b8b9347d9cfc9d4cbbd87dff5bb",
+    "pristine_apple_sdk_sha256": "db2e8f1106a3d0b3b042e5e012b816eab7ff8c25dd4eef2fcd87010cbc1cd42e"
+  }
+}

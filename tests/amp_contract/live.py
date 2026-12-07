@@ -90,9 +90,12 @@ class Contract(unittest.TestCase):
         self.assertIsInstance(bare["collision_free"], bool)
         self.assertIsInstance(single["in_limits"], bool)
         self.assertEqual([row["collision_free"] for row in batch], [single["collision_free"]] * 2)
+        empty = self.ep.check(held=False)
+        self.assertIsInstance(empty["collision_free"], bool)
+        self.assertIsNone(empty["min_clearance_m"])
         with self.assertRaises(HarnessError) as caught:
-            self.ep.check(held=False)
-        self.assertIn("unsupported", str(caught.exception).lower())
+            self.ep.check(held="unknown-contract-object")
+        self.assertIn("unknown object", str(caught.exception).lower())
 
     def test_ik(self):
         pose = self.obs["robot"]["tcp_pose"]
@@ -103,6 +106,9 @@ class Contract(unittest.TestCase):
         missing = self.ep.ik([2.5, 2.5, 2.5, 1, 0, 0, 0], max=1)
         self.assertFalse(missing["reachable"], missing)
         self.assertFalse(any(item["pos_err_mm"] < 50 for item in missing["solutions"]))
+        self.assertIn("limit_margin_rad", solved["solutions"][0])
+        self.assertEqual([row["reachable"] for row in self.ep.ik_batch([pose, [2.5, 2.5, 2.5, 1, 0, 0, 0]])],
+                         [True, False])
 
     def test_semantic_edit(self):
         points = np.array([[.70, .1, .34], [.71, .1, .34], [.70, .11, .34]])
