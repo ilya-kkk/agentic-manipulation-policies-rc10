@@ -1,0 +1,30 @@
+{
+  "launch": false,
+  "started": false,
+  "compose_project": "rc10_amp",
+  "compose_down_invoked": false,
+  "reasons": [
+    "rc10_amp simulator is already running and the host is already using swap (4308484096 bytes); a second Gazebo Harmonic was not started"
+  ],
+  "planned_ros_domain_id": "91",
+  "planned_gz_partition_prefix": "rc10_eval_",
+  "running_project_ros_domain_id": "87",
+  "lock_path": "/tmp/rc10-amp-sim.lock",
+  "lock_held": false,
+  "lock_holder": null,
+  "mem_available_bytes": 10655100928,
+  "swap_total_bytes": 8589930496,
+  "swap_free_bytes": 4281446400,
+  "swap_used_bytes": 4308484096,
+  "simulator_container": "rc10_amp-rc10-1",
+  "simulator_running": true,
+  "simulator_status": "Up 7 hours (unhealthy)",
+  "simulator_memory_bytes": 2844342091,
+  "docker_error": null,
+  "read_only_commands": [
+    "docker ps --format {{.Names}}\t{{.Status}}",
+    "docker stats --no-stream --format {{.MemUsage}} rc10_amp-rc10-1"
+  ],
+  "launch_commands": [],
+  "pid": 2145536
+}

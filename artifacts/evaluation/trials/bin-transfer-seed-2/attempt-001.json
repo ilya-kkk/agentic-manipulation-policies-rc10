@@ -1,0 +1,60 @@
+{
+  "trial_id": "bin-transfer-seed-2",
+  "scene_id": "bin-transfer",
+  "seed": 2,
+  "model_configuration": "scripted-sdk",
+  "runtime_status": "not_started",
+  "termination_reason": "reset_not_confirmed: no measurement source; journal_missing; rc10_amp simulator is already running and the host is already using swap (4308484096 bytes); a second Gazebo Harmonic was not started",
+  "agent_report": null,
+  "evaluation_result": "not_evaluated",
+  "measurements": {
+    "trial_started": false,
+    "reset_confirmed": false,
+    "reset_reason": "reset_not_confirmed: no measurement source; journal_missing; rc10_amp simulator is already running and the host is already using swap (4308484096 bytes); a second Gazebo Harmonic was not started",
+    "reset_commanded": false,
+    "reset_position_error_m": null,
+    "reset_orientation_error_rad": null,
+    "object_position_m": null,
+    "object_orientation_xyzw": null,
+    "tcp_position_m": null,
+    "finger_gap_m": null,
+    "outside_m": null,
+    "in_container": null,
+    "still_held": null,
+    "thresholds": {
+      "max_outside_m": 0.005,
+      "still_held_tcp_distance_m": 0.04,
+      "pinch_gap_min_m": 0.015,
+      "pinch_gap_max_m": 0.055,
+      "reset_position_tolerance_m": 0.01,
+      "reset_orientation_tolerance_rad": 0.15,
+      "container_lo_m": [
+        0.535,
+        0.17500000000000002,
+        0.32
+      ],
+      "container_hi_m": [
+        0.745,
+        0.385,
+        0.37
+      ],
+      "cube_size_m": 0.04,
+      "success_rule": "every corner of the cube is inside the bin inner volume within max_outside_m, and the finger-gap measurement is not still_held"
+    },
+    "missing": [
+      "reset_measurement",
+      "object_position_m",
+      "object_orientation_xyzw",
+      "tcp_position_m",
+      "finger_gap_m"
+    ]
+  },
+  "failure_categories": [
+    "scene_not_reset",
+    "runtime_incomplete",
+    "not_evaluated"
+  ],
+  "artifact_references": [
+    "bin-transfer-seed-2/attempt-001.json"
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "agent": "evaluation",
+  "branch": "feature/evaluation",
+  "parent": "2b0f62d2f8d3135776f8583a1bd561258a91bc39",
+  "integrated": false,
+  "model_configuration": "scripted-sdk",
+  "original_sdk_invoked": false,
+  "paid_llm_called": false,
+  "paid_llm_basis": "rc10_evals contains no HTTP client and the batch command does not call OpenRouter. tests/evaluation/test_isolation.py checks that.",
+  "live_simulator_started": false,
+  "compose_project": "rc10_amp",
+  "compose_project_stopped": false,
+  "physical_transfers_run": 0,
+  "slots": 5,
+  "runner_exit_code_is_evaluation": false,
+  "evaluation_counts": {
+    "pass": 0,
+    "fail": 0,
+    "not_evaluated": 5
+  },
+  "thresholds_before_run": {
+    "max_outside_m": 0.005,
+    "still_held_tcp_distance_m": 0.04,
+    "pinch_gap_min_m": 0.015,
+    "pinch_gap_max_m": 0.055,
+    "reset_position_tolerance_m": 0.01,
+    "reset_orientation_tolerance_rad": 0.15,
+    "container_lo_m": [0.535, 0.175, 0.32],
+    "container_hi_m": [0.745, 0.385, 0.37],
+    "cube_size_m": 0.04
+  },
+  "preflight": {
+    "launch": false,
+    "started": false,
+    "lock_path": "/tmp/rc10-amp-sim.lock",
+    "lock_held": false,
+    "lock_created": false,
+    "planned_ros_domain_id": "91",
+    "planned_gz_partition_prefix": "rc10_eval_",
+    "running_project_ros_domain_id": "87",
+    "mem_available_bytes": 10655100928,
+    "swap_used_bytes": 4308484096,
+    "swap_total_bytes": 8589930496,
+    "simulator_container": "rc10_amp-rc10-1",
+    "simulator_running": true,
+    "simulator_status": "Up 7 hours (unhealthy)",
+    "simulator_memory_bytes": 2844342091,
+    "docker_error": null,
+    "reason": "rc10_amp simulator is already running and the host is already using swap (4308484096 bytes); a second Gazebo Harmonic was not started"
+  },
+  "manipulation_journal_dir": "artifacts/manipulation/pick-place-trials",
+  "manipulation_journal_present": false,
+  "trials": [
+    {
+      "trial_id": "bin-transfer-seed-1",
+      "seed": 1,
+      "object_id": "cube_red",
+      "runtime_status": "not_started",
+      "evaluation_result": "not_evaluated",
+      "failure_categories": ["scene_not_reset", "runtime_incomplete", "not_evaluated"],
+      "artifact": "artifacts/evaluation/trials/bin-transfer-seed-1/attempt-001.json"
+    },
+    {
+      "trial_id": "bin-transfer-seed-2",
+      "seed": 2,
+      "object_id": "cube_green",
+      "runtime_status": "not_started",
+      "evaluation_result": "not_evaluated",
+      "failure_categories": ["scene_not_reset", "runtime_incomplete", "not_evaluated"],
+      "artifact": "artifacts/evaluation/trials/bin-transfer-seed-2/attempt-001.json"
+    },
+    {
+      "trial_id": "bin-transfer-seed-3",
+      "seed": 3,
+      "object_id": "cube_blue",
+      "runtime_status": "not_started",
+      "evaluation_result": "not_evaluated",
+      "failure_categories": ["scene_not_reset", "runtime_incomplete", "not_evaluated"],
+      "artifact": "artifacts/evaluation/trials/bin-transfer-seed-3/attempt-001.json"
+    },
+    {
+      "trial_id": "bin-transfer-seed-4",
+      "seed": 4,
+      "object_id": "cube_red",
+      "runtime_status": "not_started",
+      "evaluation_result": "not_evaluated",
+      "failure_categories": ["scene_not_reset", "runtime_incomplete", "not_evaluated"],
+      "artifact": "artifacts/evaluation/trials/bin-transfer-seed-4/attempt-001.json"
+    },
+    {
+      "trial_id": "bin-transfer-seed-5",
+      "seed": 5,
+      "object_id": "cube_red",
+      "runtime_status": "not_started",
+      "evaluation_result": "not_evaluated",
+      "failure_categories": ["scene_not_reset", "runtime_incomplete", "not_evaluated"],
+      "artifact": "artifacts/evaluation/trials/bin-transfer-seed-5/attempt-001.json"
+    }
+  ],
+  "commands": [
+    {
+      "command": "PYTHONPATH=. python3 -m unittest discover -s tests/evaluation -t tests/evaluation",
+      "exit_code": 0,
+      "tests": 72
+    },
+    {
+      "command": "PYTHONPATH=. python3 -m rc10_evals --model-configuration scripted-sdk --output artifacts/evaluation/trials --preflight artifacts/evaluation/preflight.json",
+      "exit_code": 0,
+      "note": "exit code 0 means the runner wrote the slot files; it is not the evaluation result"
+    }
+  ],
+  "claims_refused": [
+    "Five physical transfers were not run and are not scored pass.",
+    "A missing manipulation journal was not treated as success.",
+    "An agent report is stored and is not the verdict.",
+    "Process exit code 0 was not copied into evaluation_result.",
+    "OpenRouter was not called.",
+    "Gazebo ground truth was not added to agent, perception, or dashboard code.",
+    "No object was teleported during a scored trial; no scored trial started.",
+    "Compose project rc10_amp was not stopped.",
+    "The sim lock was free and was not taken, because no second simulator was started.",
+    "Failed and not_evaluated attempts are retained; history is not filtered to pass.",
+    "No extra benchmark type was added beyond the five bin-transfer starts."
+  ]
+}
