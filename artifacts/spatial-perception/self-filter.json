@@ -1,0 +1,21 @@
+{
+  "finger_spheres": 432,
+  "robot_inflate_m": 0.02,
+  "inflate_was_not_changed": true,
+  "distance_agreement": 1.0,
+  "inside": {
+    "removed_fraction": 1.0,
+    "points": 50
+  },
+  "near_finger": {
+    "removed_fraction": 1.0,
+    "points": 50
+  },
+  "clear_of_inflate": {
+    "removed_fraction": 0.0,
+    "points": 50
+  },
+  "self_filter_clean_points": 50,
+  "direction_clearance_m": 0.03996427264331128,
+  "note": "near_finger is 10 mm outside one finger sphere. robot_inflate is Apple's 0.02 m and was not edited. clear_of_inflate is 60 mm outside that sphere."
+}
