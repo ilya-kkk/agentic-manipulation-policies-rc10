@@ -1,0 +1,31 @@
+{
+  "kind": "synthetic_roundtrip",
+  "not_a_robot_calibration": true,
+  "criteria_unchanged": {
+    "static_mm": 5.0,
+    "dynamic_mm": 10.0
+  },
+  "threshold_adjusted_after_measurement": false,
+  "within_static_criterion": null,
+  "within_dynamic_criterion": null,
+  "reason": "no physical or Gazebo camera was observed; the round trip only checks the evaluator's own pinhole math",
+  "suggested_threshold_mm": null,
+  "pixel_from_3d_and_back_mm": {
+    "count": 40,
+    "mean_mm": 2.0503283889740177e-13,
+    "p50_mm": 2.077037090527612e-13,
+    "p95_mm": 3.207151614327701e-13,
+    "max_mm": 3.7341307954279785e-13
+  },
+  "repeated_cloud_mm": {
+    "count": 40,
+    "mean_mm": 0.0,
+    "p50_mm": 0.0,
+    "p95_mm": 0.0,
+    "max_mm": 0.0
+  },
+  "tcp_mm": null,
+  "control_object_mm": null,
+  "wrist_motion_mm": null,
+  "j1_motion_mm": null
+}

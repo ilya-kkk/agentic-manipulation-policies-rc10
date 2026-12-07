@@ -1,0 +1,81 @@
+{
+  "repeat": [
+    "obj1"
+  ],
+  "noise_1mm": [
+    "obj1"
+  ],
+  "moved": {
+    "before": "obj1",
+    "after": [
+      "obj1"
+    ],
+    "notes": [
+      "0 robot points removed",
+      "1 objects from 52592 points in 49 ms",
+      "obj2 re-associated with obj1 (0.7 cm from where it was, 100% footprint overlap)"
+    ],
+    "kept": true,
+    "match": {
+      "matched": 1,
+      "errors_mm": [
+        4.277912805178792
+      ],
+      "max_mm": 4.277912805178792,
+      "pairs": [
+        {
+          "id": "obj1",
+          "error_mm": 4.277912805178792,
+          "label": "red \u00b7 4x4x5 cm"
+        }
+      ],
+      "object_count": 1,
+      "center_count": 1
+    }
+  },
+  "released": {
+    "before": "obj1",
+    "after": [
+      "obj1"
+    ],
+    "kept": true,
+    "notes": [
+      "0 robot points removed",
+      "1 objects from 62420 points in 47 ms",
+      "obj2 re-associated with obj1 (0.7 cm from where it was, 100% footprint overlap)"
+    ],
+    "held": {
+      "grip_state": "open",
+      "object_id": null,
+      "source": "amp.perception.held"
+    }
+  },
+  "moving_camera": {
+    "ids_before": [
+      "obj1"
+    ],
+    "match": {
+      "matched": 1,
+      "errors_mm": [
+        4.333305074242863
+      ],
+      "max_mm": 4.333305074242863,
+      "pairs": [
+        {
+          "id": "obj1",
+          "error_mm": 4.333305074242863,
+          "label": "red \u00b7 4x4x5 cm"
+        }
+      ],
+      "object_count": 1,
+      "center_count": 1
+    },
+    "ids": [
+      "obj1"
+    ],
+    "notes": [
+      "0 robot points removed",
+      "1 objects from 47536 points in 38 ms"
+    ]
+  }
+}
