@@ -29,9 +29,10 @@ from rclpy.serialization import deserialize_message
 from sensor_msgs.msg import CameraInfo, Image, JointState, PointCloud2
 from tf2_ros import Buffer, TransformListener
 
-from rc10_examples.client import ARM, FINGERS, RC10
+from rc10_examples.client import ARM, FINGERS, MotionResult, RC10
 
 from .cartesian import gripper_bit, gripper_changes, gripper_track, motion_slices, request_key, sample_path, slice_samples
+from .episode import EpisodeManager, LifecycleError, arm_drift
 from .plans import CONSUMED, CANCELLED, FAILED, INVALIDATED, PlanRecord, PlanRegistry
 from builtin_interfaces.msg import Duration
 from trajectory_msgs.msg import JointTrajectoryPoint
@@ -142,6 +143,7 @@ class Bridge:
         self.joints = None
         self.lock = threading.Lock()
         self.registry = PlanRegistry(ttl=float(os.environ.get("AMP_PLAN_TTL_S", "60")))
+        self.episodes = EpisodeManager()
         self.motion_epoch = 0
         self.contact_object = None
         self.acm_previous = {}
@@ -600,6 +602,7 @@ class Bridge:
             "gripper": {"cmd": cmd, "measured": measured, "gap_m": gap},
             "cameras": cameras, "highlight": highlight,
             "recording": self.recorder.active(),
+            "episode": self.episodes.snapshot(),
             "stamp": now,
         }
         # Cube poses are for the lab view only. The agent routes never receive them.
@@ -716,36 +719,67 @@ class Bridge:
             "cameras": cameras,
         }
 
-    def _request_departs(self, start_pose, waypoints, planned):
-        """True when any requested or sampled pose leaves the start, not only the last one."""
+    def _departure(self, start_pose, waypoints, planned):
+        """Largest translation in metres and rotation in radians along the request."""
         origin = np.asarray(start_pose[:3], float)
         start_q = np.asarray(start_pose[3:], float)
+        moved, turned = 0.0, 0.0
 
-        def leaves(pos, quat):
-            if float(np.linalg.norm(np.asarray(pos, float) - origin)) >= 0.002:
-                return True
+        def measure(pos, quat):
+            nonlocal moved, turned
+            moved = max(moved, float(np.linalg.norm(np.asarray(pos, float) - origin)))
             quat = np.asarray(quat, float)
             delta = Rotation.from_quat(quat[[1, 2, 3, 0]]) * Rotation.from_quat(start_q[[1, 2, 3, 0]]).inv()
-            return float(delta.magnitude()) >= 0.02
+            turned = max(turned, float(delta.magnitude()))
 
         for wp in waypoints:
-            if leaves(wp["pos"], wp["quat"]):
-                return True
+            measure(wp["pos"], wp["quat"])
         for row in planned or []:
-            if leaves(row[:3], row[3:7]):
-                return True
-        return False
+            measure(row[:3], row[3:7])
+        return moved, turned
+
+    def _motion_class(self, start_pose, waypoints, planned):
+        """move, too_small, or hold. A non-zero request below 2 mm is a refusal, not a hold."""
+        moved, turned = self._departure(start_pose, waypoints, planned)
+        if moved >= 0.002 or turned >= 0.02:
+            return "move"
+        if moved > 1e-4 or turned > 1e-3:
+            return "too_small"
+        return "hold"
 
     def _arm_drift(self, expected, joint_state):
         positions = dict(zip(joint_state.name, joint_state.position))
-        drift = {name: float(positions[name]) - float(value)
-                 for name, value in expected if name in ARM and name in positions}
-        if not drift:
-            return None
-        worst = max(drift, key=lambda name: abs(drift[name]))
-        if abs(drift[worst]) > 0.01:
-            return worst, drift[worst]
-        return None
+        return arm_drift(expected, positions, ARM)
+
+    def _joints_settled(self):
+        """True when fresh arm samples stay within 0.004 rad for about a second."""
+        seen = []
+        deadline = time.monotonic() + 2.5
+        while time.monotonic() < deadline and len(seen) < 5:
+            try:
+                seen.append(self.q()[0])
+            except Exception:
+                return False
+            time.sleep(0.12)
+        if len(seen) < 5:
+            return False
+        span = max(max(abs(a - b) for a, b in zip(seen[0], row)) for row in seen[1:])
+        return span < 0.004
+
+    def _phase_gate(self, label):
+        path = Path("/tmp/rc10-phase-gate")
+        if not path.exists():
+            return
+        path.write_text(label)
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            if self.motion_epoch != getattr(self, "_epoch", self.motion_epoch):
+                raise RuntimeError("cancelled")
+            if path.read_text().strip() == "go":
+                path.write_text("")
+                return
+            time.sleep(0.02)
+        raise RuntimeError("phase gate timed out")
 
     def _arm_plan(self, times, rows, positions, scene):
         trajectory = RobotTrajectory()
@@ -781,6 +815,10 @@ class Bridge:
     def preview(self, waypoints, interp="minjerk", speed_scale=None, motion_mode="cartesian"):
         if self.mode == "over":
             raise RuntimeError("the episode is over")
+        try:
+            self.episodes.operation("preview")
+        except LifecycleError as exc:
+            raise RuntimeError(str(exc)) from exc
         state = self.robot.get_robot_state()
         positions = dict(zip(state.joint_state.name, state.joint_state.position))
         q_now = [positions[n] for n in ARM]
@@ -833,10 +871,14 @@ class Bridge:
             else:
                 raise ValueError("expected cartesian path or single free_space goal")
             start_pose = np.asarray(self.geometry.query(positions, ARM)["tcp_pose"], float)
-            departs = self._request_departs(start_pose, waypoints, planned)
+            motion = self._motion_class(start_pose, waypoints, planned)
+            if motion == "too_small":
+                return self._refuse(
+                    "below_resolution",
+                    "requested motion is below 2 mm or 0.02 rad and was not executed",
+                    q_now)
             grips = bool(gripper_changes(cmd, waypoints))
-            # A path that leaves and comes back still departs. Only a request that
-            # never leaves the start pose, and does not change the gripper, is a hold.
+            departs = motion == "move"
             if not departs:
                 phases = [item for item in phases if item[0] != "arm"]
             if not departs and not grips:
@@ -844,7 +886,7 @@ class Bridge:
                 phases = [("hold", duration)] if duration >= 0.05 else []
             if not phases:
                 raise ValueError("trajectory has no motion")
-            stationary = not departs and not grips
+            stationary = motion == "hold"
             times, qs, samples = self._path_report(times, qs)
             plan_id = uuid.uuid4().hex[:12]
             scene = scene if scene is not None else ()
@@ -911,6 +953,10 @@ class Bridge:
         There is no fallback to the most recent preview. A missing id is a new request.
         """
         waypoints = waypoints or []
+        try:
+            self.episodes.operation("execute")
+        except LifecycleError as exc:
+            raise RuntimeError(str(exc)) from exc
         if not plan_id:
             preview = self.preview(waypoints, interp, speed_scale, motion_mode)
             if not preview["ok"]:
@@ -929,14 +975,23 @@ class Bridge:
         entry = self.registry.claim(plan_id, self.episode_token or "")
         before, _ = self.q()
         epoch = self.motion_epoch
+        self._epoch = epoch
         self.activity = "executing"
         dispatched = []
         revalidated = False
         outcome = FAILED
         try:
+            if self.episodes.snapshot()["status"] in (
+                    "CANCELLING", "CANCELLED", "FINISHED", "STOP_UNCONFIRMED", "FAILED", "FINISHING"):
+                raise RuntimeError("the episode is over")
+            state = self.robot.get_robot_state()
+            drift = self._arm_drift(entry.initial_robot_state, state.joint_state)
+            if drift:
+                name, amount = drift
+                raise ValueError(f"Robot state changed since planning: {name} {amount:+.5f}")
             if self.motion_epoch != epoch or self.mode == "over":
                 raise RuntimeError("cancelled" if self.motion_epoch != epoch else "the episode is over")
-            for phase in entry.execution_phases:
+            for index, phase in enumerate(entry.execution_phases):
                 if self.motion_epoch != epoch:
                     raise RuntimeError("cancelled")
                 if self.mode == "over":
@@ -963,9 +1018,11 @@ class Bridge:
                     sent = self._dispatch(phase[1], epoch)
                     revalidated = revalidated or sent["revalidated"]
                     dispatched.append(sent)
+                self._phase_gate(f"after-{index}-{phase[0]}")
             outcome = CONSUMED
         except Exception as exc:
-            cancelled = self.motion_epoch != epoch or str(exc) == "cancelled" or "status 5" in str(exc)
+            cancelled = (self.motion_epoch != epoch or getattr(exc, "kind", "") == "cancelled"
+                         or str(exc) == "cancelled")
             outcome = CANCELLED if cancelled else FAILED
             tcp = self._tcp_xyzq()
             where = f"; arm stopped at tcp [{tcp[0]:.3f}, {tcp[1]:.3f}, {tcp[2]:.3f}]" if tcp else ""
@@ -1037,6 +1094,11 @@ class Bridge:
 
     def gripper(self, closed, manage_activity=True):
         if manage_activity:
+            try:
+                self.episodes.operation("gripper")
+            except LifecycleError as exc:
+                raise RuntimeError(str(exc)) from exc
+        if manage_activity:
             self.activity = "executing"
         target = 0.0 if closed else OPEN
         try:
@@ -1069,6 +1131,10 @@ class Bridge:
         return {"ok": True, "message": self.last["message"], "observation": self.observe()}
 
     def home(self):
+        try:
+            self.episodes.operation("home")
+        except LifecycleError as exc:
+            raise RuntimeError(str(exc)) from exc
         self.activity = "executing"
         try:
             plan = self.robot.plan_joints(dict(zip(ARM, self.ready)))
@@ -1083,14 +1149,47 @@ class Bridge:
         return {"ok": True, "message": "ready pose", "observation": self.observe()}
 
     def stop(self):
-        # Bump the epoch before cancelling the goal so a multi-phase execute cannot
-        # start the next phase after this returns.
+        """Agent stop. Ends the current operation and leaves the episode open once motion is still."""
+        self.episodes.agent_stop()
         self.motion_epoch += 1
+        self._epoch = -1
         cancelled = self.robot.cancel()
+        settled = self._joints_settled()
+        if settled:
+            self.episodes.resume_after_agent_stop()
+            self.robot._cancel_flag.clear()
+            status = "RUNNING"
+        else:
+            self.episodes.begin_dashboard_cancel()
+            self.episodes.resolve_cancel(False)
+            self.mode = "over"
+            status = "STOP_UNCONFIRMED"
         self.activity = "idle"
         self.last = {"kind": "stop", "status": "stopped", "n_steps": 0,
-                     "message": "cancel requested" if cancelled else "idle"}
-        return {"ok": True, "cancelled": cancelled, "message": self.last["message"]}
+                     "message": "cancel requested" if cancelled or settled else "stop unconfirmed"}
+        return {"ok": settled, "cancelled": bool(cancelled), "motion_stopped": settled,
+                "status": status, "message": self.last["message"]}
+
+    def cancel_episode(self):
+        """Dashboard stop. Closes the episode after the arm is measured still."""
+        entered = self.episodes.begin_dashboard_cancel()
+        if entered != "CANCELLING":
+            return {"ok": entered in ("CANCELLED", "FINISHED"), "status": entered,
+                    "motion_stopped": entered == "CANCELLED", "cancelled": False,
+                    "message": f"episode is {entered}"}
+        self.motion_epoch += 1
+        self._epoch = -1
+        self.robot.cancel()
+        self.registry.invalidate_all()
+        settled = self._joints_settled()
+        final = self.episodes.resolve_cancel(settled)
+        self.mode = "over"
+        self.activity = "idle"
+        self.last_preview = None
+        message = "episode cancelled" if final == "CANCELLED" else "stop unconfirmed"
+        self.last = {"kind": "cancel", "status": final, "n_steps": 0, "message": message}
+        return {"ok": final == "CANCELLED", "status": final, "motion_stopped": settled,
+                "cancelled": settled, "message": message}
 
     def _nearest_scene_object(self):
         tcp = self.robot.get_tcp_pose().pose.position
@@ -1498,12 +1597,24 @@ class Handler(BaseHTTPRequestHandler):
             b.motion_seconds = 0.
             b.motions = 0
             b.registry.invalidate_all()
-            self._json(200, {"ok": True, "instruction": b.instruction, "token": b.episode_token})
+            try:
+                b.episodes.open(b.episode_token)
+            except LifecycleError as exc:
+                raise RuntimeError(str(exc)) from exc
+            b.robot._cancel_flag.clear()
+            self._json(200, {"ok": True, "instruction": b.instruction, "token": b.episode_token,
+                             "status": b.episodes.snapshot()["status"]})
         elif parts == ["_episode", "finish"]:
+            try:
+                status = b.episodes.finish()
+            except LifecycleError as exc:
+                raise RuntimeError(str(exc)) from exc
             b.mode = "over"
             b.registry.invalidate_all()
             b.last_preview = None
-            self._json(200, {"ok": True, "state": "over"})
+            self._json(200, {"ok": True, "state": "over", "status": status})
+        elif parts == ["_episode", "cancel"]:
+            self._json(200, b.cancel_episode())
         elif parts == ["api", "agent", "wait"]:
             until = body.get("until", "idle")
             timeout = float(body.get("timeout_s", 120))

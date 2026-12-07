@@ -7,7 +7,8 @@ const TARGET = new THREE.Vector3(0.42, 0.0, 0.28);
 const LABELS = {
   idle: "Idle", starting: "Starting", observing: "Observing", thinking: "Thinking",
   planning: "Planning", executing: "Executing", completed: "Runtime completed", failed: "Failed",
-  cancelling: "Cancelling", cancelled: "Cancelled",
+  cancelling: "Cancelling", cancelled: "Cancelled", stop_unconfirmed: "Stop unconfirmed",
+  finishing: "Finishing", finished: "Finished",
 };
 const RUNNING = new Set(["starting", "observing", "thinking", "planning", "executing", "cancelling"]);
 
@@ -501,8 +502,13 @@ document.querySelector("#stop").onclick = async () => {
   setPhase("cancelling");
   const res = await fetch("/api/stop", { method: "POST" });
   const body = await res.json();
+  const motion = body.motion || {};
+  const stopped = String(motion.status || "").toLowerCase();
   if (body.task) showTask(body.task);
-  else if (!task || !RUNNING.has(task.status)) setPhase("idle");
+  if (stopped === "stop_unconfirmed") setPhase("stop_unconfirmed");
+  else if (stopped === "cancelled") setPhase("cancelled");
+  else if (stopped === "cancelling") setPhase("cancelling");
+  else if (!task || !RUNNING.has(task.status)) setPhase(stopped || "idle");
 };
 
 pollHealth();

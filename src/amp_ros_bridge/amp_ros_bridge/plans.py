@@ -12,6 +12,23 @@ INVALIDATED = "INVALIDATED"
 FAILED = "FAILED"
 CANCELLED = "CANCELLED"
 
+def _freeze_waypoints(waypoints):
+    """Numeric tuples only. Mutating the caller's dicts cannot change a stored plan."""
+    frozen = []
+    for wp in waypoints:
+        if isinstance(wp, tuple):
+            frozen.append(wp)
+            continue
+        grip = wp.get("gripper")
+        frozen.append((
+            round(float(wp["t"]), 6),
+            tuple(round(float(v), 6) for v in wp["pos"]),
+            tuple(round(float(v), 6) for v in wp["quat"]),
+            None if grip is None else round(float(grip), 6),
+        ))
+    return tuple(frozen)
+
+
 _TRANSITIONS = {
     READY: {EXECUTING, EXPIRED, INVALIDATED},
     EXECUTING: {CONSUMED, FAILED, CANCELLED},
@@ -59,7 +76,7 @@ class PlanRegistry:
                 plan_id=record.plan_id, episode_id=record.episode_id,
                 created_monotonic=now, expires_monotonic=now + self.ttl,
                 request_fingerprint=record.request_fingerprint,
-                requested_waypoints=tuple(record.requested_waypoints),
+                requested_waypoints=_freeze_waypoints(record.requested_waypoints),
                 interpolation=record.interpolation, speed_scale=record.speed_scale,
                 motion_mode=record.motion_mode,
                 initial_robot_state=tuple(record.initial_robot_state),

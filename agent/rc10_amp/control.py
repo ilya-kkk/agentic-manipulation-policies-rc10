@@ -71,7 +71,7 @@ def bridge_json(path, body, timeout=8):
 
 
 def bridge_stop():
-    return bridge_json("/api/stop", {})
+    return bridge_json("/_episode/cancel", {}, timeout=15)
 
 
 def session_dir(task):

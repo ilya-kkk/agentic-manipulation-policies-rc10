@@ -115,9 +115,11 @@ ros2 run rc10_tests obstacle.py
 
 `acceptance.py` пишет JSON и графики суставов в `artifacts/`. Полный прогон — `suite.py`. Разбор критериев: `VERIFICATION.md`.
 
+Остановка текущей операции — `POST /api/stop`. Остановка всего эпизода с пульта — `POST /_episode/cancel`. Проверки этого поведения: `make test-unit` и `make test-stop`.
+
 ## Агент Apple AMP
 
-Агент не говорит с контроллерами, топиками управления и Gazebo. Он пишет Python в песочнице Apple AMP (`amp1_basic`, commit `d887c5f2accb258a633cd6d3db308adc677a7a27`). Этот Python видит только локальный шлюз, а шлюз проксирует вызовы в мост. Мост планирует один TCP-waypoint через MoveIt и исполняет только проверенную траекторию. Подробности и отличия от min-jerk Apple — в `ARCHITECTURE.md`.
+Агент не говорит с контроллерами, топиками управления и Gazebo. Он пишет Python в песочнице Apple AMP (`amp1_basic`, commit `d887c5f2accb258a633cd6d3db308adc677a7a27`). Этот Python видит только локальный шлюз, а шлюз проксирует вызовы в мост. Мост принимает несколько TCP-waypoint, хранит несколько preview и исполняет тот план, чей id передал SDK. Подробности и отличия от min-jerk Apple — в `ARCHITECTURE.md`.
 
 Ключ OpenRouter кладётся в файл, который не коммитится:
 

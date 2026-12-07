@@ -2,6 +2,14 @@
 
 Baseline commit `fd165059c2eecb8600b185b399212d2f3af3e4cc`. Apple AMP `d887c5f2accb258a633cd6d3db308adc677a7a27`. Measurements are from Gazebo on 2026-12-07. A paid model was not run again.
 
+## Gate 2 — episode stop
+
+`EpisodeManager` in `src/amp_ros_bridge/amp_ros_bridge/episode.py` is the lifecycle. `POST /api/stop` stops the current operation and leaves the episode running. `POST /_episode/cancel` is the dashboard stop: it is not on the agent token allowlist. A stop is `motion_stopped` only after five arm samples stay within 0.004 rad. Otherwise the episode becomes `STOP_UNCONFIRMED` and a new episode is refused.
+
+Requests smaller than 2 mm or 0.02 rad, and larger than numerical noise, are refused with `below_resolution`. They are not turned into a successful hold.
+
+Live results are in `artifacts/gate-02/result.json`. STOP-001 moved 15.3 mm of an 84 mm remainder and the controller returned status 5. STOP-002 stopped after the first arm phase: one arm goal, no gripper goal. A gripper preview made at A was refused after the arm had moved. These tests ran on the already running simulator, not a separate Compose project.
+
 ## Contract suite
 
 Command, inside the AMP image, against an isolated simulator:

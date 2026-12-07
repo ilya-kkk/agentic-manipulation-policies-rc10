@@ -214,7 +214,7 @@ def cancel_task(task_id: str):
 def stop():
     motion = {}
     try:
-        motion = fetch_json(BRIDGE + "/api/stop", method="POST", body={}, timeout=8)
+        motion = fetch_json(BRIDGE + "/_episode/cancel", method="POST", body={}, timeout=15)
     except HTTPException as exc:
         motion = {"ok": False, "message": str(exc.detail)}
     active = {}

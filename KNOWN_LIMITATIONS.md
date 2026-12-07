@@ -2,6 +2,14 @@
 
 These are open after the 2026-12-07 contract run. They are not hidden by a passing test.
 
+## Episode stop
+
+Agent `stop()` and dashboard `POST /_episode/cancel` are different. The second one is not callable with the episode token. A cancel that cannot be confirmed from joint samples becomes `STOP_UNCONFIRMED` and blocks the next episode. This is a software stop in simulation, not a certified hardware stop.
+
+The pending-goal race is handled in `RC10.execute_plan` by keeping the goal future until the handle arrives, then cancelling it if Stop won the race. That path was not driven by a delayed test action server.
+
+Automated tests in this gate used the simulator that was already running. A second Gazebo project was not started.
+
 ## Motion
 
 Cartesian waypoints are followed by numerical IK seeded from the previous sample, then checked by MoveIt. This is not Apple's original controller-step sampler. `free_space` is an RC10 extension: one goal, and MoveIt chooses the route.

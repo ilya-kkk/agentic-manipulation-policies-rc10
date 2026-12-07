@@ -26,6 +26,10 @@ RC10 в Gazebo
 
 Агентный цикл `amp.agents.run`, клиент `openai_chat`, песочница bubblewrap, SDK `src/amp/harnesses/_sdk_amp1_basic/robolab_harness` и справочник `reference.md`. Harness — `amp1_basic`. Перед вызовом `rc10_amp` добавляет в тело запроса поле reasoning, которого у этих id в клиенте Apple нет, и дописывает в конец системного сообщения `agent/rc10_amp/bridge_prompt.md`. Этот текст описывает кадр MoveIt `world`, три камеры RC10 и расширение `free_space`. Исходный промпт AMP не заменяется. Исходники AMP не менялись.
 
+## Эпизод и остановка
+
+`EpisodeManager` хранит состояние эпизода: `READY`, `RUNNING`, `CANCELLING`, `FINISHING`, `FINISHED`, `CANCELLED`, `FAILED`, `STOP_UNCONFIRMED`. `POST /api/stop` — остановка текущей операции, эпизод остаётся `RUNNING`, если суставы замерли. `POST /_episode/cancel` — остановка всего эпизода с пульта. Токен эпизода этот маршрут не открывает. Пока статус `STOP_UNCONFIRMED` или `CANCELLING`, новый эпизод не начинается.
+
 ## Что написано здесь
 
 `amp_ros_bridge` отвечает на маршруты, которые этот SDK уже вызывает: наблюдение, кадры, глубина, облако TLF1, pick, FK/IK, check, preview, execute, gripper, home, stop, segment. Пакет `rc10_amp` готовит `episode.json`, `agent_config.json` и файл моделей, дописывает `bridge_prompt.md` в системное сообщение и вызывает `python -m amp.agents.run`.

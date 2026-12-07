@@ -1,0 +1,23 @@
+{
+  "commit_base": "549495298e08e1d325c761af9a03161d5b13d0d3",
+  "scene": "the already running Gazebo workcell, not a separate Compose project",
+  "tests": [
+    {"test_id": "PLAN-005", "status": "PASS", "measurements": {"below_2mm": "refused", "5mm": "preview accepted"}},
+    {"test_id": "PLAN-001", "status": "PASS", "measurements": {"stale_gripper": "refused", "finger_gap_change_m": "<0.01"}},
+    {"test_id": "PLAN-003", "status": "PASS", "measurements": {"where": "tests/test_episode.py"}},
+    {"test_id": "PLAN-004", "status": "PASS", "measurements": {"where": "tests/test_episode.py"}},
+    {"test_id": "STOP-001", "status": "PASS", "measurements": {"moved_m": 0.0153, "remaining_m": 0.0842, "controller_status": 5, "episode_status": "RUNNING"}},
+    {"test_id": "STOP-002", "status": "PASS", "measurements": {"gate": "after-0-arm", "arm_goals": 1, "gripper_goals": 0}},
+    {"test_id": "STOP-007", "status": "PASS", "measurements": {"cancel_status": "CANCELLED", "old_token": "refused"}},
+    {"test_id": "STOP-008", "status": "PASS", "measurements": {"agent_stop_status": "RUNNING", "later_plan": "executed"}},
+    {"test_id": "STOP-003", "status": "NOT TESTED", "error": "no delayed test action server was run"},
+    {"test_id": "STOP-004", "status": "NOT TESTED", "error": "cancel during preview was not driven"},
+    {"test_id": "STOP-005", "status": "NOT TESTED", "error": "gripper motion was not cancelled mid-travel"},
+    {"test_id": "STOP-006", "status": "NOT TESTED", "error": "home was not cancelled mid-travel"},
+    {"test_id": "STOP-009", "status": "NOT TESTED", "error": "controller-unavailable injection was not run; the STOP_UNCONFIRMED state is unit-tested"},
+    {"test_id": "STOP-010", "status": "NOT TESTED"},
+    {"test_id": "STOP-011", "status": "NOT TESTED"},
+    {"test_id": "PHASE-002", "status": "NOT TESTED", "error": "A-B-close-C-open-D was not rerun in this gate; A-B-close-C passed in motion_closed.py"},
+    {"test_id": "G2-24", "status": "NOT TESTED", "error": "tests used the existing simulator; a second Gazebo was not started"}
+  ]
+}
