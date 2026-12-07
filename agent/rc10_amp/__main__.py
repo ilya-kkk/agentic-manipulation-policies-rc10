@@ -7,6 +7,7 @@ and is registered with AMP's redactor so it is not written into the trace.
 """
 import json
 import os
+import secrets
 import sys
 import threading
 import time
@@ -16,7 +17,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-TOKEN = os.environ.get("AMP_TOKEN", "rc10")
 BRIDGE = os.environ.get("BRIDGE_URL", "http://127.0.0.1:8710").rstrip("/")
 
 
@@ -77,6 +77,26 @@ def choose_model(requested):
     return requested, CHOICES[requested]
 
 
+BRIDGE_NOTES = (Path(__file__).resolve().parent / "bridge_prompt.md").read_text().strip()
+BRIDGE_MARK = "# RC10 bridge"
+
+
+def append_bridge_notes(body):
+    """Add the RC10 exceptions after Apple's system prompt. AMP's harness text stays as shipped."""
+    messages = body.get("messages") or []
+    if not messages or messages[0].get("role") != "system":
+        return body
+    content = messages[0].get("content")
+    if isinstance(content, str):
+        if BRIDGE_MARK not in content:
+            messages[0]["content"] = content.rstrip() + "\n\n" + BRIDGE_NOTES + "\n"
+    elif isinstance(content, list):
+        texts = [part.get("text", "") for part in content if isinstance(part, dict)]
+        if BRIDGE_MARK not in "\n".join(texts):
+            content.append({"type": "text", "text": BRIDGE_NOTES})
+    return body
+
+
 def install_effort(served, effort):
     """Ask OpenRouter for the paper's reasoning level. AMP's OpenAI body has no such field for these ids."""
     from amp.agents.llm.openai_chat import OpenAIChatClient
@@ -87,6 +107,7 @@ def install_effort(served, effort):
         body.pop("chat_template_kwargs", None)
         if self.model == served:
             body.update(effort)
+        append_bridge_notes(body)
         return body
 
     OpenAIChatClient.build = build
@@ -94,14 +115,24 @@ def install_effort(served, effort):
 
 class Proxy(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
-        line = fmt % args
-        if "/api/" in line or "_episode" in line:
-            print(f"[gateway] {line}", flush=True)
+        # Request paths carry the bearer token.
+        pass
 
     def _forward(self):
+        target = urlparse(self.path)
+        prefix = f"/s/{self.server.episode_token}/"
+        if not target.path.startswith(prefix):
+            self.send_error(403)
+            return
+        rest = target.path[len(prefix):]
+        key = self.server.policy.key(self.command, rest)
+        lifecycle = (self.command, rest) in {("GET", "_episode"), ("POST", "_episode/finish")}
+        if not key and not lifecycle:
+            self.send_error(403)
+            return
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length) if length else None
-        req = urllib.request.Request(BRIDGE + self.path, data=body, method=self.command)
+        req = urllib.request.Request(BRIDGE + f"/s/{self.server.worker_token}/" + rest + ("?" + target.query if target.query else ""), data=body, method=self.command)
         if body is not None:
             req.add_header("Content-Type", self.headers.get("Content-Type", "application/json"))
         try:
@@ -124,6 +155,7 @@ def bridge_call(method, path, body=None):
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(BRIDGE + path, data=data, method=method,
                                  headers={"Content-Type": "application/json"} if data else {})
+    req.add_header("Authorization", "Bearer " + Path(os.environ.get("RC10_CONTROL_KEY_FILE", "/run/rc10-control/key")).read_text().strip())
     with urllib.request.urlopen(req, timeout=60) as response:
         return json.load(response)
 
@@ -132,7 +164,7 @@ def follow(directory):
     seen = {}
     interesting = ("python", "code", "instruction", "finish", "error", "plan", "execute")
     while True:
-        for path in sorted(directory.rglob("*.jsonl")) + sorted(directory.rglob("*.log")):
+        for path in sorted((directory / "trace").glob("*.jsonl")):
             try:
                 text = path.read_text(errors="replace")
             except OSError:
@@ -166,22 +198,25 @@ def main(argv=None):
         raise SystemExit(f"{spec['served']} is not in this OpenRouter model list")
     print("model list contains", spec["served"], flush=True)
 
-    gateway = BRIDGE
-    remote = urlparse(BRIDGE).hostname not in ("127.0.0.1", "localhost")
-    if remote:
-        server = ThreadingHTTPServer(("127.0.0.1", 8710), Proxy)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        gateway = "http://127.0.0.1:8710"
-        print("sandbox gateway is localhost; the bridge stays on the ROS network", flush=True)
-
-    bridge_call("POST", f"/s/{TOKEN}/_episode/begin", {"instruction": args.task})
+    from amp.gateway.policy import load_policy
+    from amp.harnesses import amp1_basic
+    policy = load_policy(Path(amp1_basic.__file__).with_name("routes.json"))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Proxy)
+    server.policy = policy
+    server.episode_token = secrets.token_urlsafe(32)
+    gateway = f"http://127.0.0.1:{server.server_port}"
+    begun = bridge_call("POST", "/_episode/begin", {"instruction": args.task,
+                        "episode_timeout_s": float(os.environ.get("AMP_MAX_TASK_SECONDS", "600"))})
+    server.worker_token = begun["token"]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     stamp = time.strftime("%Y%m%d-%H%M%S")
     episode = Path(args.artifacts) / "episodes" / stamp
     episode.mkdir(parents=True)
     (episode / "episode.json").write_text(json.dumps({
-        "gateway": gateway, "token": TOKEN, "base": f"s/{TOKEN}/",
+        "gateway": gateway, "token": server.episode_token, "base": f"s/{server.episode_token}/",
         "instruction": args.task, "episode_id": stamp,
     }, indent=2) + "\n")
+    print(f"episode: {episode}", flush=True)
     models = episode / "models.yaml"
     models.write_text(
         "servers:\n"
@@ -220,7 +255,12 @@ def main(argv=None):
     watcher.start()
     print("stage: agent loop", flush=True)
     from amp.agents.run import main as agent_main
-    code = agent_main([str(episode)])
+    try:
+        code = agent_main([str(episode)])
+    finally:
+        server.shutdown()
+        server.server_close()
+        bridge_call("POST", f"/s/{server.worker_token}/_episode/finish", {})
     print(f"status: exit {code}", flush=True)
     print(f"episode: {episode}", flush=True)
     return code

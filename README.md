@@ -66,7 +66,7 @@ ros2 launch rc10_bringup bringup.launch.py mode:=sim gui:=true
 2. Потяните интерактивный маркер на TCP.
 3. Нажмите Plan, затем Execute. Либо Plan & Execute.
 4. Именованные позы в SRDF: `home` и `ready`.
-5. Чтобы увидеть отказ, поставьте цель внутрь стойки `post` или в самопересечение. Планировщик должен вернуть ошибку, а не путь сквозь препятствие.
+5. Чтобы увидеть отказ, поставьте цель в самопересечение. Планировщик должен вернуть ошибку, а не путь сквозь робота.
 
 Облако точек и RGB-D стационарной камеры в том же RViz: дисплеи `Image` и `PointCloud2` смотрят на `/camera/color/image_raw`, `/camera/depth/image_raw` и `/camera/points`. Кадры: `camera_link` и `camera_optical_frame`.
 

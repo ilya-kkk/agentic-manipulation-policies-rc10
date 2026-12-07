@@ -2,9 +2,8 @@
 
 The agent never receives a ROS node, a controller topic, or a Gazebo handle. Planning
 uses the same services as rc10_examples.client.RC10, including its stale-plan checks.
-Waypoint timing is not Apple's min-jerk clock: each accepted TCP pose becomes a
-collision-checked MoveIt trajectory, and `duration` is only a lower bound the
-caller asked for. A preview stores that trajectory and does not move the arm.
+Cartesian requests are sampled at the specified times and validated by MoveIt.
+The RC10 free_space extension uses the MoveIt planner. Preview does not actuate.
 """
 import io
 import json
@@ -15,6 +14,8 @@ import time
 import uuid
 import zlib
 import struct
+import secrets
+import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -30,7 +31,19 @@ from tf2_ros import Buffer, TransformListener
 
 from rc10_examples.client import ARM, FINGERS, RC10
 
-from .perception import cluster, color_name, region_grow
+from .cartesian import gripper_bit, gripper_track, motion_slices, request_key, sample_path, slice_samples
+from builtin_interfaces.msg import Duration
+from trajectory_msgs.msg import JointTrajectoryPoint
+from rclpy.serialization import serialize_message
+from rc10_examples.client import Plan
+import yaml
+from collections import deque
+from pathlib import Path
+from xml.etree import ElementTree
+from scipy.spatial.transform import Rotation
+
+from .geometry import Geometry
+from .perception import cluster, color_name, region_grow, pixel_surface, select_definition
 from .record import SessionRecorder
 from .wire import encode
 
@@ -39,11 +52,9 @@ CAMERAS = {
     "j1_mount": ("/j1_camera", "j1_camera_optical_frame", "scene"),
     "scene": ("/camera", "camera_optical_frame", "scene"),
 }
-READY = (0.0, -0.45, 0.75, 0.0, 0.4, 0.0)
-LIMITS = (-3.1416, 3.1415)
 OPEN = 0.036
-PROTECTED = {"table", "container", "post", "route_probe", "camera"}
-TOKEN = os.environ.get("AMP_TOKEN", "rc10")
+PROTECTED = {"table", "container", "route_probe", "camera"}
+CONTROL_KEY = Path(os.environ.get("RC10_CONTROL_KEY_FILE", "/run/rc10-control/key"))
 MAX_MOTIONS = int(os.environ.get("AMP_MAX_MOTION_COMMANDS", "50"))
 
 
@@ -122,9 +133,17 @@ class Bridge:
         self.frames = {}
         self.infos = {}
         self.clouds = {}
+        self.image_pairs = {}
+        self.pair_buffers = {n: {} for n in CAMERAS}
+        self.joint_history = deque(maxlen=400)
+        self.observations = {}
+        self.frame_lock = threading.Lock()
         self.joints = None
         self.lock = threading.Lock()
         self.plans = {}
+        self.contact_object = None
+        self.acm_previous = {}
+        self.attached_id = None
         self.motions = 0
         self.instruction = os.environ.get("AMP_INSTRUCTION", "")
         self.mode = "ready"
@@ -153,6 +172,31 @@ class Bridge:
         self.activity = "idle"
         self.display = None
         self._urdf = None
+        self.geometry = Geometry(self.description_xml(), "/ws/src/rc10_description")
+        with open("/ws/src/rc10_moveit_config/config/joint_limits.yaml") as handle:
+            limits = yaml.safe_load(handle)["joint_limits"]
+        self.velocity = np.array([limits[n]["max_velocity"] for n in ARM])
+        self.acceleration = np.array([limits[n]["max_acceleration"] for n in ARM])
+        srdf = ElementTree.parse("/ws/src/rc10_moveit_config/config/rc10.srdf")
+        ready = srdf.find(".//group_state[@name='ready'][@group='arm']")
+        ready_values = {j.attrib["name"]: float(j.attrib["value"]) for j in ready.findall("joint")}
+        self.ready = [ready_values[n] for n in ARM]
+        self.arm_description = {"name": "arm", "joints": list(ARM),
+                                "q_min": [self.geometry.limits[n][0] for n in ARM],
+                                "q_max": [self.geometry.limits[n][1] for n in ARM],
+                                "q_home": self.ready}
+        self.started_mono = time.monotonic()
+        self.episode_timeout = None
+        self.episode_token = None
+        self.scene_lock = threading.RLock()
+        self.next_object_id = 1
+        self.workspace_box = json.loads(os.environ.get("AMP_WORKSPACE_BOX", "[0.38,1.05,-0.48,0.48,0.30,0.70]"))
+        self.perceived = False
+        self.exclusions = []
+        self.gripper_command = 0.0
+        self.motion_lock = threading.Lock()
+        self.motion_seconds = 0.
+        self.max_motion_seconds = float(os.environ.get("AMP_MOTION_SECONDS", "120"))
         self._png = {}
         self._png_token = {}
         self._cam_times = {}
@@ -164,7 +208,16 @@ class Bridge:
         self.recorder = SessionRecorder(self)
 
     def _joints(self, msg):
-        self.joints = msg
+        stamp = ros_time(msg.header.stamp).nanoseconds
+        with self.frame_lock:
+            if self.joint_history and stamp < self.joint_history[-1][0]:
+                self.joint_history.clear()
+                self.observations.clear()
+                self.image_pairs.clear()
+                for pending in self.pair_buffers.values():
+                    pending.clear()
+            self.joint_history.append((stamp, dict(zip(msg.name, msg.position))))
+            self.joints = msg
 
     def seen_camera(self, name):
         self._seen_camera[name] = time.time()
@@ -173,9 +226,36 @@ class Bridge:
         self._depth_until[name] = time.time() + 2.0
 
     def _image(self, name, kind, msg):
-        self.frames.setdefault(name, {})[kind] = msg
-        if kind == "rgb":
-            self.seq += 1
+        stamp = ros_time(msg.header.stamp).nanoseconds
+        with self.frame_lock:
+            self.frames.setdefault(name, {})[kind] = msg
+            pending = self.pair_buffers[name]
+            pair = pending.setdefault(stamp, {})
+            pair[kind] = msg
+            if len(pair) == 2:
+                self.image_pairs[name] = pair
+                del pending[stamp]
+                self.seq += 1
+            while len(pending) > 4:
+                del pending[min(pending)]
+
+    def bundle(self, name, seq=None):
+        with self.frame_lock:
+            bundles = self.image_pairs if seq is None else self.observations.get(seq, {})
+            pair = bundles.get(name)
+            if pair is None:
+                raise ValueError(f"stale observation: no synchronized frames for {name} at {seq}")
+            return pair
+
+    def frame_joints(self, stamp):
+        ns = ros_time(stamp).nanoseconds
+        with self.frame_lock:
+            if not self.joint_history:
+                raise ValueError("no stamped joint state")
+            t, joints = min(self.joint_history, key=lambda row: abs(row[0]-ns))
+        if abs(t-ns) > 50_000_000:
+            raise ValueError("stale observation: joint state outside 50 ms tolerance")
+        return joints
 
     def q(self):
         msg = self.joints or self.robot.sample(JointState, "/joint_states", timeout=5)
@@ -185,16 +265,14 @@ class Bridge:
     def gripper_state(self, pos):
         gap = float(pos.get("left_slide", OPEN) + pos.get("right_slide", OPEN))
         measured = max(0.0, min(1.0, 1.0 - gap / (2 * OPEN)))
-        return 1.0 if measured > 0.8 else 0.0, measured, gap
+        return self.gripper_command, measured, gap
 
     def camera_pose(self, name, stamp):
         frame = CAMERAS[name][1]
         when = ros_time(stamp)
-        try:
-            got = self.tf.lookup_transform("world", frame, when, timeout=rclpy.duration.Duration(seconds=1.0))
-        except Exception:
-            got = self.tf.lookup_transform("world", frame, rclpy.time.Time(),
-                                           timeout=rclpy.duration.Duration(seconds=2.0))
+        if when.nanoseconds == 0:
+            raise ValueError("stale observation: no frame timestamp")
+        got = self.tf.lookup_transform("world", frame, when, timeout=rclpy.duration.Duration(seconds=1.0))
         t = got.transform.translation
         r = got.transform.rotation
         rot = quat_matrix(r.x, r.y, r.z, r.w)
@@ -203,17 +281,17 @@ class Bridge:
         out[:3, 3] = (t.x, t.y, t.z)
         return out
 
-    def rgb(self, name):
+    def rgb(self, name, pair=None):
         self.seen_camera(name)
-        msg = self.frames.get(name, {}).get("rgb")
+        msg = (pair or self.bundle(name))["rgb"]
         if msg is None:
             raise TimeoutError(f"no frame from camera {name!r} yet")
         image = np.frombuffer(msg.data, np.uint8).reshape(msg.height, msg.width, -1)[:, :, :3]
         return image, msg
 
-    def depth(self, name):
+    def depth(self, name, pair=None):
         self.seen_camera(name)
-        msg = self.frames.get(name, {}).get("depth")
+        msg = (pair or self.bundle(name))["depth"]
         if msg is None:
             raise TimeoutError(f"no depth from camera {name!r} yet")
         if msg.encoding == "32FC1":
@@ -225,7 +303,7 @@ class Bridge:
         values = np.nan_to_num(values, nan=0.0, posinf=0.0, neginf=0.0)
         return values, msg
 
-    def cloud(self, names, stride):
+    def cloud(self, names, stride, max_depth=3.0, crop=False):
         """Back-project each camera's depth. The Gazebo point topic is not required.
 
         A best-effort subscription never sees optical_cloud's reliable publisher,
@@ -234,16 +312,16 @@ class Bridge:
         xyz, rgb, counts = [], [], {}
         stride = max(1, int(stride))
         for name in names:
-            try:
-                depth, msg = self.depth(name)
-                image, _rgb_msg = self.rgb(name)
-                info = self.infos[name]
-            except Exception:
-                continue
+            pair = self.bundle(name)
+            depth, msg = self.depth(name, pair)
+            image, _ = self.rgb(name, pair)
+            info = self.infos[name]
+            if depth.shape != image.shape[:2] or depth.shape != (info.height, info.width):
+                raise ValueError("unaligned RGB-D calibration")
             k = np.array(info.k, float).reshape(3, 3)
             vs, us = np.mgrid[0:depth.shape[0]:stride, 0:depth.shape[1]:stride]
             z = depth[vs, us]
-            good = (z > 0.04) & (z < 3.0)
+            good = (z > 0.04) & (z < max_depth)
             if not np.any(good):
                 continue
             z = z[good]
@@ -254,6 +332,12 @@ class Bridge:
             transform = self.camera_pose(name, msg.header.stamp)
             world = local @ transform[:3, :3].T + transform[:3, 3]
             colors = image[v.astype(int), u.astype(int), :3]
+            keep = self.geometry.outside_robot(world, self.frame_joints(msg.header.stamp))
+            world, colors = world[keep], colors[keep]
+            if crop:
+                x0, x1, y0, y1, z0, z1 = self.workspace_box
+                keep = ((world >= [x0, y0, z0]) & (world <= [x1, y1, z1])).all(axis=1)
+                world, colors = world[keep], colors[keep]
             xyz.append(world.astype(np.float32))
             rgb.append(np.ascontiguousarray(colors))
             counts[name] = int(len(world))
@@ -264,30 +348,40 @@ class Bridge:
     def observe(self):
         q, pos = self.q()
         cmd, measured, gap = self.gripper_state(pos)
-        tcp = self.robot.get_tcp_pose().pose
+        poses = self.geometry.query(pos, ARM)
+        if not self.perceived:
+            self.refresh()
         cameras = {}
+        with self.frame_lock:
+            seq = self.seq
+            bundles = self.image_pairs.copy()
+            self.observations[seq] = bundles
+            while len(self.observations) > 3:
+                del self.observations[min(self.observations)]
         for name in CAMERAS:
             info = self.infos.get(name)
-            rgb = self.frames.get(name, {}).get("rgb")
+            rgb = bundles.get(name, {}).get("rgb")
             if info is None or rgb is None:
                 continue
             k = np.array(info.k, float).reshape(3, 3)
             cameras[name] = {
                 "width": int(rgb.width), "height": int(rgb.height),
                 "depth_width": int(rgb.width), "depth_height": int(rgb.height),
-                "K": k.tolist(), "K_depth": k.tolist(),
+                "stamp_ns": ros_time(rgb.header.stamp).nanoseconds,
+                "frame_seq": seq, "K": k.tolist(), "K_depth": k.tolist(),
                 "T_world_cam": self.camera_pose(name, rgb.header.stamp).tolist(),
             }
+        used_steps, total_steps, steps_left = self.budget_steps()
         return {
             "instruction": self.instruction,
             "mode": "episode_over" if self.mode == "over" else "awaiting_plan",
-            "step": self.motions, "max_steps": MAX_MOTIONS,
-            "steps_left": max(0, MAX_MOTIONS - self.motions),
-            "control_dt": 0.05, "frame_seq": self.seq,
-            "embodiment": embodiment(),
+            "step": used_steps, "max_steps": total_steps,
+            "steps_left": steps_left,
+            "motion_commands_left": MAX_MOTIONS - self.motions, "control_dt": 0.05, "frame_seq": seq,
+            "embodiment": embodiment(self.arm_description, self.workspace_box),
             "robot": {"q": q, "gripper_cmd": cmd, "gripper_measured": measured,
-                      "gripper_gap_m": gap, "ee_pose": pose7_of(tcp), "tcp_pose": pose7_of(tcp),
-                      "q_min": [LIMITS[0]] * 6, "q_max": [LIMITS[1]] * 6, "q_home": list(READY)},
+                      "gripper_gap_m": gap, "ee_pose": poses["ee_pose"], "tcp_pose": poses["tcp_pose"],
+                      **{k: self.arm_description[k] for k in ("q_min", "q_max", "q_home")}},
             "cameras": cameras, "held": self.held, "last_chunk": self.last,
             "objects": [public(o) for o in self.visible_objects()],
             "perception_notes": ["Objects come from the depth clouds. The table plane is removed. "
@@ -299,9 +393,35 @@ class Bridge:
         return [o for o in [*self.objects, *self.agent_objects] if o["id"] not in forgotten and not o.get("forgotten")]
 
     def refresh(self):
-        xyz, cols, _counts = self.cloud(("scene", "j1_mount", "wrist"), 4)
-        self.objects = cluster(xyz, cols)
-        return self.objects
+        with self.scene_lock:
+            xyz, cols, _ = self.cloud(tuple(CAMERAS), 4, crop=True)
+            excluded = self.exclusions + [o["aabb"] for o in self.agent_objects if not o.get("forgotten")]
+            for lo, hi in excluded:
+                keep = ~np.all((xyz >= np.asarray(lo)-.003) & (xyz <= np.asarray(hi)+.003), axis=1)
+                xyz, cols = xyz[keep], cols[keep]
+            new = cluster(xyz, cols, workspace=self.workspace_box)
+            # Only transfer IDs on an unambiguous mutual match. Never recycle lost IDs.
+            candidates = {}
+            for i, current in enumerate(new):
+                matches = []
+                for prev in self.objects:
+                    if prev.get("forgotten"):
+                        continue
+                    d = np.linalg.norm(np.subtract(prev["centroid"], current["centroid"]))
+                    color = np.linalg.norm(np.subtract(prev["color"], current["color"]))
+                    if d < .06 and color < 65:
+                        matches.append(prev["id"])
+                candidates[i] = matches
+            for i, item in enumerate(new):
+                matches = candidates[i]
+                if len(matches) == 1 and sum(matches[0] in v for v in candidates.values()) == 1:
+                    item["id"] = matches[0]
+                else:
+                    item["id"] = f"obj{self.next_object_id}"
+                    self.next_object_id += 1
+            self.objects = new
+            self.perceived = True
+            return new
 
     def stamped(self, values):
         goal = PoseStamped()
@@ -316,9 +436,64 @@ class Bridge:
         for item in seeds:
             try:
                 return self.robot.ik(goal, item)
-            except Exception as exc:
+            except ValueError as exc:
                 errors.append(str(exc))
         raise ValueError(errors[-1] if errors else "IK failed")
+
+    def ik_result(self, tcp, seed, limit=4):
+        pose = np.asarray(tcp, float)
+        if pose.shape != (7,) or not np.isfinite(pose).all() or abs(np.linalg.norm(pose[3:]) - 1) > .001:
+            raise ValueError("expected finite XYZ and unit wxyz quaternion")
+        limit = int(limit)
+        if not 1 <= limit <= 8:
+            raise ValueError("max must be in 1..8")
+        base = np.array([self.joint_values(seed)[n] for n in ARM])
+        lower = np.array([self.geometry.limits[n][0] for n in ARM])
+        upper = np.array([self.geometry.limits[n][1] for n in ARM])
+        guesses = [base]
+        for slot, delta in enumerate((0.6, -0.6, 1.2, -1.2, 0.3, -0.9)):
+            if len(guesses) >= limit:
+                break
+            slot = slot % len(ARM)
+            nudged = base.copy()
+            nudged[slot] = float(np.clip(nudged[slot] + delta, lower[slot], upper[slot]))
+            guesses.append(nudged)
+        solutions, failures = [], []
+        for guess in guesses[:limit]:
+            try:
+                solved = self.solve_ik(tcp, dict(zip(ARM, guess.tolist())))
+            except ValueError as exc:
+                message = str(exc)
+                failures.append(message)
+                # -31 no IK, -12 goal in collision, -6 timed out, -1 generic planning failure.
+                if not any(code in message for code in (" -31", " -12", " -6", " -1:")):
+                    if solutions:
+                        break
+                    raise
+                continue
+            q = np.array([solved[n] for n in ARM])
+            if any(np.max(np.abs(q - np.asarray(item["q"]))) < 0.2 for item in solutions):
+                continue
+            measured = self._pose_error(pose, q)
+            solutions.append({"q": q.tolist(), **measured})
+        reachable = any(item["pos_err_mm"] <= 5 and item["rot_err_deg"] <= 3 for item in solutions)
+        reply = {"ok": True, "reachable": reachable, "solutions": solutions}
+        if not solutions and failures:
+            reply["message"] = failures[-1]
+        return reply
+
+    def _pose_error(self, pose, q):
+        joints = self.joint_values(q)
+        actual = np.asarray(self.geometry.query(joints, ARM)["tcp_pose"], float)
+        position = float(1000 * np.linalg.norm(actual[:3] - pose[:3]))
+        rotation = float(np.degrees(2 * np.arccos(np.clip(abs(actual[3:] @ pose[3:]), 0, 1))))
+        return {"pos_err_mm": position, "rot_err_deg": rotation}
+
+    def budget_steps(self):
+        """SDK multiplies steps by control_dt. One step stands for 50 ms of trajectory time."""
+        total = int(round(self.max_motion_seconds / 0.05))
+        used = int(round(self.motion_seconds / 0.05))
+        return used, total, max(0, total - used)
 
     def _encode_loop(self):
         while True:
@@ -539,128 +714,245 @@ class Bridge:
             "cameras": cameras,
         }
 
-    def preview(self, waypoints):
-        """Plan one TCP pose from the current state. The arm does not move.
+    def _arm_plan(self, times, rows, positions, scene):
+        trajectory = RobotTrajectory()
+        path = trajectory.joint_trajectory
+        path.joint_names = list(ARM)
+        for stamp, row in zip(times, rows):
+            sec, ns = divmod(int(round(float(stamp) * 1e9)), 10**9)
+            path.points.append(JointTrajectoryPoint(positions=np.asarray(row, float).tolist(),
+                                                   time_from_start=Duration(sec=int(sec), nanosec=int(ns))))
+        plan = Plan(serialize_message(trajectory), time.monotonic(), tuple(positions.items()), scene)
+        return plan, trajectory
 
-        Apple's preview samples a timed min-jerk polyline. This bridge plans the
-        first waypoint with MoveIt and refuses the rest, so a path cannot skip
-        the collision check between poses. Call execute, then preview the next pose.
-        """
+    def _validate_arm(self, trajectory, gripper_value):
+        """Check the arm path with the finger opening that applies during that slice."""
+        state = self.robot.state(dict.fromkeys(FINGERS, OPEN * (1 - gripper_value)))
+        self.robot.validate_path(trajectory, state, step=.01)
+
+    def _path_report(self, times, qs):
+        _, positions = self.q()
+        samples = []
+        for row in qs:
+            positions.update(zip(ARM, np.asarray(row, float).tolist()))
+            samples.append(self.geometry.query(positions, ARM))
+        return [float(t) for t in times], [np.asarray(row, float).tolist() for row in qs], samples
+
+    def _trajectory_rows(self, plan):
+        path = deserialize_message(plan.payload, RobotTrajectory).joint_trajectory
+        indices = [path.joint_names.index(n) for n in ARM]
+        rows = [[float(pt.positions[i]) for i in indices] for pt in path.points]
+        times = [pt.time_from_start.sec + pt.time_from_start.nanosec * 1e-9 for pt in path.points]
+        return times, rows
+
+    def preview(self, waypoints, interp="minjerk", speed_scale=None, motion_mode="cartesian"):
         if self.mode == "over":
             raise RuntimeError("the episode is over")
-        if not waypoints:
-            raise ValueError("waypoints are empty")
-        start = self.robot.get_robot_state().joint_state
-        q_now = [dict(zip(start.name, start.position))[name] for name in ARM]
+        state = self.robot.get_robot_state()
+        positions = dict(zip(state.joint_state.name, state.joint_state.position))
+        q_now = [positions[n] for n in ARM]
         self.activity = "planning"
-        if len(waypoints) != 1:
-            return self._refuse("refused",
-                                "this bridge plans one TCP waypoint at a time; execute it, then send the next",
-                                q_now)
-        wp = waypoints[0]
         try:
-            values = list(wp["pos"]) + list(wp["quat"])
-            joints = self.solve_ik(values)
-            if self.robot.check_collision(joints):
-                return self._refuse("collision", "the target collides", q_now)
-            plan = self.robot.plan_pose(self.stamped(values))
-            self.robot.validate_path(deserialize_message(plan.payload, RobotTrajectory),
-                                     self.robot.get_robot_state())
+            if not waypoints:
+                raise ValueError("empty waypoints")
+            cmd = gripper_bit(self.gripper_command, 0)
+            scale = 1. if speed_scale is None else float(speed_scale)
+            if not 0 < scale <= 1:
+                raise ValueError("speed_scale must be in (0,1]")
+            wp = waypoints[-1]
+            scene = self.robot._scene_key()
+            planned = None
+            if motion_mode == "cartesian":
+                times, qs, planned, minimum = sample_path(
+                    self.geometry, positions, ARM, waypoints, interp,
+                    self.velocity * scale, self.acceleration * scale)
+                if minimum > times[-1] + .001:
+                    refused = self._refuse("velocity", "path exceeds joint speed or acceleration limits", q_now)
+                    return {**refused, "min_duration": minimum}
+                phases = []
+                for phase in motion_slices(times, cmd, waypoints):
+                    if phase[0] == "gripper":
+                        phases.append(phase)
+                        continue
+                    piece = slice_samples(times, qs, phase[1], phase[2])
+                    if piece is None:
+                        continue
+                    plan, trajectory = self._arm_plan(*piece, positions, scene)
+                    self._validate_arm(trajectory, phase[3])
+                    phases.append(("arm", plan))
+                display_source = (times, qs)
+            elif motion_mode == "free_space" and len(waypoints) == 1:
+                plan = self.robot.plan_pose(self.stamped(list(wp["pos"]) + list(wp["quat"])))
+                trajectory = deserialize_message(plan.payload, RobotTrajectory)
+                self._validate_arm(trajectory, cmd)
+                phases = [("arm", plan)]
+                final = gripper_bit(wp.get("gripper", cmd), cmd)
+                if final != cmd:
+                    phases.append(("gripper", final))
+                times, qs = self._trajectory_rows(plan)
+                minimum = None
+                display_source = None
+            else:
+                raise ValueError("expected cartesian path or single free_space goal")
+            if not any(item[0] == "arm" for item in phases):
+                raise ValueError("trajectory has no arm motion")
+            times, qs, samples = self._path_report(times, qs)
+            plan_id = uuid.uuid4().hex[:12]
+            self.plans = {plan_id: {"request": request_key(waypoints, interp, speed_scale, motion_mode),
+                                    "phases": phases}}
+            self.last_preview = plan_id
+            goal = qs[-1]
+            quat = list(wp["quat"])
+            tcp_goal = [float(wp["pos"][0]), float(wp["pos"][1]), float(wp["pos"][2]),
+                        float(quat[1]), float(quat[2]), float(quat[3]), float(quat[0])]
+            if display_source is None:
+                display = phases[0][1]
+            else:
+                display = self._arm_plan(display_source[0], display_source[1], positions, scene)[0]
+            self._remember(plan_id, display, goal, tcp_goal)
+            tracked = gripper_track(times, cmd, waypoints)
+            pose_errors = []
+            if planned is not None:
+                for target, sample in zip(planned, samples):
+                    pose_errors.append(self._pose_error(np.asarray(target, float), sample["q"]))
+            return {"ok": True, "issues": [], "plan_id": plan_id, "duration": times[-1],
+                    "min_duration": minimum, "t": times, "kind": motion_mode,
+                    "tcp_planned": None if planned is None else [list(map(float, row)) for row in planned],
+                    "gripper": tracked,
+                    "pos_err_mm": None if not pose_errors else [item["pos_err_mm"] for item in pose_errors],
+                    "rot_err_deg": None if not pose_errors else [item["rot_err_deg"] for item in pose_errors],
+                    "start": {"q": qs[0], "pos": samples[0]["tcp_pose"][:3],
+                              "quat": samples[0]["tcp_pose"][3:], "gripper": cmd},
+                    "q": qs, "tcp_fk": [sample["tcp_pose"] for sample in samples],
+                    "links": [sample["links"] for sample in samples], "n_steps": len(times),
+                    "message": "MoveIt accepted the trajectory. The arm did not move."}
         except Exception as exc:
-            self.robot.pending = None
-            text = str(exc)
-            kind = "collision" if "Collision" in text else "unreachable"
-            return self._refuse(kind, text, q_now)
-        plan_id = uuid.uuid4().hex[:12]
-        self.plans = {plan_id: plan}
-        self.robot.pending = plan
-        self.last_preview = {"id": plan_id, "waypoints": waypoints}
-        goal = [joints[name] for name in ARM]
-        p, quat = list(wp["pos"]), list(wp["quat"])
-        # SDK quaternions arrive as w, x, y, z. The viewport uses x, y, z, w.
-        tcp_goal = [float(p[0]), float(p[1]), float(p[2]), float(quat[1]), float(quat[2]), float(quat[3]), float(quat[0])]
-        try:
-            self._remember(plan_id, plan, goal, tcp_goal)
+            return self._refuse("planning_error", str(exc), q_now)
         finally:
             self.activity = "idle"
-        return {"ok": True, "issues": [], "plan_id": plan_id, "duration": 2.0, "min_duration": 0.5,
-                "q": [joints[name] for name in ARM], "tcp_fk": [values],
-                "message": "MoveIt accepted the trajectory. The arm did not move."}
 
     def _refuse(self, kind, message, q_now):
+        # A rejected preview must not discard a trajectory the caller already checked.
         self.robot.pending = None
         self.activity = "idle"
         return {"ok": False, "issues": [issue(kind, message)], "plan_id": None,
                 "duration": None, "min_duration": None, "q": q_now, "tcp_fk": [], "message": message}
 
-    def execute(self, plan_id=None, waypoints=None):
+    def execute(self, plan_id=None, waypoints=None, interp="minjerk", speed_scale=None, motion_mode="cartesian"):
         # The AMP SDK posts the same waypoints again and does not send plan_id.
         # Reuse the preview when they match so execution is that checked trajectory.
-        if plan_id is None and self.last_preview and self.last_preview["waypoints"] == waypoints:
-            plan_id = self.last_preview["id"]
-        if plan_id is None:
-            preview = self.preview(waypoints or [])
+        waypoints = waypoints or []
+        key = request_key(waypoints, interp, speed_scale, motion_mode) if waypoints else None
+        reused = False
+        entry = self.plans.get(plan_id) if plan_id else None
+        if entry is not None and key is not None and entry["request"] != key:
+            raise ValueError("stale plan: the request does not match this preview")
+        if entry is None and self.last_preview:
+            cached = self.plans.get(self.last_preview)
+            if cached and key is not None and cached["request"] == key:
+                plan_id = self.last_preview
+                entry = cached
+                reused = True
+        if entry is None:
+            preview = self.preview(waypoints, interp, speed_scale, motion_mode)
             if not preview["ok"]:
                 raise ValueError(preview["message"])
             plan_id = preview["plan_id"]
-        plan = self.plans.get(plan_id)
-        if plan is None:
-            raise ValueError("unknown plan")
-        self._budget()
-        self.robot.pending = plan
+            entry = self.plans[plan_id]
         before, _ = self.q()
         self.activity = "executing"
         try:
-            self.robot.execute_plan(plan)
+            for phase in entry["phases"]:
+                if self.mode == "over":
+                    raise RuntimeError("the episode is over")
+                if phase[0] == "gripper":
+                    if gripper_bit(self.gripper_command, 0) != phase[1]:
+                        self.gripper(bool(phase[1]), manage_activity=False)
+                else:
+                    self._dispatch(phase[1])
         except Exception as exc:
             tcp = self._tcp_xyzq()
-            where = ""
-            if tcp:
-                where = f"; arm stopped at tcp [{tcp[0]:.3f}, {tcp[1]:.3f}, {tcp[2]:.3f}]"
+            where = f"; arm stopped at tcp [{tcp[0]:.3f}, {tcp[1]:.3f}, {tcp[2]:.3f}]" if tcp else ""
             message = str(exc) + where
             self.last = {"kind": "execute", "status": "stopped", "n_steps": 0, "message": message}
             raise RuntimeError(message) from exc
         finally:
             self.plans.pop(plan_id, None)
+            if self.last_preview == plan_id:
+                self.last_preview = None
             self.activity = "idle"
         after, _ = self.q()
         moved = max(abs(a - b) for a, b in zip(before, after))
         self.last = {"kind": "execute", "status": "done", "n_steps": 1,
                      "message": f"executed {plan_id}; max joint change {moved:.4f} rad"}
-        return {"ok": True, "plan_id": plan_id, "message": self.last["message"], "observation": self.observe()}
+        return {"ok": True, "plan_id": plan_id, "reused": reused,
+                "message": self.last["message"], "observation": self.observe()}
 
-    def _budget(self):
+    def _dispatch(self, plan):
+        """Run the checked joint trajectory. Re-validate it if the scene changed; do not replace it."""
+        trajectory = deserialize_message(plan.payload, RobotTrajectory)
+        state = self.robot.get_robot_state()
+        self.robot.validate_path(trajectory, state)
+        current = self.robot._scene_key()
+        rebound = Plan(plan.payload, time.monotonic(),
+                       tuple(zip(state.joint_state.name, state.joint_state.position)), current)
+        self._charge_plan(rebound)
+        self.robot.pending = rebound
+        self.robot.execute_plan(rebound)
+
+    def _charge_plan(self, plan):
+        last_time = deserialize_message(plan.payload, RobotTrajectory).joint_trajectory.points[-1].time_from_start
+        self._budget(last_time.sec + last_time.nanosec * 1e-9)
+    def _budget(self, seconds=0.):
         if self.motions >= MAX_MOTIONS:
             raise RuntimeError(f"motion budget exhausted ({MAX_MOTIONS})")
+        if self.motion_seconds + seconds > self.max_motion_seconds:
+            raise RuntimeError("motion time budget exhausted")
+        self.motion_seconds += seconds
         self.motions += 1
 
-    def gripper(self, closed):
-        self._budget()
-        self.activity = "executing"
+    def gripper(self, closed, manage_activity=True):
+        if manage_activity:
+            self.activity = "executing"
         target = 0.0 if closed else OPEN
         try:
             if closed:
                 self._allow_nearest_fingers(True)
             plan = self.robot.plan_joints(dict.fromkeys(FINGERS, target))
+            self._charge_plan(plan)
+            self.gripper_command = float(closed)
             self.robot.execute_plan(plan)
             if closed:
-                self._attach_nearest()
-                self.held = self._perceived_near_tcp()
+                evidence = self._perceived_near_tcp()
+                self.held = {"object": None, "candidate": evidence["object"], "reason": evidence["reason"],
+                             "state": "unconfirmed" if evidence["object"] else "empty"}
+                if evidence["object"] and self.contact_object is not None:
+                    self.robot.attach(self.contact_object)
+                    self.attached_id = self.contact_object.id
+                else:
+                    self._allow_nearest_fingers(False)
             else:
                 self._release()
+        except Exception:
+            if self.attached_id is None:
+                self._allow_nearest_fingers(False)
+            raise
         finally:
-            self.activity = "idle"
+            if manage_activity:
+                self.activity = "idle"
         self.last = {"kind": "gripper", "status": "done", "n_steps": 1,
                      "message": "closed" if closed else "opened"}
         return {"ok": True, "message": self.last["message"], "observation": self.observe()}
 
     def home(self):
-        self._budget()
         self.activity = "executing"
         try:
-            plan = self.robot.plan_joints(dict(zip(ARM, READY)))
-            self._remember("home", plan, list(READY), None)
+            plan = self.robot.plan_joints(dict(zip(ARM, self.ready)))
+            self._charge_plan(plan)
+            self._remember("home", plan, self.ready, None)
             self.robot.execute_plan(plan)
+            if gripper_bit(self.gripper_command, 0) != 0:
+                self.gripper(False, manage_activity=False)
         finally:
             self.activity = "idle"
         self.last = {"kind": "home", "status": "done", "n_steps": 1, "message": "ready pose"}
@@ -693,7 +985,9 @@ class Bridge:
         return best
 
     def _allow_nearest_fingers(self, allow):
-        obj = self._nearest_scene_object()
+        if allow and self.contact_object is not None:
+            return
+        obj = self._nearest_scene_object() if allow else self.contact_object
         if obj is None:
             return
         request = GetPlanningScene.Request()
@@ -708,16 +1002,17 @@ class Bridge:
         i = acm.entry_names.index(obj.id)
         for finger in ("left_finger", "right_finger"):
             j = acm.entry_names.index(finger)
-            acm.entry_values[i].enabled[j] = allow
-            acm.entry_values[j].enabled[i] = allow
+            if allow:
+                self.acm_previous[finger] = acm.entry_values[i].enabled[j]
+            permitted = True if allow else self.acm_previous[finger]
+            acm.entry_values[i].enabled[j] = permitted
+            acm.entry_values[j].enabled[i] = permitted
         diff = PlanningScene(is_diff=True, allowed_collision_matrix=acm)
         diff.robot_state.is_diff = True
-        self.robot.call(ApplyPlanningScene, "/apply_planning_scene", ApplyPlanningScene.Request(scene=diff))
-
-    def _attach_nearest(self):
-        obj = self._nearest_scene_object()
-        if obj is not None:
-            self.robot.attach(obj)
+        result = self.robot.call(ApplyPlanningScene, "/apply_planning_scene", ApplyPlanningScene.Request(scene=diff))
+        if not result.success:
+            raise RuntimeError("MoveIt refused finger contact permissions")
+        self.contact_object = obj if allow else None
 
     def _perceived_near_tcp(self):
         _, pos = self.q()
@@ -777,13 +1072,9 @@ class Bridge:
         }
 
     def _release(self):
-        request = GetPlanningScene.Request()
-        request.components.components = 4
-        scene = self.robot.call(GetPlanningScene, "/get_planning_scene", request).scene
-        for item in scene.robot_state.attached_collision_objects:
-            if item.object.id in PROTECTED:
-                continue
-            self.robot.detach(item.object.id)
+        if self.attached_id is not None:
+            self.robot.detach(self.attached_id)
+            self.attached_id = None
         self.held = None
         self._allow_nearest_fingers(False)
 
@@ -796,46 +1087,57 @@ class Bridge:
         info = self.infos[cam]
         k = np.array(info.k, float).reshape(3, 3)
         z = float(depth[vi, ui])
-        local = np.array([(ui - k[0, 2]) * z / k[0, 0], (vi - k[1, 2]) * z / k[1, 1], z])
+        local, normal = pixel_surface(depth, k, ui, vi)
         transform = self.camera_pose(cam, msg.header.stamp)
         point = transform[:3, :3] @ local + transform[:3, 3]
-        return {"point": point.tolist(), "depth": z, "normal": [0, 0, 1], "cam": cam}
+        return {"point": point.tolist(), "depth": z, "cam": cam,
+                "normal": None if normal is None else (transform[:3, :3] @ normal).tolist()}
+
+    def joint_values(self, q):
+        current, pos = self.q()
+        values = np.asarray(current if q is None else q, dtype=float)
+        if values.shape != (len(ARM),) or not np.isfinite(values).all():
+            raise ValueError("q must contain six finite joint angles")
+        pos.update(zip(ARM, values.tolist()))
+        return pos
 
     def check(self, q=None, tcp=None):
-        try:
-            if q is not None:
-                joints = dict(zip(ARM, q))
-            elif tcp is not None:
-                joints = self.solve_ik(tcp)
-            else:
-                current, _ = self.q()
-                joints = dict(zip(ARM, current))
-            hit = self.robot.check_collision(joints)
-        except Exception as exc:
-            return {"ok": False, "issues": [issue("unreachable", str(exc))]}
-        if hit:
-            return {"ok": False, "issues": [issue("collision", "state is in collision")]}
-        return {"ok": True, "issues": []}
+        if q is not None and tcp is not None:
+            raise ValueError("check takes q or tcp")
+        if tcp is not None:
+            try:
+                solution = self.solve_ik(tcp)
+            except ValueError as exc:
+                return {"ok": True, "reachable": False, "collision_free": False,
+                        "contacts": [], "min_clearance_m": None, "message": str(exc)}
+            q = [solution[n] for n in ARM]
+        joints = self.joint_values(q)
+        in_limits = all(self.geometry.limits[n][0] <= joints[n] <= self.geometry.limits[n][1] for n in ARM)
+        result = self.robot.validity(self.robot.state({n: joints[n] for n in (*ARM, *FINGERS)}))
+        contacts = [{"link": c.contact_body_1, "obstacle": c.contact_body_2,
+                     "clearance_m": -abs(c.depth)} for c in result.contacts]
+        return {"ok": True, "q": [joints[n] for n in ARM], "reachable": True,
+                "in_limits": in_limits, "collision_free": bool(result.valid and in_limits),
+                "contacts": contacts, "min_clearance_m": None, "arm_inside": {}}
 
 
 def public(obj):
     return {k: v for k, v in obj.items() if k not in ("points", "colors")}
 
 
-def embodiment():
+def embodiment(arm, workspace_box):
     return {
         "name": "rc10",
         "cameras": [{"name": name, "width": 1280, "height": 720, "depth": True, "role": role}
                     for name, (_p, _f, role) in CAMERAS.items()],
-        "arms": [{"name": "arm", "joints": list(ARM),
-                  "q_min": [LIMITS[0]] * 6, "q_max": [LIMITS[1]] * 6, "q_home": list(READY)}],
+        "arms": [arm],
         "end_effectors": [{
             "name": "gripper", "arm": "arm", "closing_axis": "y", "approach_axis": "z",
             "gripper": {"kind": "parallel", "model": "rc10_test_gripper", "stroke_m": 0.072,
-                        "max_width_m": 0.06, "closed_empty": 1.0, "held_below": 0.85,
+                        "max_width_m": 0.074, "closed_empty": 1.0, "held_below": 0.85,
                         "tip_reach_m": {"open": 0.02, "closing": 0.02}},
         }],
-        "workspace": {"support": "table", "box": [0.38, 1.05, -0.48, 0.48, 0.30, 0.70]},
+        "workspace": {"support": "table", "box": workspace_box},
     }
 
 
@@ -843,7 +1145,11 @@ class Handler(BaseHTTPRequestHandler):
     bridge: Bridge
 
     def log_message(self, fmt, *args):
-        print(f"[bridge] {self.address_string()} {fmt % args}", flush=True)
+        # Episode URLs are bearer credentials. Log the operation and status only.
+        if len(args) >= 2:
+            path = urlparse(self.path).path.split("/")
+            route = "/".join(path[3:] if path[1:2] == ["s"] else path[1:])
+            print(f"[bridge] {self.command} {route} {args[1]}", flush=True)
 
     def _json(self, code, payload):
         body = json.dumps(payload).encode()
@@ -891,29 +1197,71 @@ class Handler(BaseHTTPRequestHandler):
     def _path(self):
         parsed = urlparse(self.path)
         parts = [p for p in parsed.path.split("/") if p]
-        if parts[:2] == ["s", TOKEN]:
-            parts = parts[2:]
         return parts, parse_qs(parsed.query)
+
+    def _same_secret(self, got, expected):
+        if not got or not expected or len(got) != len(expected):
+            return False
+        return secrets.compare_digest(got, expected)
+
+    def authorized(self, parts):
+        if self.command == "GET" and parts == ["health"]:
+            return parts
+        if parts[:1] == ["s"] and len(parts) >= 3:
+            token = self.bridge.episode_token or ""
+            if self._same_secret(parts[1], token):
+                route = parts[2:]
+                if route in (["_episode"], ["_episode", "finish"]):
+                    return route
+                if self.bridge.mode == "over":
+                    self._json(410, {"message": "the episode is over"})
+                    return None
+                if route[:1] == ["api"] and route[1:2] != ["dashboard"]:
+                    return route
+        elif self._same_secret(self.headers.get("Authorization", ""), "Bearer " + self.server.control_key):
+            return parts
+        self._json(403, {"message": "route or credential refused"})
+        return None
 
     def do_GET(self):
         parts, query = self._path()
+        parts = self.authorized(parts)
+        if parts is None:
+            return
         try:
             self._get(parts, query)
         except Exception as exc:
-            traceback.print_exc()
-            self._json(409 if "episode is over" in str(exc) else 400, {"message": str(exc)})
+            self._json(410 if "episode is over" in str(exc) else 400, {"message": str(exc)})
 
     def do_POST(self):
-        parts, _query = self._path()
-        body = self._read()
+        original, _ = self._path()
+        parts = self.authorized(original)
+        if parts is None:
+            return
+        try:
+            body = self._read()
+            if not isinstance(body, dict):
+                raise ValueError("JSON object required")
+        except ValueError as exc:
+            self._json(400, {"message": str(exc)})
+            return
         if body.get("disable_collision") or body.get("skip_check"):
             self._json(403, {"message": "collision checking cannot be disabled"})
+            return
+        serialized = parts in (["api", "plan", "preview"], ["api", "plan", "execute"],
+                               ["api", "gripper"], ["api", "home"], ["api", "hold"],
+                               ["_episode", "begin"], ["_episode", "finish"])
+        if serialized and not self.bridge.motion_lock.acquire(blocking=False):
+            self._json(409, {"message": "motion operation in progress"})
             return
         try:
             self._post(parts, body)
         except Exception as exc:
-            code = 410 if "episode is over" in str(exc) else 409
+            code = 410 if "episode is over" in str(exc) else 400 if isinstance(exc, ValueError) else 409
             self._json(code, {"ok": False, "message": str(exc), "issues": [issue("refused", str(exc))]})
+        finally:
+            if serialized:
+                self.bridge.motion_lock.release()
 
     def _get(self, parts, query):
         b = self.bridge
@@ -921,14 +1269,15 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "mode": b.mode})
         elif parts == ["_episode"]:
             self._json(200, {"state": "over" if b.mode == "over" else "ready",
-                             "instruction": b.instruction, "end": b.mode == "over"})
+                             "instruction": b.instruction, "end": b.mode == "over",
+                             "wall_s": time.monotonic() - b.started_mono, "episode_timeout_s": b.episode_timeout})
         elif parts == ["api", "agent", "observation"] or parts == ["api", "state"]:
             self._json(200, b.observe() if parts[-1] == "observation" else {"state": "ready", "robot": b.observe()["robot"]})
-        elif parts[:2] == ["api", "frame"] and len(parts) == 3:
-            image, _msg = b.rgb(parts[2])
+        elif parts[:2] == ["api", "frame"] and len(parts) in (3, 4):
+            image, _msg = b.rgb(parts[2], b.bundle(parts[2], int(parts[3]) if len(parts) == 4 else None))
             self._bytes(png(np.ascontiguousarray(image)), "image/png")
-        elif parts[:3] == ["api", "agent", "depth"] and len(parts) == 4:
-            values, _msg = b.depth(parts[3])
+        elif parts[:3] == ["api", "agent", "depth"] and len(parts) in (4, 5):
+            values, _msg = b.depth(parts[3], b.bundle(parts[3], int(parts[4]) if len(parts) == 5 else None))
             buf = io.BytesIO()
             np.save(buf, values.astype(np.float32))
             self._bytes(buf.getvalue(), "application/octet-stream")
@@ -950,10 +1299,21 @@ class Handler(BaseHTTPRequestHandler):
             if kind not in ("rgb", "depth"):
                 raise ValueError("kind must be rgb or depth")
             self._stream(parts[3], kind)
-        elif parts == ["api", "cloud"]:
+        elif parts[:2] == ["api", "cloud"]:
+            for option in parts[2:]:
+                key, value = option.split("=", 1)
+                if key in query or key not in {"cams", "stride", "crop", "max_depth"}:
+                    raise ValueError("invalid cloud parameter")
+                from urllib.parse import unquote
+                query[key] = [unquote(value)]
             names = tuple(c for c in (query.get("cams") or [""])[0].split(",") if c) or tuple(CAMERAS)
             stride = int((query.get("stride") or ["2"])[0])
-            xyz, cols, counts = b.cloud(names, max(1, stride))
+            cutoff = float((query.get("max_depth") or ["3.0"])[0])
+            crop = (query.get("crop") or ["1"])[0]
+            if (not set(names) <= CAMERAS.keys() or len(set(names)) != len(names)
+                    or stride < 1 or not np.isfinite(cutoff) or cutoff <= 0 or crop not in {"0", "1"}):
+                raise ValueError("invalid cloud parameters")
+            xyz, cols, counts = b.cloud(names, stride, cutoff, crop == "1")
             self._bytes(encode({"per_cam": counts, "seq": b.seq},
                                {"xyz": xyz, "rgb": cols}), "application/x-teleop-frame")
         elif parts == ["api", "scene"]:
@@ -965,8 +1325,8 @@ class Handler(BaseHTTPRequestHandler):
         elif parts[:3] == ["api", "agent", "object_points"]:
             found = next((o for o in b.visible_objects() if o["id"] == parts[3]), None)
             if found is None:
-                raise KeyError(parts[3])
-            stacked = np.concatenate([found["points"], found["colors"].astype(np.float32)], 1)
+                raise ValueError(f"unknown object {parts[3]}")
+            stacked = np.concatenate([found["points"], found["colors"].astype(np.float32) / 255.0], 1)
             buf = io.BytesIO()
             np.save(buf, stacked.astype(np.float32))
             self._bytes(buf.getvalue(), "application/octet-stream")
@@ -975,59 +1335,88 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post(self, parts, body):
         b = self.bridge
+        if parts in (["api", "agent", "check"], ["api", "agent", "check_batch"]):
+            if "held" in body or body.get("ignore"):
+                raise ValueError("unsupported capability: hypothetical collision scene")
         if parts == ["api", "dashboard", "record", "start"]:
             self._json(200, b.recorder.start(str(body.get("id") or "")))
             return
         if parts == ["api", "dashboard", "record", "stop"]:
             self._json(200, b.recorder.stop())
             return
-        if b.mode == "over" and parts != ["_episode", "begin"]:
+        if b.mode == "over" and parts not in (["_episode", "begin"], ["_episode", "finish"], ["api", "stop"]):
             raise RuntimeError("the episode is over")
         if parts == ["_episode", "begin"]:
             b.instruction = str(body.get("instruction") or "")
+            b._release()
             b.mode = "ready"
+            b.episode_token = secrets.token_urlsafe(32)
+            b.agent_objects.clear()
+            b.objects.clear()
+            b.exclusions.clear()
+            b.next_object_id = 1
+            b.perceived = False
+            b.started_mono = time.monotonic()
+            b.episode_timeout = body.get("episode_timeout_s")
+            b.last_preview = None
+            b.motion_seconds = 0.
             b.motions = 0
             b.plans.clear()
-            self._json(200, {"ok": True, "instruction": b.instruction})
+            self._json(200, {"ok": True, "instruction": b.instruction, "token": b.episode_token})
         elif parts == ["_episode", "finish"]:
             b.mode = "over"
+            b.plans.clear()
+            b.last_preview = None
             self._json(200, {"ok": True, "state": "over"})
         elif parts == ["api", "agent", "wait"]:
-            self._json(200, {"observation": b.observe(), "mode": b.mode})
+            until = body.get("until", "idle")
+            timeout = float(body.get("timeout_s", 120))
+            if until not in ("idle", "frame") or not 0 <= timeout <= 120:
+                raise ValueError("invalid wait condition or timeout")
+            after = int(body.get("after_seq", b.seq))
+            deadline = time.monotonic() + timeout
+            while b.mode != "over":
+                ready = b.seq > after if until == "frame" else b.activity == "idle" and not b.motion_lock.locked()
+                if ready or time.monotonic() >= deadline:
+                    break
+                time.sleep(.015)
+            if b.mode == "over":
+                raise RuntimeError("the episode is over")
+            self._json(200, {"observation": b.observe(), "timed_out": not ready})
         elif parts == ["api", "plan", "preview"]:
-            self._json(200, b.preview(body.get("waypoints") or []))
+            self._json(200, b.preview(body.get("waypoints") or [], body.get("interp", "minjerk"),
+                                      body.get("speed_scale"), body.get("motion_mode", "cartesian")))
         elif parts == ["api", "plan", "execute"]:
             preview = body.get("preview") if isinstance(body.get("preview"), dict) else None
             plan_id = body.get("plan_id") or (preview or {}).get("plan_id")
             waypoints = body.get("waypoints")
-            self._json(200, b.execute(plan_id, waypoints))
+            self._json(200, b.execute(plan_id, waypoints, body.get("interp", "minjerk"),
+                                      body.get("speed_scale"), body.get("motion_mode", "cartesian")))
         elif parts == ["api", "gripper"]:
             self._json(200, b.gripper(bool(body.get("closed"))))
+        elif parts == ["api", "hold"]:
+            seconds = float(body["duration"])
+            if not np.isfinite(seconds) or not 0 < seconds <= 60:
+                raise ValueError("duration must be in (0,60] seconds")
+            pose = pose7_of(b.robot.get_tcp_pose().pose)
+            self._json(200, b.execute(waypoints=[{"pos": pose[:3], "quat": pose[3:], "t": seconds}]))
         elif parts == ["api", "home"]:
             self._json(200, b.home())
         elif parts == ["api", "stop"]:
             self._json(200, b.stop())
+        elif parts == ["api", "dashboard", "fk_check"]:
+            joints = b.joint_values(body.get("q"))
+            pose = b.robot.get_tcp_pose({n: joints[n] for n in ARM}).pose
+            self._json(200, {"geometry": b.geometry.query(joints, ARM)["tcp_pose"], "moveit": pose7_of(pose)})
         elif parts == ["api", "agent", "fk"]:
-            q = body.get("q")
-            tcp = b.robot.get_tcp_pose(None if q is None else dict(zip(ARM, q))).pose
-            current = q if q is not None else b.q()[0]
-            self._json(200, {"q": list(map(float, current)), "ee_pose": pose7_of(tcp), "tcp_pose": pose7_of(tcp)})
+            self._json(200, b.geometry.query(b.joint_values(body.get("q")), ARM))
         elif parts == ["api", "agent", "ik"]:
-            try:
-                joints = b.solve_ik(body["tcp"], dict(zip(ARM, body["seed"])) if body.get("seed") else None)
-                self._json(200, {"reachable": True, "solutions": [{"q": [joints[n] for n in ARM],
-                                                                   "pos_err_mm": 0.0, "rot_err_deg": 0.0}]})
-            except Exception as exc:
-                self._json(200, {"reachable": False, "solutions": [], "message": str(exc)})
+            self._json(200, b.ik_result(body["tcp"], body.get("seed"), body.get("max", 4)))
         elif parts == ["api", "agent", "ik_batch"]:
-            results = []
-            for tcp in body.get("tcps") or []:
-                try:
-                    joints = b.solve_ik(tcp)
-                    results.append({"reachable": True, "solutions": [{"q": [joints[n] for n in ARM]}]})
-                except Exception as exc:
-                    results.append({"reachable": False, "solutions": [], "message": str(exc)})
-            self._json(200, {"results": results})
+            tcps = body["tcps"]
+            if not isinstance(tcps, list) or not 1 <= len(tcps) <= 256:
+                raise ValueError("expected 1..256 poses")
+            self._json(200, {"ok": True, "results": [b.ik_result(t, body.get("seed"), 1) for t in tcps]})
         elif parts == ["api", "agent", "check"]:
             self._json(200, b.check(body.get("q"), body.get("tcp")))
         elif parts == ["api", "agent", "check_batch"]:
@@ -1037,6 +1426,20 @@ class Handler(BaseHTTPRequestHandler):
         elif parts == ["api", "agent", "reperceive"]:
             b.refresh()
             self._json(200, {"objects": [public(o) for o in b.visible_objects()]})
+        elif parts == ["api", "agent", "define_object"]:
+            replace = body.get("replace", [])
+            visible = {o["id"]: o for o in b.visible_objects()}
+            if not isinstance(replace, list) or any(i not in visible for i in replace):
+                raise ValueError("replace contains unknown object")
+            xyz, rgb, _ = b.cloud(tuple(CAMERAS), 4)
+            obj = select_definition(body, xyz, rgb)
+            obj["id"] = f"agent{b.next_object_id}"
+            b.next_object_id += 1
+            for i in replace:
+                visible[i]["forgotten"] = True
+                b.exclusions.append(visible[i]["aabb"])
+            b.agent_objects.append(obj)
+            self._json(200, {"object": public(obj), "replaced": replace})
         elif parts == ["api", "agent", "segment"]:
             picked = b.pick(body["cam"], float(body["u"]), float(body["v"]))
             xyz, cols, _counts = b.cloud((body["cam"],), 2)
@@ -1045,25 +1448,34 @@ class Handler(BaseHTTPRequestHandler):
                                 color_tol=body.get("color_tol"))
             if grown is None:
                 raise ValueError("no object at that pixel")
-            grown["id"] = f"agent{len(b.agent_objects) + 1}"
+            grown["id"] = f"agent{b.next_object_id}"
+            b.next_object_id += 1
             b.agent_objects.append(grown)
             self._json(200, {"object": public(grown)})
         elif parts == ["api", "assist", "object_at"]:
             point = np.asarray(body["point"], float)
             limit = float(body.get("max_dist", 0.03))
-            best, dist = None, limit
+            best, dist = None, None
             for obj in b.visible_objects():
-                gap = float(np.linalg.norm(np.asarray(obj["centroid"]) - point))
-                if gap < dist:
+                gap = float(np.min(np.linalg.norm(obj["points"] - point, axis=1)))
+                if gap <= limit and (dist is None or gap < dist):
                     best, dist = obj, gap
             self._json(200, {"id": None if best is None else best["id"], "distance_m": dist})
         elif parts == ["api", "agent", "forget_object"]:
-            for obj in b.agent_objects:
-                if obj["id"] == body.get("id"):
-                    obj["forgotten"] = True
+            obj = next((o for o in b.visible_objects() if o["id"] == body.get("id")), None)
+            if obj is None:
+                raise ValueError(f"unknown object {body.get('id')}")
+            obj["forgotten"] = True
+            b.exclusions.append(obj["aabb"])
             self._json(200, {"ok": True})
         elif parts == ["api", "agent", "robot"]:
-            self._json(200, {"ok": True, "spheres": [], "approximate": True})
+            joints = b.joint_values(body.get("q"))
+            gripper = body.get("gripper")
+            if gripper is not None:
+                if isinstance(gripper, bool) or not 0 <= gripper <= 1:
+                    raise ValueError("gripper must be a number in [0,1]")
+                joints.update(dict.fromkeys(FINGERS, OPEN * (1 - gripper)))
+            self._json(200, {**b.geometry.query(joints, ARM, spheres=True), "gripper": gripper})
         else:
             self._json(404, {"message": "not found: " + "/".join(parts)})
 
@@ -1074,7 +1486,18 @@ def main():
     Handler.bridge = bridge
     port = int(os.environ.get("AMP_BRIDGE_PORT", "8710"))
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
-    print(f"[bridge] listening on {port}, token path /s/{TOKEN}/", flush=True)
+    CONTROL_KEY.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", dir=CONTROL_KEY.parent) as tmp:
+        tmp.write(secrets.token_urlsafe(48))
+        tmp.flush()
+        try:
+            os.link(tmp.name, CONTROL_KEY)
+        except FileExistsError:
+            pass
+    server.control_key = CONTROL_KEY.read_text().strip()
+    if len(server.control_key) < 32:
+        raise RuntimeError("invalid bridge control credential")
+    print(f"[bridge] listening on {port}", flush=True)
     try:
         server.serve_forever()
     finally:

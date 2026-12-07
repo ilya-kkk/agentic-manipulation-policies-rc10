@@ -31,9 +31,16 @@ SKIP = {"camera", "wrist_camera", "j1_camera"}
 app = FastAPI()
 
 
+def control_key():
+    path = Path(os.environ.get("RC10_CONTROL_KEY_FILE", "/run/rc10-control/key"))
+    return path.read_text().strip()
+
+
 def fetch(url, method="GET", body=None, timeout=8, headers=None):
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(url, data=data, method=method)
+    if url.startswith(BRIDGE + "/") and url != BRIDGE + "/health":
+        req.add_header("Authorization", "Bearer " + control_key())
     for key, value in (headers or {}).items():
         req.add_header(key, value)
     if data is not None:
@@ -139,6 +146,7 @@ def camera_stream(name: str, kind: str = "rgb"):
 
     def chunks():
         req = urllib.request.Request(url)
+        req.add_header("Authorization", "Bearer " + control_key())
         with urllib.request.urlopen(req, timeout=10) as response:
             while True:
                 block = response.read(65536)

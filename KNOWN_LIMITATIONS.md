@@ -1,0 +1,33 @@
+# Known limitations
+
+These are open after the 2026-12-07 contract run. They are not hidden by a passing test.
+
+## Motion
+
+Cartesian waypoints are followed by numerical IK seeded from the previous sample, then checked by MoveIt. This is not Apple's original controller-step sampler. `free_space` is an RC10 extension: one goal, and MoveIt chooses the route.
+
+A gripper value on a waypoint changes when that waypoint time is reached, as its own finger motion. It is not a simultaneous finger trajectory. Values above 0.5 count as closed. `min_clearance_m` is null because MoveIt state validity does not return a general clearance here.
+
+`check(held=...)` and `check(ignore=...)` are refused. They would describe a hypothetical collision scene, and execution collision checking cannot be disabled.
+
+## Perception
+
+Objects still come from the RC10 depth clustering, not Apple's full perception stack. OBB yaw is a horizontal principal axis, not a mesh. Robot points are removed with conservative collision solids. Cross-camera duplicate points are not merged. The lag of the wrist and j1 cameras during fast motion was not measured.
+
+`forget_object` removes the semantic object and suppresses that box on the next clustering pass. It does not delete a MoveIt collision object by itself.
+
+## Holding
+
+Closing the fingers records a candidate when the gap and nearby points suggest contact. The public state stays unconfirmed. No lift test is run automatically, and Gazebo poses are not copied into the agent observation.
+
+## Isolation
+
+Episode routes require a per-episode token. Dashboard and control routes require a separate credential in `.secrets/rc10_control_key`, which is gitignored. The agent sandbox still needs the documented bubblewrap privileges (`SYS_ADMIN`, `NET_ADMIN`, unconfined AppArmor and seccomp) on this kernel. That is not a claim of complete isolation.
+
+## Evaluation
+
+Runtime completion and an independent evaluation result are separate fields. Old sessions have no evaluator, so they stay `not_evaluated`. There is no evaluation suite, scene reset, or batch runner yet. The original Gemini trial was not repeated, so no new success rate is claimed.
+
+## Process
+
+`amp-bridge` uses the existing `rc10_amp-rc10` image and the simulator's network namespace. Rebuilding that image was avoided because it would restart Gazebo. A second simulator that Compose also labels as service `rc10` makes `network_mode: service:rc10` ambiguous; the contract simulator used for the suite was removed after the tests.

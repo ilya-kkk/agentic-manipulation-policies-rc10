@@ -23,10 +23,7 @@ services:
       - ${RC10_XAUTHORITY:-/dev/null}:/tmp/rc10.xauth:ro
     command: bash -c "source /opt/ros/jazzy/setup.bash && colcon build --symlink-install && source install/setup.bash && ros2 launch rc10_bringup bringup.launch.py mode:=$${RC10_MODE:-mock} gui:=$${RC10_GUI:-true}"
   amp-bridge:
-    build:
-      context: .
-      args:
-        ROS_BASE: ${ROS_BASE:-ros:jazzy-ros-base}
+    image: rc10_amp-rc10
     network_mode: service:rc10
     depends_on:
       rc10:
@@ -36,9 +33,10 @@ services:
       ROS_DOMAIN_ID: "87"
       ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
       GZ_PARTITION: rc10
-      AMP_TOKEN: rc10
       AMP_BRIDGE_PORT: "8710"
       AMP_MAX_MOTION_COMMANDS: ${AMP_MAX_MOTION_COMMANDS:-50}
+      OPENBLAS_NUM_THREADS: "1"
+      RC10_CONTROL_KEY_FILE: /ws/.secrets/rc10_control_key
     volumes:
       - .:/ws
     healthcheck:
@@ -75,7 +73,6 @@ services:
       AMP_MAX_ITERATIONS: ${AMP_MAX_ITERATIONS:-50}
       AMP_MAX_TASK_SECONDS: ${AMP_MAX_TASK_SECONDS:-600}
       AMP_MAX_MOTION_COMMANDS: ${AMP_MAX_MOTION_COMMANDS:-50}
-      AMP_TOKEN: rc10
       # The container is root, so AMP tries to re-exec bwrap as uid 65534.
       # That uid cannot create a user namespace while AppArmor restricts them,
       # and bwrap then fails on the loopback address. off keeps the bwrap
@@ -83,6 +80,7 @@ services:
       # /etc/apparmor.d/bwrap from Apple's docs/apparmor/bwrap is loaded.
       AMP_SANDBOX_UID: ${AMP_SANDBOX_UID:-off}
     volumes:
+      - ./.secrets/rc10_control_key:/run/rc10-control/key:ro
       - ./artifacts:/artifacts
       - ./agent/rc10_amp:/opt/rc10/rc10_amp:ro
       - ${OPENROUTER_API_KEY_FILE:-./.secrets/openrouter_api_key}:/run/secrets/openrouter_api_key:ro
@@ -98,6 +96,7 @@ services:
       AGENT_URL: http://rc10:8720
       RC10_SRC: /ws/src
       WORLD_SDF: /ws/src/rc10_simulation/worlds/workcell.sdf
+      RC10_CONTROL_KEY_FILE: /ws/.secrets/rc10_control_key
     volumes:
       - .:/ws:ro
     depends_on:
@@ -115,6 +114,7 @@ services:
       ARTIFACT_DIR: /ws/artifacts/bridge
       ROS_DOMAIN_ID: "87"
     volumes:
+      - ./.secrets/rc10_control_key:/run/rc10-control/key:ro
       - .:/ws
     entrypoint: ["/ros_entrypoint.sh"]
     command: bash -lc "source /opt/ros/jazzy/setup.bash && python3 tests/run_tests.py"

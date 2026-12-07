@@ -249,6 +249,8 @@ class Library:
                 found.append({
                     "id": path.name,
                     "source": "session",
+                    "termination_reason": meta.get("termination_reason", "unknown"),
+                    "evaluation_result": meta.get("evaluation_result", "not_evaluated"),
                     "prompt": meta.get("prompt") or meta.get("instruction") or "",
                     "model": meta.get("model"),
                     "status": status,
@@ -303,6 +305,10 @@ class Library:
             "id": session_id, "source": source, "prompt": prompt, "model": model,
             "status": status, "started": started, "ended": ended, "elapsed_s": elapsed,
             "duration_s": duration, "replay": replay, "error": error,
+            "termination_reason": meta.get("termination_reason", "unknown"),
+            "evaluation_result": meta.get("evaluation_result", "not_evaluated"),
+            "agent_report": meta.get("agent_report"), "runtime_totals": meta.get("runtime_totals"),
+            "final_episode": meta.get("final_episode"), "limit": meta.get("limit"),
             "motion": motion_spans(path) if replay == "full" else [],
         }
 

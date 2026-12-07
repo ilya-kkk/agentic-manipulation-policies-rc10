@@ -63,6 +63,7 @@ def bridge_json(path, body, timeout=8):
     req = urllib.request.Request(BRIDGE + path, data=json.dumps(body).encode(), method="POST")
     req.add_header("Content-Type", "application/json")
     try:
+        req.add_header("Authorization", "Bearer " + Path(os.environ.get("RC10_CONTROL_KEY_FILE", "/run/rc10-control/key")).read_text().strip())
         with urllib.request.urlopen(req, timeout=timeout) as response:
             return json.load(response)
     except Exception as exc:
@@ -161,6 +162,11 @@ class Task:
         self.cancel = False
         self.error = None
         self._files = set()
+        self.termination_reason = "unknown"
+        self.limit = None
+        self.report = None
+        self.final_episode = None
+        self.totals = {}
 
     def add(self, kind, source, status, summary, detail=None):
         global SEQ
@@ -186,6 +192,10 @@ class Task:
             "input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
             "cost_usd": self.cost, "motions": self.motions,
             "event_count": len(self.events),
+            "runtime_status": self.status if self.ended else "running",
+            "termination_reason": self.termination_reason, "evaluation_result": "not_evaluated",
+            "agent_report": self.report, "limit": self.limit,
+            "final_episode": self.final_episode, "runtime_totals": self.totals,
         }
 
 
@@ -297,7 +307,21 @@ def apply_trace(task, obj):
         summary = kind.rsplit(".", 1)[-1]
         detail = {"call": data.get("call")}
         task.status = "observing"
+    elif kind == "agent.limit":
+        task.limit = detail = clip(data, 8000)
+        prefix = str(data.get("limit", "")).split(" ")[0]
+        task.termination_reason = {"turn": "turn_limit", "wall-clock": "timeout",
+                                   "cost": "cost_limit", "token": "token_limit"}.get(prefix, "unknown")
+    elif kind == "agent.report":
+        task.report = data.get("report")
+        detail = {"report": task.report}
+    elif kind == "agent.episode.over":
+        task.final_episode = detail = data
     elif kind == "agent.run.end":
+        task.totals = data.get("totals", {})
+        detail = data
+        if task.limit is None and data.get("end_reason") == "report":
+            task.termination_reason = "model_report"
         summary = "agent loop finished"
     elif kind == "kernel.ready":
         task.status = "observing"
@@ -315,12 +339,6 @@ def watch(task):
     while task.proc is None:
         time.sleep(0.05)
     while True:
-        if task.episode is None:
-            root = ART / "episodes"
-            if root.is_dir():
-                dirs = [p for p in root.iterdir() if p.is_dir() and p.stat().st_mtime >= task.started - 1]
-                if dirs:
-                    task.episode = str(max(dirs, key=lambda p: p.stat().st_mtime))
         if task.episode:
             base = Path(task.episode)
             for path in [base / "trace" / "agent.jsonl", base / "trace" / "kernel.jsonl", base / "kernel_cwd" / "trace.jsonl"]:
@@ -334,7 +352,8 @@ def watch(task):
                 if len(text) <= offset:
                     continue
                 chunk = text[offset:]
-                task.seen[str(path)] = len(text)
+                chunk = chunk[:chunk.rfind("\n") + 1]
+                task.seen[str(path)] = offset + len(chunk)
                 for line in chunk.splitlines():
                     try:
                         apply_trace(task, json.loads(line))
@@ -352,6 +371,7 @@ def watch(task):
             task.ended = time.time()
             if task.cancel:
                 task.status = "cancelled"
+                task.termination_reason = "cancelled_by_user"
             elif code == 0:
                 task.status = "completed"
             else:

@@ -65,30 +65,6 @@
         </visual>
       </link>
     </model>
-    <model name="post">
-      <static>true</static>
-      <pose>.91 .02 .50 0 0 0</pose>
-      <link name="body">
-        <collision name="collision">
-          <geometry>
-            <box>
-              <size>.06 .08 .40</size>
-            </box>
-          </geometry>
-        </collision>
-        <visual name="visual">
-          <geometry>
-            <box>
-              <size>.06 .08 .40</size>
-            </box>
-          </geometry>
-          <material>
-            <ambient>.85 .3 .12 1</ambient>
-            <diffuse>.85 .3 .12 1</diffuse>
-          </material>
-        </visual>
-      </link>
-    </model>
     <model name="bin_bottom">
       <static>true</static>
       <pose>.64 .28 .31 0 0 0</pose>

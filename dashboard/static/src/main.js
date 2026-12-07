@@ -6,7 +6,7 @@ const HOME = new THREE.Vector3(1.25, -0.95, 0.78);
 const TARGET = new THREE.Vector3(0.42, 0.0, 0.28);
 const LABELS = {
   idle: "Idle", starting: "Starting", observing: "Observing", thinking: "Thinking",
-  planning: "Planning", executing: "Executing", completed: "Completed", failed: "Failed",
+  planning: "Planning", executing: "Executing", completed: "Runtime completed", failed: "Failed",
   cancelling: "Cancelling", cancelled: "Cancelled",
 };
 const RUNNING = new Set(["starting", "observing", "thinking", "planning", "executing", "cancelling"]);
@@ -328,7 +328,7 @@ async function pollHealth() {
 
 function setPhase(status) {
   phaseEl.textContent = LABELS[status] || status || "Idle";
-  phaseEl.className = "pill" + (RUNNING.has(status) ? " run" : status === "failed" ? " bad" : status === "completed" ? " ok" : "");
+  phaseEl.className = "pill" + (RUNNING.has(status) ? " run" : status === "failed" ? " bad" : "");
   runBtn.disabled = RUNNING.has(status);
 }
 
@@ -623,7 +623,7 @@ async function showHistory() {
     row.innerHTML = `<div><b></b><div class="prompt"></div><div class="meta"></div></div>`;
     row.querySelector("b").textContent = item.id;
     row.querySelector(".prompt").textContent = item.prompt || "(без текста)";
-    row.querySelector(".meta").textContent = `${item.status} · ${when} · ${dur}${item.replay === "log" ? " · log only" : ""}`;
+    row.querySelector(".meta").textContent = `${item.status} · ${item.termination_reason || "unknown"} · ${item.evaluation_result || "not_evaluated"} · ${when} · ${dur}${item.replay === "log" ? " · log only" : ""}`;
     const download = document.createElement("button");
     download.type = "button";
     download.textContent = "Download Agent Logs";

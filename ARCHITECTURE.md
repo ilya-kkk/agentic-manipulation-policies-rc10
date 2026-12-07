@@ -24,11 +24,11 @@ RC10 в Gazebo
 
 ## Что взято из Apple без изменений
 
-Агентный цикл `amp.agents.run`, клиент `openai_chat`, песочница bubblewrap, SDK `src/amp/harnesses/_sdk_amp1_basic/robolab_harness` и справочник `reference.md`. Harness — `amp1_basic`. Перед вызовом `rc10_amp` добавляет в тело запроса поле reasoning, которого у этих id в клиенте Apple нет. Исходники AMP не менялись.
+Агентный цикл `amp.agents.run`, клиент `openai_chat`, песочница bubblewrap, SDK `src/amp/harnesses/_sdk_amp1_basic/robolab_harness` и справочник `reference.md`. Harness — `amp1_basic`. Перед вызовом `rc10_amp` добавляет в тело запроса поле reasoning, которого у этих id в клиенте Apple нет, и дописывает в конец системного сообщения `agent/rc10_amp/bridge_prompt.md`. Этот текст описывает кадр MoveIt `world`, три камеры RC10 и расширение `free_space`. Исходный промпт AMP не заменяется. Исходники AMP не менялись.
 
 ## Что написано здесь
 
-`amp_ros_bridge` отвечает на маршруты, которые этот SDK уже вызывает: наблюдение, кадры, глубина, облако TLF1, pick, FK/IK, check, preview, execute, gripper, home, stop, segment. Пакет `rc10_amp` только готовит `episode.json`, `agent_config.json` и файл моделей, затем вызывает `python -m amp.agents.run`.
+`amp_ros_bridge` отвечает на маршруты, которые этот SDK уже вызывает: наблюдение, кадры, глубина, облако TLF1, pick, FK/IK, check, preview, execute, gripper, home, stop, segment. Пакет `rc10_amp` готовит `episode.json`, `agent_config.json` и файл моделей, дописывает `bridge_prompt.md` в системное сообщение и вызывает `python -m amp.agents.run`.
 
 В `rc10_examples.client.RC10` добавлен необязательный аргумент `use_sim_time`. Его выставляет мост до старта executor, иначе TF симуляции не сходится с кадрами.
 
