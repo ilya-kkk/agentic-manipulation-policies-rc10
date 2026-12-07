@@ -18,6 +18,7 @@ from amp.agents.run import install_sdk
 from amp.gateway.policy import load_policy
 from amp.harnesses import registry
 from amp.kernel import Kernel
+from amp.trace.redact import DEFAULT, register_secret
 from rc10_amp.__main__ import Proxy, bridge_call
 from rc10_amp.sdk_patch import verify
 from rc10_amp.security.redact import redact
@@ -48,11 +49,13 @@ def episode_kernel(live):
         path = Path(directory)
         with ThreadingHTTPServer(("127.0.0.1", 0), Proxy if live else FixtureStatus) as server:
             server.episode_token = secrets.token_urlsafe(32)
+            register_secret(server.episode_token)
             worker_token = None
             if live:
                 server.policy = load_policy(registry.path(spec, spec.route_policy))
                 worker_token = bridge_call("POST", "/_episode/begin", {"instruction": INSTRUCTION})["token"]
                 server.worker_token = worker_token
+                register_secret(worker_token)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
@@ -80,9 +83,9 @@ def episode_kernel(live):
 def run(kernel, stage, code):
     result = kernel.run(code, timeout_s=150)
     if result.stdout:
-        print(redact(result.stdout.rstrip()), flush=True)
+        print(redact(DEFAULT.text(result.stdout.rstrip())), flush=True)
     if result.error or result.timed_out:
-        raise RuntimeError(f"{stage} failed: {redact(result.error or 'timeout')}")
+        raise RuntimeError(f"{stage} failed: {redact(DEFAULT.text(result.error or 'timeout'))}")
     print(f"PASS {stage}", flush=True)
 
 
@@ -133,6 +136,25 @@ except HarnessError as exc:
 else:
     raise AssertionError("an invalid preview was submitted")
 assert len(calls) == count
+
+bound = ep.preview({"ee": "lab_arm", "waypoints": [{**wp, "gripper": 1}]})
+with ep._bind("other_arm"):
+    ep.execute(bound, wait=False)
+    assert ep._ee == "other_arm"
+assert calls[-1] == ("POST", "api/plan/execute", {"plan_id": bound["plan_id"], "ee": "lab_arm"})
+
+def never_idle(method, path, body=None, **kw):
+    if path == "api/agent/wait":
+        return {"timed_out": True}
+    return fixture(method, path, body, **kw)
+
+ep._request = never_idle
+try:
+    ep.execute(b, timeout_s=0)
+except HarnessError as exc:
+    assert "timed out" in exc.message
+else:
+    raise AssertionError("SDK execute wait returned without an idle observation")
 """
 
 LIVE_INPUTS = """
