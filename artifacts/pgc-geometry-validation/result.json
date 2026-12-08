@@ -1,0 +1,17 @@
+{
+  "tested_commit": "216e9fc",
+  "branch": "review/pgc-measured-motion-6bb2807",
+  "simulator_rebuilt": true,
+  "loaded_pad_collision_origin_m": [-0.0051, -0.0132, 0.02929],
+  "gripper_goal_tolerance_m": 0.001,
+  "octomap_resolution_m": 0.025,
+  "gates": {
+    "A_offline": "PASS",
+    "A_dart": "NOT TESTED",
+    "A_runtime_identity": "PASS",
+    "B_empty_close": "FAIL",
+    "C_cycles_and_004": "NOT TESTED"
+  },
+  "classification": "controller reference and output command both jaws toward 0; right feedback stays at 0.025 m",
+  "sdk_error": "Controller status 6, code -5 [409 api/gripper]"
+}

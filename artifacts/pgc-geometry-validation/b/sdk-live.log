@@ -1,0 +1,34 @@
+amp1_basic version 7, sandbox SDK SHA-256 5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963
+PASS sandbox SDK hash
+{"camera_names": ["j1_mount", "scene", "wrist"], "cloud_points": 9355, "objects": ["obj1", "obj2", "obj3", "obj4"], "perception_notes": ["0 robot points removed", "4 objects from 437204 points in 657 ms", "Apple perception revision 1 freshness ok pin d887c5f2accb258a633cd6d3db308adc677a7a27."]}
+PASS cameras, Apple perception and isolation
+{"ik": {"ok": true, "reachable": true, "solutions": [{"q": [1.4373539251183406e-17, -6.316779565300658e-15, 5.757899756330252e-14, -3.8814769243943693e-13, -1.1696785033599219e-15, -2.7991274125993305e-12], "pos_err_mm": 0.0, "rot_err_deg": 0.0, "limit_margin_rad": 3.1415, "singular": true, "dist_from_seed_rad": 0.0}, {"q": [-0.38587597975559795, 0.03814131645803068, -0.039568339517281115, 3.1415, 0.38582675369982977, 3.074515171693458], "pos_err_mm": 273.9404, "rot_err_deg": 1.6969, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.42972}, {"q": [0.3767099832333347, -0.04401172247887302, 0.026354607556896892, -3.1416, -0.37582274629656687, -3.0793204176970135], "pos_err_mm": 274.6946, "rot_err_deg": 1.4942, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.43144}, {"q": [-0.2143574858717805, 0.044220225718877765, 0.03532697305718791, 3.1415, 0.21416449923301495, -3.1416], "pos_err_mm": 279.7871, "rot_err_deg": 0.5041, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.4535}]}, "ik_batch": [{"reachable": true, "solutions": [{"q": [1.4373539251183406e-17, -6.316779565300658e-15, 5.757899756330252e-14, -3.8814769243943693e-13, -1.1696785033599219e-15, -2.7991274125993305e-12], "pos_err_mm": 0.0, "rot_err_deg": 0.0, "limit_margin_rad": 3.1415, "singular": true, "dist_from_seed_rad": 0.0}]}, {"reachable": false, "solutions": [{"q": [0.636252141816983, -1.006302338926542, -0.007911307137437013, -0.8005008507758434, 1.6225150112447397, 1.021952489546928], "pos_err_mm": 2777.3144, "rot_err_deg": 14.4184, "limit_margin_rad": 1.51898, "singular": false, "dist_from_seed_rad": 2.39484}]}], "check": {"ok": true, "q": [1.4373539251183406e-17, -6.316779565300658e-15, 5.757899756330252e-14, -3.8814769243943693e-13, -1.1696785033599219e-15, -2.7991274125993305e-12], "reachable": true, "in_limits": true, "singular": true, "collision_free": true, "contacts": [], "min_clearance_m": null, "arm_inside": {}}, "held_object": "obj1"}
+PASS IK and collision checks
+FINGER after home [0.024999999999366175, 0.0250000000000127]
+FINGER after execute [0.024999999999380226, 0.02500000000001241]
+FINGER after move back [0.02499999999936634, 0.0250000000000127]
+{"chosen_plan": "9390579e2c4d", "other_plan": "3ddea24cda11", "matched_arm_samples": 21, "q_before": [-8.597652753504223e-05, -0.4499523159507485, 0.7499521497279988, 6.678928086853865e-05, 0.39991886366503665, -9.337154729506646e-05], "q_after_preview": [-8.597652753809145e-05, -0.44995231596586255, 0.7499521497531382, 6.678928088959269e-05, 0.39991886367844787, -9.337154738530224e-05], "q_after_execute": [-8.60379764895546e-05, -0.46101121247050697, 0.7095747688545756, -0.029252198726941257, 0.39991878946838383, -9.282480764500718e-05], "tcp_before": [0.8710789688545062, -0.07728849209967989, 1.063299321215806, 0.6512554340664893, 0.49270647213553903, 0.2753361158726248, -0.5072442362519227], "tcp_after_execute": [0.8710789880404327, -0.07728849210304303, 1.075283347075479, 0.6512554340562051, 0.492706472126087, 0.27533611589655715, -0.5072442362613171]}
+PASS exact preview selection and measured arm motion
+FINGER before gripper [0.02499999999936634, 0.0250000000000127]
+Traceback (most recent call last):
+  File "<stdin>", line 384, in <module>
+  File "<stdin>", line 378, in main
+  File "<stdin>", line 94, in run
+RuntimeError: gripper, hold, composed motion and home failed: Traceback (most recent call last):
+  File "<cell 5>", line 4, in <module>
+    gripper_closed = ep.gripper(True)["observation"]["robot"]
+                     ^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-xoz00hfk/sdk/robolab_harness/_trace.py", line 188, in wrapper
+    result = fn(*args, **kw)
+             ^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-xoz00hfk/sdk/robolab_harness/client.py", line 721, in gripper
+    r = self._post("api/gripper", {"closed": bool(closed), "duration": float(duration)})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-xoz00hfk/sdk/robolab_harness/client.py", line 379, in _post
+    reply = self._request("POST", path, body, **kw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-xoz00hfk/sdk/robolab_harness/client.py", line 362, in _request
+    raise cls(str(msg), e.code, path, reply) from None
+robolab_harness.client.HarnessError: Controller status 6, code -5 [409 api/gripper]
+
+EXIT:1
