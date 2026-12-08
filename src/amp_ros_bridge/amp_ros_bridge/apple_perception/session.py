@@ -39,11 +39,12 @@ class SpatialPerception:
         state_cls = modules["amp.perception.state"].PerceptionState
         self.state = self._call("PerceptionState", state_cls, embodiment=embodiment, params=params)
         self.embodiment = embodiment
-        # Measured 12 mm pads and the instantaneous finger cover let us limit
-        # inflation to 4 mm. A segment within 6 mm of the URDF cover can be
-        # surface residue; Apple's 50 mm remnant distance spans the entire jaw.
+        # The sampled PGC sphere cover can sit 8.1 mm inside the rendered base
+        # mesh. Cover that measured discretization error without restoring
+        # Apple's 20 mm inflation, which would erase nearby grasp geometry.
+        # remnant_dist remains small because it is applied to whole segments.
         self.state.params = dataclasses.replace(
-            self.state.params, robot_inflate=0.004, remnant_dist=0.006)
+            self.state.params, robot_inflate=0.009, remnant_dist=0.006)
         self._configure_finger_spheres(modules['amp.geometry.embodiment.spheres'])
         self.lease = PerceptionLease()
         self.collision = {}
