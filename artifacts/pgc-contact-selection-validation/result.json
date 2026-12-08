@@ -1,0 +1,15 @@
+{
+  "tested_commit": "da532f8",
+  "branch": "review/pgc-measured-motion-6bb2807",
+  "gates": {
+    "P0_unit": "PASS",
+    "P0_controller": "PASS",
+    "P1_seed1_transfer": "FAIL",
+    "P1_grasp_targets_log": "ABSENT",
+    "P2": "NOT TESTED"
+  },
+  "controller": {"command": "effort", "p": 2000.0, "u_clamp_max_n": 20.0, "goal_m": 0.001},
+  "failure": "No checked descent at the selected grasp pose",
+  "collision": "col:obj8-left_finger_pad, col:obj8-right_finger_pad at t=1.900s",
+  "cube_displacement_m": 0.055317292104145044
+}

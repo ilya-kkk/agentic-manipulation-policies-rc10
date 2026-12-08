@@ -1,0 +1,6 @@
+composite:0
+gripper:0
+geo:0
+motion:0
+model:0
+collision:0

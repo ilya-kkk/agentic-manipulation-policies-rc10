@@ -1,0 +1,1 @@
+rc10-grasp-targets.jsonl was not created; gripper close was not called
