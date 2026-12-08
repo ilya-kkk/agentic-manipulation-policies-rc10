@@ -7,9 +7,17 @@
     "T0_effort_fixture": "PASS",
     "T0_follower": "PASS",
     "T1_sdk_live": "PASS",
-    "T1_ten_cycles": "NOT TESTED",
+    "T1_ten_cycles": "PASS",
     "T1_five_sdk_cycles": "NOT TESTED",
-    "T2_contact_and_preflight": "NOT TESTED"
+    "T2_grasp_close": "FAIL",
+    "T2_composite_and_preflight": "NOT TESTED"
+  },
+  "ten_cycles_exit": 0,
+  "grasp_close": {
+    "error": "Controller status 6, code -5",
+    "requested_target_m": 0.0,
+    "pgc_finger_m": 0.01914038843051422,
+    "pgc_finger_mimic_m": 0.01915960972693981
   },
   "effort_fixture_exit": 0,
   "sdk_live_exit": 0,

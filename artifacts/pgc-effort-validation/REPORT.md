@@ -14,8 +14,10 @@ The simulator was recreated. Loaded gripper command interface is `effort`. PID i
 
 SDK live exited 0, including empty close, hold, composed motion, home, and stop during motion. Across 4926 samples both jaws reached the closed stop within 1 mm (`pgc_finger` about 0, `pgc_finger_mimic` 0.443 mm) and both returned to 0.025 m. Peak speed 0.0357 m/s. Peak PID output 4.81 N. This is commanded effort, not a measured contact force.
 
-Ten repeated empty cycles, five full SDK cycles, contact trials, and preflight were not run.
+Ten empty open/close cycles then passed. Every close finished under 1 mm on both jaws and every open returned above 24 mm. Log: `t1/ten-cycles.log`. Five repeated home/hold/move cycles were not run separately.
 
 ## T2
 
-NOT TESTED.
+Stopped at the first grasp close. Seed 1 reached the cube and `ep.gripper(True)` returned `Controller status 6, code -5`. The plan commanded both jaws from 0.025 m to about 0.00009 m. Measured positions stopped together at 0.01914 m and 0.01916 m. That is a symmetric stall about 19 mm from the closed stop, not the earlier one-jaw freeze. The 1 mm empty-close tolerance rejected it. No composite tests or preflight were run after this.
+
+Telemetry: `t2/jaw_transfer.jsonl`, `t2/gripper-plans.jsonl`, `t2/sdk.log`.
