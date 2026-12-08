@@ -1,0 +1,39 @@
+AMP_TRANSFER {"stage": "prepared_start", "q": [-5.453164707872118e-05, -0.45002585091686703, 0.7500498941072292, 1.2503618299816037e-05, 0.4000078429566816, 7.287659360198867e-05], "fingers": [0.02499999953577598, 0.024999999971940273], "tcp": [0.8711810685627666, -0.0772519820137356, 1.0631910819698416, 0.6512867668462121, 0.49264525872822634, 0.27534738882232074, -0.5072573428274215], "revision": 16}
+AMP_TRANSFER {"stage": "detections", "cube": "obj3", "cube_aabb": [[0.5701509714126587, -0.24881389021873473, 0.30701395869255066], [0.6091348528862, -0.20951717138290404, 0.34081482887268066]], "bin": "obj1", "bin_center": [0.6398383449575303, 0.2796401062515016, 0.33565953373908997]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 90, "position": [0.5896429121494293, -0.2291655308008194, 0.42391439378261564], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.792", "status": "FAIL", "waypoint": 0, "phase": "kinematics", "t": 5.5440000000000005}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": -90, "position": [0.5896429121494293, -0.2291655308008194, 0.42391439378261564], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "joint jump at waypoint 0, fraction 0.306", "status": "FAIL", "waypoint": 0, "phase": "kinematics", "t": 2.142}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 0, "position": [0.5896429121494293, -0.2291655308008194, 0.42391439378261564], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.847", "status": "FAIL", "waypoint": 0, "phase": "kinematics", "t": 5.929}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 180, "position": [0.5896429121494293, -0.2291655308008194, 0.42391439378261564], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "joint jump at waypoint 0, fraction 0.319", "status": "FAIL", "waypoint": 0, "phase": "kinematics", "t": 2.233}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 45, "position": [0.5896429121494293, -0.2291655308008194, 0.42391439378261564], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.819", "status": "FAIL", "waypoint": 0, "phase": "kinematics", "t": 5.733}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": -45, "position": [0.5896429121494293, -0.2291655308008194, 0.42391439378261564], "ok": true, "plan_id": "4173bc346578", "issues": []}
+AMP_TRANSFER {"stage": "approach", "plan_id": "4173bc346578", "tcp": [0.5896435666907843, -0.22916517769987357, 0.42391587959453403, 2.283171812108641e-06, -0.38268161661053635, 0.9238802846148247, -1.7787917856772371e-06], "fingers": [0.024999999241057225, 0.024999999782012415], "held": {"object": null, "candidate": null, "state": "UNKNOWN", "reason": "UNKNOWN"}, "revision": 17}
+AMP_TRANSFER {"stage": "preview", "move": "align", "yaw": -30, "position": [0.5896435666907843, -0.22916517769987357, 0.42391587959453403], "ok": true, "plan_id": "44acd0103e56", "issues": []}
+AMP_TRANSFER {"stage": "align", "plan_id": "44acd0103e56", "tcp": [0.5896435663952909, -0.22916517786052962, 0.42391587891432947, 4.077646868946902e-13, -0.49994858848249174, 0.866055084203288, -7.799333009838284e-13], "fingers": [0.024999999200820217, 0.0249999997316246], "held": {"object": null, "candidate": null, "state": "UNKNOWN", "reason": "UNKNOWN"}, "revision": 18}
+AMP_TRANSFER {"stage": "preview", "move": "align", "yaw": -15, "position": [0.5896435663952909, -0.22916517786052962, 0.42391587891432947], "ok": true, "plan_id": "6f9166b72d7a", "issues": []}
+AMP_TRANSFER {"stage": "align", "plan_id": "6f9166b72d7a", "tcp": [0.5896435663967832, -0.22916517786085439, 0.4239158789083157, 2.7974782974453836e-13, -0.6087139340314653, 0.7933897822104446, -8.066545984545469e-13], "fingers": [0.024999999168407724, 0.024999999690841414], "held": {"object": null, "candidate": null, "state": "UNKNOWN", "reason": "UNKNOWN"}, "revision": 19}
+AMP_TRANSFER {"stage": "preview", "move": "align", "yaw": 0, "position": [0.5896435663967832, -0.22916517786085439, 0.4239158789083157], "ok": true, "plan_id": "ce3b9bb7b085", "issues": []}
+AMP_TRANSFER {"stage": "align", "plan_id": "ce3b9bb7b085", "tcp": [0.5896435663981396, -0.22916517786161517, 0.4239158789020244, 1.7419194784316089e-13, -0.7070953238907496, 0.7071182382967052, -7.364572201296294e-13], "fingers": [0.024999999131138997, 0.024999999644219194], "held": {"object": null, "candidate": null, "state": "UNKNOWN", "reason": "UNKNOWN"}, "revision": 20}
+AMP_TRANSFER {"stage": "preview", "move": "descend", "yaw": 0, "position": [0.5892754918336869, -0.22963224068284033, 0.3247331401705742], "ok": true, "plan_id": "f1d618952299", "issues": []}
+AMP_TRANSFER {"stage": "descend", "plan_id": "f1d618952299", "tcp": [0.5892757374371509, -0.22963206206397246, 0.3247814460285194, -2.595006295983771e-13, -0.7071067811863989, 0.707106781186696, -1.1920057601923423e-12], "fingers": [0.024999999097569173, 0.02499999960234163], "held": {"object": null, "candidate": null, "state": "UNKNOWN", "reason": "UNKNOWN"}, "revision": 21}
+Traceback (most recent call last):
+  File "<stdin>", line 385, in <module>
+  File "<stdin>", line 94, in run
+RuntimeError: sensor-driven transfer failed: Traceback (most recent call last):
+  File "<cell 1>", line 245, in <module>
+    print(json.dumps(transfer(ep, globals().get("target_color", "red"))), flush=True)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<cell 1>", line 164, in transfer
+    ep.gripper(True)
+  File "/tmp/rc10-sdk-contract-kjtw3txk/sdk/robolab_harness/_trace.py", line 188, in wrapper
+    result = fn(*args, **kw)
+             ^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-kjtw3txk/sdk/robolab_harness/client.py", line 721, in gripper
+    r = self._post("api/gripper", {"closed": bool(closed), "duration": float(duration)})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-kjtw3txk/sdk/robolab_harness/client.py", line 379, in _post
+    reply = self._request("POST", path, body, **kw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-kjtw3txk/sdk/robolab_harness/client.py", line 362, in _request
+    raise cls(str(msg), e.code, path, reply) from None
+robolab_harness.client.HarnessError: observed contact target has no registered world box: col:obj3 [400 api/gripper]
+
