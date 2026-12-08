@@ -43,7 +43,7 @@ from .episode import EpisodeManager, LifecycleError, arm_drift
 from .collision import finger_opening
 from .gripper import (
     CLOSED_EMPTY, GRASP_CANDIDATE, GRASP_LOST, GRIP_WINDOW, HOLDING_CONFIRMED,
-    LIFT_CLEAR_M, OPEN_JOINT_SUM_M, GripperManager, GripperSample,
+    LIFT_CLEAR_M, GripperManager, GripperSample,
 )
 from .gripper_backend import SimGripperBackend
 from .gripper_motion import CONTACT_TOLERANCE_M, POSITION_TOLERANCE_M, endpoint_reached, span_single_point

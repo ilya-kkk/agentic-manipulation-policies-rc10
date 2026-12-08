@@ -21,7 +21,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .collision import between_fingers, finger_opening, pose_parts
-from .gripper_model import GAP_CLOSED, HELD_BELOW, FINGER_OPEN, STROKE_M, normalized_reading
+from .gripper_model import GAP_CLOSED, HELD_BELOW, FINGER_OPEN, OPEN_JOINT_SUM_M, STROKE_M, normalized_reading
 from .gripper_motion import endpoint_reached
 from .planning_scene import INTEGRATED, Box, MotionBlocked, OperationCancelled, SceneError
 
