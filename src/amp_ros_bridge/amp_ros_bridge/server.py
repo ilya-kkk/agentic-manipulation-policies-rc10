@@ -1940,6 +1940,34 @@ class Bridge:
     def _charge_plan(self, plan):
         self._budget(self._trajectory_duration(plan))
 
+    def _span_gripper_motion(self, plan, measured):
+        """Give a MoveIt gripper point a real travel time.
+
+        The gripper plan is often one sample at t=0. The controller then accepts
+        the goal on the 25 mm tolerance while only one jaw has moved.
+        """
+        trajectory = deserialize_message(plan.payload, RobotTrajectory)
+        path = trajectory.joint_trajectory
+        if not path.points:
+            return plan
+        last = path.points[-1]
+        duration = last.time_from_start.sec + last.time_from_start.nanosec * 1e-9
+        if duration >= 0.05:
+            return plan
+        start_positions = [float(measured[name]) for name in path.joint_names]
+        travel = max(abs(a - b) for a, b in zip(start_positions, last.positions))
+        if travel < 1e-4:
+            return plan
+        seconds = max(travel / FINGER_VELOCITY_M_S, 0.2)
+        start = JointTrajectoryPoint(positions=start_positions)
+        whole = int(seconds)
+        last.time_from_start.sec = whole
+        last.time_from_start.nanosec = int(round((seconds - whole) * 1_000_000_000))
+        path.points = [start, last]
+        updated = replace(plan, payload=serialize_message(trajectory))
+        self.robot.pending = updated
+        return updated
+
     def _stretch_home(self, plan, duration):
         """Keep the MoveIt path and stretch time, so derivative limits remain satisfied."""
         minimum = self._trajectory_duration(plan)
@@ -2038,7 +2066,8 @@ class Bridge:
                 contact_target if closed and selected is not None else (0.0 if closed else OPEN))
             self.gripper_backend.set_force(DEFAULT_FORCE_N)
             self.gripper_backend.set_speed(FINGER_VELOCITY_M_S)
-            plan = self.robot.plan_joints(dict.fromkeys(COMMAND_JOINTS, target))
+            plan = self._span_gripper_motion(
+                self.robot.plan_joints(dict.fromkeys(COMMAND_JOINTS, target)), measured)
             trajectory_duration = self._trajectory_duration(plan)
             effective_duration = max(duration or 0.0, trajectory_duration)
             self._budget(effective_duration)

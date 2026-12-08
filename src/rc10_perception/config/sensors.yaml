@@ -2,7 +2,11 @@ camera_cloud:
   filtered_cloud_topic: filtered_cloud
   max_range: 2.8
   max_update_rate: 2.0
-  padding_offset: 0.012
+  # Octomap cells are 25 mm. A point just outside a 12 mm pad still marks a
+  # cell whose cube reaches about 0.5-2 mm into the collision mesh, so the
+  # ready pose reports <octomap>-link_3 and MoveIt returns FAILURE (99999).
+  # Half a cell plus 5 mm covers that self-hit. It does not clear the workspace.
+  padding_offset: 0.0175
   padding_scale: 1.0
   point_cloud_topic: /camera/points
   point_subsample: 2
