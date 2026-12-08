@@ -1,0 +1,2297 @@
+{
+  "pins": [
+    "da4df75804cb2ae5cb452a685abdd7e93d4a6a0c",
+    "fe1d5695c0eda74bd0edaae07b9237d6cfa04bba"
+  ],
+  "inventory": {
+    "20261207-082757-agent-logs.zip": {
+      "metadata.json": "read",
+      "prompt.txt": "read",
+      "agent_events.jsonl": 763,
+      "agent.log": "read"
+    },
+    "20261207-115108-agent-logs (1).zip": {
+      "metadata.json": "read",
+      "prompt.txt": "read",
+      "agent_events.jsonl": 380,
+      "agent.log": "read"
+    },
+    "20261207-190620-agent-logs.zip": {
+      "metadata.json": "read",
+      "prompt.txt": "read",
+      "agent_events.jsonl": 511,
+      "agent.log": "read"
+    },
+    "20261208-115758-agent-logs.zip": {
+      "openrouter_responses.jsonl": 26,
+      "sdk.jsonl": 114,
+      "measured_motion.jsonl": 5431,
+      "trajectories.jsonl": 4,
+      "metadata.json": "read",
+      "prompt.txt": "read",
+      "agent_events.jsonl": 407,
+      "agent.log": "read"
+    }
+  },
+  "fit": [
+    {
+      "line": 27,
+      "tcp_position_error_mm_at_logged_q": [
+        0.0,
+        28.5
+      ]
+    },
+    {
+      "line": 35,
+      "tcp_position_error_mm_at_logged_q": [
+        0.0,
+        28.5
+      ]
+    },
+    {
+      "line": 37,
+      "tcp_position_error_mm_at_logged_q": [
+        0.0,
+        28.5
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "sdk_line": 74,
+      "route": "api/plan/preview",
+      "status": 200,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.42
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 2.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.33
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.33
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 4.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.33
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 5.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.46
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          }
+        ],
+        "interp": "minjerk"
+      },
+      "recorded": "path exceeds joint speed or acceleration limits",
+      "recorded_min_s": 5.160849522205821,
+      "start_q": [
+        -0.6418749321256104,
+        -0.34790462110399284,
+        1.3816694699960406,
+        -2.9828185624718384,
+        1.5708060853854318,
+        -0.6418586412359772
+      ],
+      "q_source": "reply",
+      "target_observation_line": 70,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": true,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 5.16085,
+        "composite": "timing",
+        "split_approach_min_s": 1.70143,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 10.0
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 30.819,
+        "split_lift_min_s": 2.06434,
+        "split": "lift timing; close/lift geometry not checked"
+      },
+      "pgc_same_tcp": {
+        "min_duration_s": 5.19167,
+        "composite": "timing",
+        "split_approach_min_s": 1.71053,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 19.995
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 20.824,
+        "split_lift_min_s": 2.07667,
+        "split": "lift timing; close/lift geometry not checked"
+      }
+    },
+    {
+      "sdk_line": 77,
+      "route": "api/plan/preview",
+      "status": 200,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.42
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.33
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 4.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.33
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 6.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.46
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          }
+        ],
+        "interp": "minjerk"
+      },
+      "recorded": "Collision on planned trajectory: col:obj3-left_finger, col:obj3-right_finger",
+      "recorded_min_s": null,
+      "start_q": [
+        -0.6418749321256104,
+        -0.34790462110399284,
+        1.3816694699960406,
+        -2.9828185624718384,
+        1.5708060853854318,
+        -0.6418586412359772
+      ],
+      "q_source": "reply",
+      "target_observation_line": 76,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": true,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 4.15281,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 10.0
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              11,
+              16
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 10.0
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.71688,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 10.0
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 30.819,
+        "split_lift_min_s": 1.0382,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 10.0
+        },
+        "bilateral_each_slide_m": 0.02075,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 10.0
+        },
+        "split": "conditional bilateral lift"
+      },
+      "pgc_same_tcp": {
+        "min_duration_s": 4.17929,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 19.995
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              13,
+              16
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 19.995
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.7261,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 19.995
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 20.824,
+        "split_lift_min_s": 1.04482,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 19.995
+        },
+        "bilateral_each_slide_m": 0.02175,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 19.995
+        },
+        "split": "conditional bilateral lift"
+      }
+    },
+    {
+      "sdk_line": 81,
+      "route": "api/plan/preview",
+      "status": 200,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.42
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.33
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 4.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.33
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 6.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.46
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          }
+        ],
+        "interp": "minjerk"
+      },
+      "recorded": "Collision on planned trajectory: col:obj3-left_finger, col:obj3-right_finger",
+      "recorded_min_s": null,
+      "start_q": [
+        -0.6418749321256104,
+        -0.34790462110399284,
+        1.3816694699960406,
+        -2.9828185624718384,
+        1.5708060853854318,
+        -0.6418586412359772
+      ],
+      "q_source": "reply",
+      "target_observation_line": 78,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": false,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 4.15281,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 10.0
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              11,
+              16
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 10.0
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.71688,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 10.0
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 30.819,
+        "split_lift_min_s": 1.0382,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 10.0
+        },
+        "bilateral_each_slide_m": 0.02075,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 10.0
+        },
+        "split": "conditional bilateral lift"
+      },
+      "pgc_same_tcp": {
+        "min_duration_s": 4.17929,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 19.995
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              13,
+              16
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 19.995
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.7261,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 19.995
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 20.824,
+        "split_lift_min_s": 1.04482,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 19.995
+        },
+        "bilateral_each_slide_m": 0.02175,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 19.995
+        },
+        "split": "conditional bilateral lift"
+      }
+    },
+    {
+      "sdk_line": 85,
+      "route": "api/plan/preview",
+      "status": 200,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.42
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.3
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 4.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.3
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 6.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.43
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          }
+        ],
+        "interp": "minjerk"
+      },
+      "recorded": "Collision on planned trajectory: table-left_finger, table-right_finger",
+      "recorded_min_s": null,
+      "start_q": [
+        -0.6418749321256104,
+        -0.34790462110399284,
+        1.3816694699960406,
+        -2.9828185624718384,
+        1.5708060853854318,
+        -0.6418586412359772
+      ],
+      "q_source": "reply",
+      "target_observation_line": 78,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": false,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 4.12908,
+        "approach": {
+          "first_contact": {
+            "point": 26,
+            "fraction": [
+              1,
+              2
+            ],
+            "pairs": [
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": -20.0
+        },
+        "composite": "approach contact",
+        "split_approach_min_s": 1.98069,
+        "split_approach": {
+          "first_contact": {
+            "point": 26,
+            "fraction": [
+              1,
+              2
+            ],
+            "pairs": [
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": -20.0
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 60.819,
+        "split": "approach blocked"
+      },
+      "pgc_same_tcp": {
+        "min_duration_s": 4.15154,
+        "approach": {
+          "first_contact": {
+            "point": 27,
+            "fraction": [
+              2,
+              2
+            ],
+            "pairs": [
+              "obj3/tool0",
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": -10.005
+        },
+        "composite": "approach contact",
+        "split_approach_min_s": 1.99105,
+        "split_approach": {
+          "first_contact": {
+            "point": 27,
+            "fraction": [
+              2,
+              2
+            ],
+            "pairs": [
+              "obj3/tool0",
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": -10.005
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 50.824,
+        "split": "approach blocked"
+      }
+    },
+    {
+      "sdk_line": 87,
+      "route": "api/plan/preview",
+      "status": 200,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.42
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.31
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 4.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.31
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 6.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.44
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          }
+        ],
+        "interp": "minjerk"
+      },
+      "recorded": "Collision on planned trajectory: table-left_finger, table-right_finger",
+      "recorded_min_s": null,
+      "start_q": [
+        -0.6418749321256104,
+        -0.34790462110399284,
+        1.3816694699960406,
+        -2.9828185624718384,
+        1.5708060853854318,
+        -0.6418586412359772
+      ],
+      "q_source": "reply",
+      "target_observation_line": 78,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": false,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 4.13659,
+        "approach": {
+          "first_contact": {
+            "point": 27,
+            "fraction": [
+              1,
+              2
+            ],
+            "pairs": [
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": -10.0
+        },
+        "composite": "approach contact",
+        "split_approach_min_s": 1.89694,
+        "split_approach": {
+          "first_contact": {
+            "point": 27,
+            "fraction": [
+              1,
+              2
+            ],
+            "pairs": [
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": -10.0
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 50.819,
+        "split": "approach blocked"
+      },
+      "pgc_same_tcp": {
+        "min_duration_s": 4.16026,
+        "approach": {
+          "first_contact": {
+            "point": 30,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": -0.005
+        },
+        "composite": "approach contact",
+        "split_approach_min_s": 1.90694,
+        "split_approach": {
+          "first_contact": {
+            "point": 30,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": -0.005
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 40.824,
+        "split": "approach blocked"
+      }
+    },
+    {
+      "sdk_line": 90,
+      "route": "api/plan/preview",
+      "status": 200,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.42
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.32
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 4.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.32
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 6.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.45
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          }
+        ],
+        "interp": "minjerk"
+      },
+      "recorded": "Collision on planned trajectory: table-left_finger, table-right_finger",
+      "recorded_min_s": null,
+      "start_q": [
+        -0.6418749321256104,
+        -0.34790462110399284,
+        1.3816694699960406,
+        -2.9828185624718384,
+        1.5708060853854318,
+        -0.6418586412359772
+      ],
+      "q_source": "reply",
+      "target_observation_line": 78,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": false,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 4.14449,
+        "approach": {
+          "first_contact": {
+            "point": 30,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 0.0
+        },
+        "composite": "approach contact",
+        "split_approach_min_s": 1.8092,
+        "split_approach": {
+          "first_contact": {
+            "point": 30,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 0.0
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 40.819,
+        "split": "approach blocked"
+      },
+      "pgc_same_tcp": {
+        "min_duration_s": 4.16949,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 9.995
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              13,
+              18
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 9.995
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.81883,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 9.995
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 30.824,
+        "split_lift_min_s": 1.04237,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 9.995
+        },
+        "bilateral_each_slide_m": 0.02175,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 9.995
+        },
+        "split": "conditional bilateral lift"
+      }
+    },
+    {
+      "sdk_line": 92,
+      "route": "api/plan/preview",
+      "status": 200,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.42
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.34
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 4.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.34
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 6.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.47000000000000003
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          }
+        ],
+        "interp": "minjerk"
+      },
+      "recorded": "Collision on planned trajectory: col:obj3-left_finger, col:obj3-right_finger",
+      "recorded_min_s": null,
+      "start_q": [
+        -0.6418749321256104,
+        -0.34790462110399284,
+        1.3816694699960406,
+        -2.9828185624718384,
+        1.5708060853854318,
+        -0.6418586412359772
+      ],
+      "q_source": "reply",
+      "target_observation_line": 78,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": false,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 4.16161,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 20.0
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              11,
+              14
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 20.0
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.61919,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 20.0
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 20.819,
+        "split_lift_min_s": 1.0404,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 20.0
+        },
+        "bilateral_each_slide_m": 0.02075,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 20.0
+        },
+        "split": "conditional bilateral lift"
+      },
+      "pgc_same_tcp": {
+        "min_duration_s": 4.1897,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 29.995
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              13,
+              14
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 29.995
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.62795,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 29.995
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 10.824,
+        "split_lift_min_s": 1.04742,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 29.995
+        },
+        "bilateral_each_slide_m": 0.02175,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 29.995
+        },
+        "split": "conditional bilateral lift"
+      }
+    },
+    {
+      "sdk_line": 95,
+      "route": "api/plan/preview",
+      "status": 200,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.42
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.36
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 4.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.36
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 6.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.49
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          }
+        ],
+        "interp": "minjerk"
+      },
+      "recorded": "Collision on planned trajectory: col:obj3-left_finger, col:obj3-right_finger",
+      "recorded_min_s": null,
+      "start_q": [
+        -0.6418749321256104,
+        -0.34790462110399284,
+        1.3816694699960406,
+        -2.9828185624718384,
+        1.5708060853854318,
+        -0.6418586412359772
+      ],
+      "q_source": "reply",
+      "target_observation_line": 78,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": false,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 4.18081,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 40.0
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              11,
+              11
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 40.0
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.40312,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 40.0
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 0.819,
+        "split_lift_min_s": 1.0452,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 40.0
+        },
+        "bilateral_each_slide_m": 0.02075,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 40.0
+        },
+        "split": "conditional bilateral lift"
+      },
+      "pgc_same_tcp": {
+        "composite": "sampler refused",
+        "reason": "unreachable Cartesian sample at waypoint 3, fraction 0.800",
+        "split_approach_min_s": 1.41085,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 49.995
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": -9.176,
+        "split": "lift sampler refused",
+        "split_reason": "unreachable Cartesian sample at waypoint 0, fraction 0.800"
+      }
+    },
+    {
+      "sdk_line": 98,
+      "route": "api/plan/execute",
+      "status": 400,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.42
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.315
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 4.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.315
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 6.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.45
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          }
+        ]
+      },
+      "recorded": "Collision on planned trajectory: table-left_finger, table-right_finger",
+      "recorded_min_s": null,
+      "start_q": [
+        -0.6418214790594989,
+        -0.34787904850552426,
+        1.3815885352821513,
+        -2.982925069784163,
+        1.5708060853308725,
+        -0.6418051890058334
+      ],
+      "q_source": "preceding observation",
+      "target_observation_line": 78,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": false,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 4.22271,
+        "approach": {
+          "first_contact": {
+            "point": 28,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": -5.0
+        },
+        "composite": "approach contact",
+        "split_approach_min_s": 1.8536,
+        "split_approach": {
+          "first_contact": {
+            "point": 28,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "table/left_finger",
+              "table/right_finger"
+            ]
+          },
+          "min_finger_table_mm": -5.0
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 45.819,
+        "split": "approach blocked"
+      },
+      "pgc_same_tcp": {
+        "min_duration_s": 4.24806,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 4.995
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              13,
+              19
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 4.995
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.86342,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 4.995
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 35.824,
+        "split_lift_min_s": 1.06201,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 4.995
+        },
+        "bilateral_each_slide_m": 0.02175,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 4.995
+        },
+        "split": "conditional bilateral lift"
+      }
+    },
+    {
+      "sdk_line": 104,
+      "route": "api/plan/preview",
+      "status": 200,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.42
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.35
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 4.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.35
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 6.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.47
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          }
+        ],
+        "interp": "minjerk"
+      },
+      "recorded": "Collision on planned trajectory: col:obj3-left_finger, col:obj3-right_finger",
+      "recorded_min_s": null,
+      "start_q": [
+        -0.6418749321256104,
+        -0.34790462110399284,
+        1.3816694699960406,
+        -2.9828185624718384,
+        1.5708060853854318,
+        -0.6418586412359772
+      ],
+      "q_source": "reply",
+      "target_observation_line": 78,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": false,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 3.99989,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 30.0
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              11,
+              13
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 30.0
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.51507,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 30.0
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 10.819,
+        "split_lift_min_s": 0.99997,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 30.0
+        },
+        "bilateral_each_slide_m": 0.02075,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 30.0
+        },
+        "split": "conditional bilateral lift"
+      },
+      "pgc_same_tcp": {
+        "min_duration_s": 4.02718,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 39.995
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              13,
+              13
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 39.995
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.52335,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 39.995
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 0.824,
+        "split_lift_min_s": 1.0068,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 39.995
+        },
+        "bilateral_each_slide_m": 0.02175,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 39.995
+        },
+        "split": "conditional bilateral lift"
+      }
+    },
+    {
+      "sdk_line": 106,
+      "route": "api/plan/preview",
+      "status": 200,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.42
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.355
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 4.5,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.355
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 6.0,
+            "pos": [
+              0.5888,
+              -0.2332,
+              0.475
+            ],
+            "quat": [
+              0.0,
+              -0.7071,
+              0.7071,
+              0.0
+            ],
+            "gripper": 1
+          }
+        ],
+        "interp": "minjerk"
+      },
+      "recorded": "Collision on planned trajectory: col:obj3-left_finger, col:obj3-right_finger",
+      "recorded_min_s": null,
+      "start_q": [
+        -0.6418749321256104,
+        -0.34790462110399284,
+        1.3816694699960406,
+        -2.9828185624718384,
+        1.5708060853854318,
+        -0.6418586412359772
+      ],
+      "q_source": "reply",
+      "target_observation_line": 78,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": false,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 4.00434,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 35.0
+        },
+        "legacy_lift": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              11,
+              12
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 35.0
+        },
+        "composite": "post-close contact",
+        "split_approach_min_s": 1.46019,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 35.0
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": 5.819,
+        "split_lift_min_s": 1.00109,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": {
+            "point": 0,
+            "fraction": [
+              1,
+              1
+            ],
+            "pairs": [
+              "obj3/left_finger",
+              "obj3/right_finger"
+            ]
+          },
+          "min_finger_table_mm": 35.0
+        },
+        "bilateral_each_slide_m": 0.02075,
+        "split_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 35.0
+        },
+        "split": "conditional bilateral lift"
+      },
+      "pgc_same_tcp": {
+        "min_duration_s": 4.03248,
+        "approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 44.995
+        },
+        "legacy_lift": {
+          "first_contact": null,
+          "min_finger_table_mm": 44.995
+        },
+        "composite": "no subset collision",
+        "split_approach_min_s": 1.46819,
+        "split_approach": {
+          "first_contact": null,
+          "min_finger_table_mm": 44.995
+        },
+        "target_top_above_lowest_open_finger_at_close_mm": -4.176,
+        "split_lift_min_s": 1.00812,
+        "split_lift_if_closed_empty_world_unchanged": {
+          "first_contact": null,
+          "min_finger_table_mm": 44.995
+        },
+        "split": "no bilateral contact; lift not checked"
+      }
+    },
+    {
+      "sdk_line": 109,
+      "route": "api/plan/preview",
+      "status": 200,
+      "request": {
+        "waypoints": [
+          {
+            "t": 1.5,
+            "pos": [
+              0.5888,
+              -0.34,
+              0.325
+            ],
+            "quat": [
+              0.5,
+              0.5,
+              0.5,
+              -0.5
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 3.0,
+            "pos": [
+              0.5888,
+              -0.2335,
+              0.325
+            ],
+            "quat": [
+              0.5,
+              0.5,
+              0.5,
+              -0.5
+            ],
+            "gripper": 0
+          },
+          {
+            "t": 4.5,
+            "pos": [
+              0.5888,
+              -0.2335,
+              0.325
+            ],
+            "quat": [
+              0.5,
+              0.5,
+              0.5,
+              -0.5
+            ],
+            "gripper": 1
+          },
+          {
+            "t": 6.0,
+            "pos": [
+              0.5888,
+              -0.1,
+              0.475
+            ],
+            "quat": [
+              0.5,
+              0.5,
+              0.5,
+              -0.5
+            ],
+            "gripper": 1
+          }
+        ],
+        "interp": "minjerk"
+      },
+      "recorded": "path exceeds joint speed or acceleration limits",
+      "recorded_min_s": 31.96237049206554,
+      "start_q": [
+        -0.6418749321256104,
+        -0.34790462110399284,
+        1.3816694699960406,
+        -2.9828185624718384,
+        1.5708060853854318,
+        -0.6418586412359772
+      ],
+      "q_source": "reply",
+      "target_observation_line": 78,
+      "target_aabb": [
+        [
+          0.5668012436770925,
+          -0.25691097573966487,
+          0.2991638481616974
+        ],
+        [
+          0.6107938885688782,
+          -0.2095569410203992,
+          0.3408185839653015
+        ]
+      ],
+      "perceived_target_obb_not_collision_box": {
+        "center": [
+          0.5887773935308556,
+          -0.23319398996350346,
+          0.3224988132715225
+        ],
+        "size": [
+          0.04606901416152559,
+          0.04292257914300723,
+          0.03663954138755798
+        ],
+        "yaw_deg": -88.79133127988855
+      },
+      "target_semantically_visible": false,
+      "observed_table_z": 0.2991638481616974,
+      "modeled_table_z": 0.3,
+      "primitive": {
+        "min_duration_s": 31.96237,
+        "composite": "timing",
+        "split_approach_min_s": 15.98119,
+        "split": "approach timing; geometry not checked"
+      },
+      "pgc_same_tcp": {
+        "min_duration_s": 32.66283,
+        "composite": "timing",
+        "split_approach_min_s": 16.33141,
+        "split": "approach timing; geometry not checked"
+      }
+    }
+  ],
+  "archive_sha256": "97e6c1ef82facd4fb645d3ffdb4ac5ea37e7af81dbc35cc16fcfcecff5b5559e",
+  "archived_dispatches": [
+    {
+      "line": 57,
+      "route": "api/gripper",
+      "plan": null
+    },
+    {
+      "line": 66,
+      "route": "api/plan/execute",
+      "plan": "23a53866d07e"
+    }
+  ],
+  "archived_held_states": {
+    "UNKNOWN": 3660,
+    "OPEN": 1771
+  },
+  "forget_acknowledgements": [
+    {
+      "ok": true,
+      "id": "obj3",
+      "collision_retained": true,
+      "collision_vertices": 326
+    }
+  ],
+  "accepted_single_waypoint_preview_lines": [
+    52,
+    61
+  ],
+  "archived_evaluation": "not_evaluated"
+}
