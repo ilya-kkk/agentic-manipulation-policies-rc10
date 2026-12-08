@@ -21,16 +21,13 @@ if any(leader_limits[key] != limits[key] for key in ("lower", "upper", "effort",
 if float(limits["effort"]) != 140.0:
     raise RuntimeError("jaw effort no longer matches the 140 N catalog limit")
 
-# The mirrored +/-90 degree joint rotations map the pad's local x thickness
-# onto tool y. Both inner faces are at tool y=0 when q=0.
-pad_link = description.find(".//link[@name='${link}_pad']")
-pad = pad_link.find("collision")
-center_x = float(pad.find("origin").attrib["xyz"].split()[0])
-size_x = float(pad.find("geometry/box").attrib["size"].split()[0])
-joint_y = float(leader.find("origin").attrib["xyz"].split()[1])
-inner_tool_y = joint_y - center_x - size_x / 2
-if abs(inner_tool_y) > 1e-12:
-    raise RuntimeError(f"unexpected closed pad inner face: {inner_tool_y}")
+# The previous zero-gap assertion was stale after the 1.7 mm model change.
+sys.path.insert(0, str(root / "tests" / "manipulation"))
+from test_pgc_geometry import GeometryTest
+import unittest
+suite = unittest.TestSuite([GeometryTest("test_pad_and_carriage_clearance_for_both_jaws")])
+if not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful():
+    raise RuntimeError("PGC collision geometry does not match the jaw-gap model")
 
 subprocess.run([sys.argv[1], dt, mass, dyn["damping"], dyn["friction"], limits["upper"],
                 limits["velocity"], limits["effort"]], check=True)

@@ -20,7 +20,9 @@ The regression checks that an empty close reaches both zero targets, a centered
 rigid object blocks both pad faces symmetrically, and an off-center rigid object
 stops each independently driven jaw at its own contact. Reopening must release
 both jaws. The runner also derives the inner pad faces from the checked-in URDF
-and requires both to be at tool y=0 at the closed position.
+and requires the modeled inner faces at tool y=+/-0.85 mm at closed,
+with 25 mm physical travel per jaw. It checks both independent joint coordinates
+and both collision solids before running the simplified DART rig.
 
 This tests solver and blocked-contact behavior, not grasp success. For full-stack verification,
 rebuild the plugin and reload the robot description in the **one** intended

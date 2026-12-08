@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src" / "amp_ros_bridge"))
 from amp_ros_bridge.gripper_model import FINGER_JOINTS, FINGER_VELOCITY_M_S
-from amp_ros_bridge.gripper_motion import endpoint_reached, span_single_point
+from amp_ros_bridge.gripper_motion import endpoint_reached, require_gripper_target, span_single_point
 
 
 class Point:
@@ -29,6 +29,21 @@ class GripperMotionTest(unittest.TestCase):
         self.assertTrue(endpoint_reached((.0008, .0003), 0.0))
         self.assertFalse(endpoint_reached((0., .006), 0.0))
         self.assertFalse(endpoint_reached((float('nan'), 0.), 0.0))
+
+    def test_planner_cannot_leave_one_jaw_at_open_on_close(self):
+        p = path(Point((.0001, .025)))
+        with self.assertRaisesRegex(ValueError, 'endpoint differs'):
+            require_gripper_target(p, 0.0)
+
+    def test_planner_target_uses_joint_names_and_planning_tolerance(self):
+        p = path(Point((.0001, 0.0)))
+        p.joint_names.reverse()
+        self.assertEqual(require_gripper_target(p, 0.0),
+                         {FINGER_JOINTS[1]: .0001, FINGER_JOINTS[0]: 0.0})
+        for invalid in ((.001, 0.0), (float('nan'), 0.0), (0.,)):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    require_gripper_target(path(Point(invalid)), 0.0)
 
     def test_zero_time_close_becomes_bounded_cubic(self):
         p = path(Point((0., 0.)))

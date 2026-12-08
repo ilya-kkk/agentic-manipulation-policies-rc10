@@ -46,11 +46,14 @@
         <material name="pgc_finger"><color rgba="0.62 0.64 0.66 1"/></material>
       </visual>
       <!-- Keep the carriage checked even during intentional pad contact. -->
-      <!-- Local +x is the inward jaw axis after the mount rotation. The
-           0.00935 m shift puts this face 0.85 mm outside the center at q=0,
-           leaving the measured 1.7 mm empty gap instead of a pad-to-pad hit. -->
+      <!-- Local +X points inward on BOTH jaws. Keep the existing 11.5 mm
+           box thickness and shift its center OUT by 0.85 mm, from -0.00425
+           to -0.00510. At q=0 the inner face is 0.85 mm from the center
+           plane. This is the existing modeled 1.7 mm residual gap,
+           not a new measured CAD clearance. A positive center sign
+           instead puts the boxes across the centerline. -->
       <collision>
-        <origin xyz="0.00510 -0.00730 0.00089"/>
+        <origin xyz="-0.00510 -0.00730 0.00089"/>
         <geometry><box size="0.01150 0.02940 0.03378"/></geometry>
       </collision>
     </link>
@@ -61,7 +64,7 @@
          retaining the physical finger's mass and shape. -->
     <link name="${link}_pad">
       <collision>
-        <origin xyz="0.00510 -0.01320 0.02929"/>
+        <origin xyz="-0.00510 -0.01320 0.02929"/>
         <geometry><box size="0.01150 0.01760 0.02243"/></geometry>
       </collision>
     </link>

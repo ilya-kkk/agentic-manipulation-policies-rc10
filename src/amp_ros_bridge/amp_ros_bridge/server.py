@@ -46,7 +46,11 @@ from .gripper import (
     LIFT_CLEAR_M, GripperManager, GripperSample,
 )
 from .gripper_backend import SimGripperBackend
-from .gripper_motion import CONTACT_TOLERANCE_M, POSITION_TOLERANCE_M, endpoint_reached, span_single_point
+from .gripper_motion import (
+    CONTACT_TOLERANCE_M, POSITION_TOLERANCE_M, endpoint_reached,
+    require_gripper_target, span_single_point,
+)
+from rc10_examples.goals import trajectory_goal_record
 from .gripper_model import (
     CLOSED_EMPTY_READING, DEFAULT_FORCE_N, FINGER_VELOCITY_M_S, HELD_BELOW, PAD_LINKS, STROKE_M, normalized_reading,
 )
@@ -1945,10 +1949,16 @@ class Bridge:
     def _charge_plan(self, plan):
         self._budget(self._trajectory_duration(plan))
 
-    def _span_gripper_motion(self, plan):
+    def _span_gripper_motion(self, plan, target):
         """Normalize an implicit single jaw knot before final path validation."""
         trajectory = deserialize_message(plan.payload, RobotTrajectory)
         try:
+            raw = trajectory_goal_record(trajectory.joint_trajectory)
+            # SDK smoke tests do not always enable episode recording.
+            with open("/tmp/rc10-gripper-plans.jsonl", "a") as handle:
+                handle.write(json.dumps({"t": time.time(), "requested_target_m": target,
+                                         "trajectory": raw}) + "\n")
+            require_gripper_target(trajectory.joint_trajectory, target)
             changed = span_single_point(
                 trajectory.joint_trajectory, dict(plan.start), JointTrajectoryPoint)
             controller_samples(trajectory, FINGERS, step=.001,
@@ -2068,7 +2078,7 @@ class Bridge:
             positional = not closed or selected is None
             goal_tolerance = POSITION_TOLERANCE_M if positional else CONTACT_TOLERANCE_M
             plan = self._span_gripper_motion(
-                self.robot.plan_joints(dict.fromkeys(COMMAND_JOINTS, target)))
+                self.robot.plan_joints(dict.fromkeys(COMMAND_JOINTS, target)), target)
             trajectory_duration = self._trajectory_duration(plan)
             effective_duration = max(duration or 0.0, trajectory_duration)
             self._budget(effective_duration)

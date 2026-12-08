@@ -17,6 +17,26 @@ def endpoint_reached(fingers, target):
                     for v in values))
 
 
+def require_gripper_target(path, target):
+    """Check both planned endpoints against MoveIt's 0.1 mm goal constraint.
+
+    Controller settling/contact tolerance does not excuse a different plan.
+    """
+    names = tuple(path.joint_names)
+    target = float(target)
+    if (len(names) != 2 or set(names) != set(FINGER_JOINTS)
+            or not path.points or not isfinite(target)
+            or not 0.0 <= target <= FINGER_OPEN):
+        raise ValueError("invalid two-jaw position goal")
+    positions = tuple(float(v) for v in path.points[-1].positions)
+    if (len(positions) != 2 or not all(isfinite(v) and
+            abs(v - target) <= 0.0001 + 1e-8 for v in positions)):
+        raise ValueError(
+            f"MoveIt gripper endpoint differs from requested {target:.6f} m: "
+            f"{dict(zip(names, positions))}")
+    return dict(zip(names, positions))
+
+
 def span_single_point(path, initial, point_type):
     """Materialize an implicit one-knot jaw motion; never discard intermediate knots.
 

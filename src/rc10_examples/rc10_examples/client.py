@@ -432,20 +432,26 @@ class RC10(Node):
                 raise ValueError('Plan expired before dispatch')
             if dispatch_guard is not None:
                 dispatch_guard()
-            self._record_goal(path)
             goal = FollowJointTrajectory.Goal(trajectory=path)
             if goal_position_tolerance is not None:
                 goal.goal_tolerance = [JointTolerance(name=n, position=float(goal_position_tolerance))
                                        for n in path.joint_names]
+            self._record_goal(path, goal=goal)
         # follow() waits. Holding guard across that wait would block cancel().
         self._goals.follow(lambda: action.send_goal_async(goal))
         if validate_snapshot is not None:
             return checked.scene != plan.scene
 
-    def _record_goal(self, path):
-        """Append the trajectory actually handed to the controller."""
+    def _record_goal(self, path, *, goal=None):
+        """Append the outgoing action trajectory and explicit tolerances."""
         import json
         row = trajectory_goal_record(path)
+        row["t"] = time.time()
+        if goal is not None:
+            row["goal_tolerance"] = [
+                {"name": tolerance.name, "position": tolerance.position,
+                 "velocity": tolerance.velocity, "acceleration": tolerance.acceleration}
+                for tolerance in goal.goal_tolerance]
         with open("/tmp/rc10-controller-goals.jsonl", "a") as handle:
             handle.write(json.dumps(row) + "\n")
 
