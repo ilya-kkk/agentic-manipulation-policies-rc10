@@ -46,19 +46,22 @@
         <material name="pgc_finger"><color rgba="0.62 0.64 0.66 1"/></material>
       </visual>
       <!-- Keep the carriage checked even during intentional pad contact. -->
+      <!-- Local +x is the inward jaw axis after the mount rotation. The
+           0.00935 m shift puts this face 0.85 mm outside the center at q=0,
+           leaving the measured 1.7 mm empty gap instead of a pad-to-pad hit. -->
       <collision>
-        <origin xyz="-0.00425 -0.00730 0.00089"/>
+        <origin xyz="0.00510 -0.00730 0.00089"/>
         <geometry><box size="0.01150 0.02940 0.03378"/></geometry>
       </collision>
     </link>
     <!-- The mirrored rotations map this box's local x thickness onto tool y.
-         With the joint origins its inner face is tool y=0 for both pads at
-         q=0, and tool y=+/-0.025 m at full opening. Its independent MoveIt
+         At q=0 the inner faces are tool y=+/-0.00085 m, the 1.7 mm empty gap.
+         Full opening puts them at tool y=+/-0.02585 m. Its independent MoveIt
          link scopes the pad/target ACM entry. Gazebo lumps fixed joints,
          retaining the physical finger's mass and shape. -->
     <link name="${link}_pad">
       <collision>
-        <origin xyz="-0.00425 -0.01320 0.02929"/>
+        <origin xyz="0.00510 -0.01320 0.02929"/>
         <geometry><box size="0.01150 0.01760 0.02243"/></geometry>
       </collision>
     </link>
