@@ -7,7 +7,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/amp_ros_bridge"))
 from amp_ros_bridge.composite import (
-    PAD_CONTACT_OVERTRAVEL_M, PhaseTimingError, controller_samples, select_target,
+    PAD_CONTACT_OVERTRAVEL_M, PhaseTimingError, contact_geometry, controller_samples, select_target,
     timing_violation, verification_boundary,
 )
 
@@ -29,6 +29,42 @@ class ContactRules(unittest.TestCase):
             self.assertIsNone(select_target([row], self.pose, self.fingers, ids)[0])
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             select_target([self.obj, {**self.obj, "id": "other"}], self.pose, self.fingers, ids)
+
+    def test_archived_seed_one_observed_box_at_measured_descend_pose(self):
+        # Sensor AABB from 008 detection, and actual TCP at descend completion.
+        # The archive has no post-descend RGB-D points; this is a geometric
+        # replay of the saved earlier observation, not a live grasp proof.
+        row = contact_geometry({"id": "obj3", "aabb": [
+            [.5701450109481812, -.2488281899690628, .30701395869255066],
+            [.6091348528862, -.20953212261199952, .34081482887268066]]})
+        pose = [.5892869000424608, -.22962296581434832, .32476700617188625,
+                -2.1764392887935155e-13, -.7071067811863938,
+                .7071067811867012, -1.1851060548355207e-12]
+        log = []
+        target, close_m = select_target([row], pose, self.fingers, {"col:obj3"},
+                                        diagnostics=log, require_registered=True)
+        self.assertEqual(target, "col:obj3")
+        self.assertLess(abs(close_m - .016), .001)
+        self.assertEqual(log[0]["reason"], "candidate")
+
+    def test_contact_geometry_does_not_use_visible_surface_centroid(self):
+        row = contact_geometry({"id": "part", "aabb": [[-.02]*3, [.02]*3],
+                                "points": [[.02, .02, .02]]})
+        row["visible_extent"] = {"centroid": [.02, .02, .02], "size": [.006]*3}
+        target, stop = select_target([row], self.pose, self.fingers, {"col:part"})
+        self.assertEqual(target, "col:part")
+        self.assertAlmostEqual(stop, .01615)
+        with self.assertRaises(ValueError):
+            contact_geometry({"id": "bad", "aabb": [[0.]*3, [0.]*3]})
+
+    def test_contact_geometry_without_world_box_is_not_empty_close(self):
+        log = []
+        with self.assertRaisesRegex(ValueError, "no registered world box"):
+            select_target([self.obj], self.pose, self.fingers, set(),
+                          diagnostics=log, require_registered=True)
+        self.assertEqual(log[0]["reason"], "missing_world_box")
+        self.assertEqual(select_target([], self.pose, self.fingers, set(),
+                                       require_registered=True), (None, 0.))
 
     def test_close_target_follows_the_farther_measured_pad_face(self):
         shifted = {**self.obj, "centroid": [0., .004, 0.]}

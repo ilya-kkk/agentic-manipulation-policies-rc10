@@ -4,34 +4,78 @@ from math import ceil, comb
 from scipy.spatial.transform import Rotation
 from scipy.interpolate import BPoly, PPoly
 
-from .collision import between_fingers, pose_parts
+from .collision import PAD_HALF_X, PAD_Z, between_fingers, pose_parts
 from .gripper_model import GAP_CLOSED
 
 PAD_CONTACT_OVERTRAVEL_M = .003
 
 
-def select_target(rows, tcp, fingers, world_ids):
+def contact_geometry(obj):
+    """Use the same fresh AABB as the registered world collision box.
+
+    Point percentiles measure visible surfaces for lift/co-motion; their
+    centroid is not the center of the whole collision body after occlusion.
+    This function does not reconstruct missing geometry or grant permissions.
+    """
+    bounds = np.asarray(obj["aabb"], dtype=float)
+    if bounds.shape != (2, 3) or not np.isfinite(bounds).all():
+        raise ValueError("invalid observed contact bounds")
+    size = bounds[1] - bounds[0]
+    if np.any(size <= 0):
+        raise ValueError("observed contact bounds have no volume")
+    return {"id": obj["id"], "centroid": ((bounds[0]+bounds[1])/2).tolist(),
+            "size": size.tolist()}
+
+
+def select_target(rows, tcp, fingers, world_ids, *, diagnostics=None,
+                  require_registered=False):
     """Return one measured pad target and its bounded close command.
 
     The command passes the measured faces by only the pad contact allowance.
     Contact may stop the real joints earlier; it is never evidence of a hold.
+    No unregistered body is granted contact permission. In execution/preview,
+    fail explicitly rather than treating an admissible unregistered target as
+    empty space.
     """
     origin, rotation = pose_parts(tcp)
     candidates = []
+    missing = []
     for row in rows:
         oid = "col:" + row["id"]
-        if oid not in world_ids or not between_fingers(tcp, fingers, row["centroid"], row["size"]):
-            continue
-        # Both faces must lie within the open aperture: width alone is insufficient
-        # for an offset body. No tolerance beyond perception's 1.5 mm per face.
-        center = (rotation.T @ (np.asarray(row["centroid"]) - origin))[1]
-        width = np.abs(rotation[:, 1]) @ row["size"]
+        local = rotation.T @ (np.asarray(row["centroid"], dtype=float) - origin)
+        width = float(np.abs(rotation[:, 1]) @ row["size"])
+        center = float(local[1])
         left, right = center + width/2, -center + width/2
-        if left <= 0 or right <= 0 or left > GAP_CLOSED/2 + fingers[0] + .0015 or right > GAP_CLOSED/2 + fingers[1] + .0015:
+        registered = oid in world_ids
+        inside = between_fingers(tcp, fingers, row["centroid"], row["size"])
+        faces = (left > 0 and right > 0
+                 and left <= GAP_CLOSED/2 + fingers[0] + .0015
+                 and right <= GAP_CLOSED/2 + fingers[1] + .0015)
+        reason = ("outside_pad_geometry" if not inside else
+                  "faces_outside_aperture" if not faces else
+                  "missing_world_box" if not registered else "candidate")
+        if diagnostics is not None:
+            diagnostics.append({
+                "id": oid, "registered": bool(registered), "reason": reason,
+                "centroid": list(row["centroid"]), "size": list(row["size"]),
+                "center_tcp_m": local.tolist(), "width_m": width,
+                "left_face_m": float(left), "right_face_m": float(right),
+                "pad_half_x_m": PAD_HALF_X, "pad_z_m": list(PAD_Z),
+                "aperture_faces_m": [GAP_CLOSED/2 + float(fingers[0]),
+                                      GAP_CLOSED/2 + float(fingers[1])],
+                "visible_extent": row.get("visible_extent"),
+                "point_count": row.get("point_count"),
+            })
+        if not inside or not faces:
+            continue
+        if not registered:
+            missing.append(oid)
             continue
         face_stop = max(0., max(left, right) - GAP_CLOSED/2)
         contact_target = max(0., face_stop - PAD_CONTACT_OVERTRAVEL_M)
         candidates.append((oid, min(contact_target, max(fingers))))
+    if require_registered and missing:
+        raise ValueError("observed contact target has no registered world box: " + ", ".join(missing))
     if len(candidates) > 1:
         raise ValueError("ambiguous measured objects between the open pads")
     return candidates[0] if candidates else (None, 0.)

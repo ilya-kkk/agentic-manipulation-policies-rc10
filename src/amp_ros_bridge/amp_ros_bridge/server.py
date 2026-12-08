@@ -38,7 +38,8 @@ from rc10_examples.client import (
 from . import ik as agent_ik
 from .cartesian import gripper_bit, gripper_changes, gripper_track, motion_slices, point_derivatives, request_key, sample_path, slice_samples
 from .collision_snapshot import CollisionAt, PredictedScene, check_configurations
-from .composite import PhaseTimingError, controller_samples, select_target, timing_violation, verification_boundary
+from .composite import (PhaseTimingError, contact_geometry, controller_samples, select_target,
+                        timing_violation, verification_boundary)
 from .episode import EpisodeManager, LifecycleError, arm_drift
 from .collision import finger_opening
 from .gripper import (
@@ -1347,9 +1348,19 @@ class Bridge:
     def _contact_rows(self):
         if not self.perceived:
             return []
-        return [self._grasp_object(o) for o in self.visible_objects()
-                if o.get("source") == "perception" and o.get("aabb") and o.get("kind") != "bin"
-                and len(o.get("points", ())) and not o.get("forgotten")]
+        rows = []
+        for obj in self.visible_objects():
+            if (obj.get("source") != "perception" or not obj.get("aabb")
+                    or obj.get("kind") == "bin" or not len(obj.get("points", ()))
+                    or obj.get("forgotten")):
+                continue
+            row = contact_geometry(obj)
+            # Preserve the old point-percentile extent for comparison, not for
+            # deciding the world box center at contact.
+            row["visible_extent"] = self._grasp_object(obj)
+            row["point_count"] = int(len(obj["points"]))
+            rows.append(row)
+        return rows
 
     def _predict_cartesian(self, times, qs, positions, scene_key, schedule, stage_groups, scale):
         """Check each slice on one private scene; the saved phases contain conditions, not permissions."""
@@ -1449,7 +1460,13 @@ class Bridge:
                 close = bool(phase[1])
                 tcp_pose = tcp_at(index)
                 tcp = self._tcp_matrix(tcp_pose)
-                oid, stop = select_target(observed, tcp_pose, fingers, predicted.world_ids()) if close else (predicted.held, OPEN)
+                if close:
+                    stage["target_selection"] = []
+                    oid, stop = select_target(
+                        observed, tcp_pose, fingers, predicted.world_ids(),
+                        diagnostics=stage["target_selection"], require_registered=True)
+                else:
+                    oid, stop = predicted.held, OPEN
                 stage["target"] = oid
                 stage["role"] = ("candidate_close" if oid else "empty_close") if close else "release"
                 stage["predicted_fingers_m"] = [stop, stop]
@@ -2064,7 +2081,8 @@ class Bridge:
                 if selected is not None:
                     session = self._spatial()
                     oid = selected["id"]
-                    PredictedScene(self.robot).require_measured_box(selected_id, self._grasp_object(selected)["centroid"])
+                    PredictedScene(self.robot).require_measured_box(
+                        selected_id, contact_geometry(selected)["centroid"])
                     signature = session.pick_signature(oid)
                     self._finger_permissions(oid)
                     self._grasp_reference = (selected, signature, set(session.state.perception.objects))
@@ -2160,9 +2178,37 @@ class Bridge:
         _, pos = self.q()
         tcp = self.geometry.query(pos, ARM)["tcp_pose"]
         fingers = tuple(pos[n] for n in FINGERS)
-        oid, target = select_target(self._contact_rows(), tcp, fingers, self._seen_collision)
-        selected = next((o for o in self.visible_objects() if "col:" + o["id"] == oid), None)
-        return selected, target
+        diagnostics = []
+        decision = {
+            "t": time.time(), "tcp": list(tcp), "fingers_m": list(fingers),
+            "revision": self.perception_snapshot_payload.get("revision"),
+            "world_ids": sorted(self._seen_collision),
+            "observations": [{"id": o["id"], "source": o.get("source"),
+                              "kind": o.get("kind"), "aabb": o.get("aabb"),
+                              "point_count": int(len(o.get("points", ())))}
+                             for o in self.visible_objects()],
+            "candidates": diagnostics,
+        }
+        try:
+            oid, target = select_target(
+                self._contact_rows(), tcp, fingers, self._seen_collision,
+                diagnostics=diagnostics, require_registered=True)
+            selected = next((o for o in self.visible_objects()
+                             if "col:" + o["id"] == oid
+                             and o.get("source") == "perception"), None)
+            if oid is not None and selected is None:
+                raise ValueError("selected contact target disappeared from observation")
+            decision.update(selected=oid, target_m=target,
+                            mode="contact_close" if selected is not None else "empty_close")
+            return selected, target
+        except Exception as exc:
+            decision["error"] = str(exc)
+            raise
+        finally:
+            # Log even in a technical SDK run with episode recording disabled.
+            # Only sensor-derived summaries; no Gazebo truth.
+            with open("/tmp/rc10-grasp-targets.jsonl", "a") as handle:
+                handle.write(json.dumps(decision, default=lambda v: np.asarray(v).tolist()) + "\n")
 
     def _after_arm_phase(self, operation, tcp_before, requested_z):
         manager = self._grippers
