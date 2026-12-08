@@ -1,10 +1,11 @@
 """Gripper state for RC10. Command, measurement, contact, candidate, and hold are separate.
 
-Apple's grip_state / pick_verdict shape is followed only as far as the RC10 finger
-travel allows. The normalized reading is 0 open .. 1 closed over the 72 mm stroke
-(two 36 mm finger joints). An empty close is a reading past held_below, which is
-1 - 8 mm / 72 mm. Eight millimetres is above the 4 mm empty-close residual and
-below a 4 cm cube. DROID's 0.85 threshold is not used.
+Apple's grip_state / pick_verdict shape is followed for the PGC-140-50 jaw.
+The normalized reading is 0 open .. 1 closed over the 51.7 mm fingertip gap.
+An empty close is a reading past held_below, which is 1 - 8 mm / 51.7 mm.
+Eight millimetres is above the 1.7 mm closed residual of the stock fingertips.
+DROID's 0.85 threshold is not used. The two joint positions are measured;
+the mimic joint is not replaced by a copy of the command.
 
 Proximity to the TCP does not produce HOLDING_CONFIRMED. Confirmation also needs
 a finger stall or an explicit contact, the object center inside the opening, the
@@ -20,21 +21,16 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .collision import between_fingers, finger_opening, pose_parts
+from .gripper_model import HELD_BELOW, OPEN_JOINT_SUM_M, normalized_reading
 from .planning_scene import INTEGRATED, Box, MotionBlocked, OperationCancelled, SceneError
 
-STROKE_M = 0.072
-OPEN_JOINT_M = 0.036
-MIN_OBJECT_JOINT_SUM_M = 0.008
-HELD_BELOW = 1.0 - MIN_OBJECT_JOINT_SUM_M / STROKE_M
 GRIP_WINDOW = 5
-# 0.02 of the normalized reading is 1.44 mm of the 72 mm stroke.
+# 0.02 of the normalized reading is about 1 mm of the 51.7 mm jaw.
 GRIP_SETTLED = 0.02
 LIFT_CLEAR_M = 0.01
 COMOTION_M = 0.015
 SPOT_XY_M = 0.015
 SPOT_Z_M = 0.010
-OPEN_JOINT_SUM_M = STROKE_M - MIN_OBJECT_JOINT_SUM_M
-
 UNKNOWN = "UNKNOWN"
 OPEN = "OPEN"
 CLOSING = "CLOSING"
@@ -62,11 +58,13 @@ class GripperSample:
     contacts: tuple = ()
     objects: tuple = ()
     controller: str = "idle"
+    effort: tuple | None = None
 
     def __post_init__(self):
         fingers = (float(self.fingers[0]), float(self.fingers[1]))
         pose = tuple(float(v) for v in self.tcp_pose)
         contacts = tuple((str(link), str(name)) for link, name in self.contacts)
+        effort = None if self.effort is None else tuple(float(v) for v in self.effort)
         objects = tuple(
             {
                 "id": str(item["id"]),
@@ -79,6 +77,7 @@ class GripperSample:
         object.__setattr__(self, "tcp_pose", pose)
         object.__setattr__(self, "contacts", contacts)
         object.__setattr__(self, "objects", objects)
+        object.__setattr__(self, "effort", effort)
 
 
 class GripperManager:
@@ -90,6 +89,7 @@ class GripperManager:
         self.measured_fingers = None
         self.measured_gap_m = None
         self.joint_sum = None
+        self.effort = None
         self.reading = None
         self.controller = "unknown"
         self.contacts = ()
@@ -113,6 +113,9 @@ class GripperManager:
             "measured_fingers": self.measured_fingers,
             "measured_gap_m": self.measured_gap_m,
             "measured_joint_sum_m": self.joint_sum,
+            "master_joint_m": None if self.measured_fingers is None else self.measured_fingers[0],
+            "mimic_joint_m": None if self.measured_fingers is None else self.measured_fingers[1],
+            "measured_effort_n": self.effort,
             "normalized_reading": self.reading,
             "controller": self.controller,
             "contacts": self.contacts,
@@ -413,7 +416,8 @@ class GripperManager:
         self.timestamp = float(sample.timestamp)
         self.measured_fingers = sample.fingers
         self.measured_gap_m, self.joint_sum = finger_opening(sample.fingers)
-        self.reading = min(1.0, max(0.0, 1.0 - self.joint_sum / STROKE_M))
+        self.reading = normalized_reading(self.measured_gap_m)
+        self.effort = sample.effort
         self.contacts = sample.contacts
         self.controller = sample.controller
 

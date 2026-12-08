@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def measure_ros(seed, target):
+    sys.path.insert(0, str(ROOT / "src" / "amp_ros_bridge"))
     import rclpy
     from geometry_msgs.msg import PoseStamped
     from rc10_examples.client import FINGERS, RC10
@@ -91,8 +92,9 @@ def measure_ros(seed, target):
         pose = robot.get_tcp_pose().pose.position
         state = robot.get_robot_state().joint_state
         finger = dict(zip(state.name, state.position))
+        from amp_ros_bridge.gripper_model import jaw_gap
         outcome = OutcomeMeasurement(final.position, final.orientation, (pose.x, pose.y, pose.z),
-                                     .002 + sum(finger[name] for name in FINGERS))
+                                     jaw_gap(tuple(finger[name] for name in FINGERS))[0])
         return {"outcome": to_jsonable(outcome), "settled_samples": len(poses) - first,
                 "settled_s": (stamps[-1] - stamps[first]) / 1e9}
     finally:

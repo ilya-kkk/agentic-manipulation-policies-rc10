@@ -23,7 +23,7 @@ ARM = tuple(f"joint_{i}" for i in range(1, 7))
 READY = {
     "joint_1": 0.0, "joint_2": -0.45, "joint_3": 0.75,
     "joint_4": 0.0, "joint_5": 0.4, "joint_6": 0.0,
-    "left_slide": 0.03, "right_slide": 0.03,
+    "pgc_finger": 0.025, "pgc_finger_mimic": 0.025,
 }
 VELOCITY = np.full(6, 0.65)
 ACCELERATION = np.full(6, 1.2)

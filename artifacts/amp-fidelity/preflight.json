@@ -1,7 +1,7 @@
 {
   "runtime": {
-    "source_sha256": "605a646aa3c7230fea7b36fc3f8bcc4aa2763bba53101761133ffaf2d52c70f7",
-    "commit_sha": "539d947d42a26f3606a1cd7ecd460798da314de8",
+    "source_sha256": "b50a179bff3bf6d606a0deb7c7fb4622d024a1560ff97d6619d77016e90c6ec9",
+    "commit_sha": "da4df75804cb2ae5cb452a685abdd7e93d4a6a0c",
     "bridge_apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
     "mode": "AMP-compatible",
     "apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
@@ -17,7 +17,7 @@
   },
   "checks": {
     "openrouter_protocol": "PASS",
-    "sandbox_sdk": "PASS",
+    "sandbox_sdk": "FAIL",
     "sandbox_isolation": "PASS",
     "sensor_transport": "PASS",
     "collision_live": "PASS",
@@ -25,7 +25,8 @@
     "scene_reset": "PASS"
   },
   "reasons": {
-    "bin_transfer": "RuntimeError: Lost the observed grasp during transfer"
+    "sandbox_sdk": "robolab_harness.client.HarnessError: Collision on planned trajectory: left_finger-right_finger [400 api/hold]",
+    "bin_transfer": "robolab_harness.client.HarnessError: Collision on planned trajectory: <octomap>-tool0; arm stopped at tcp [0.590, -0.230, 0.421] [409 api/plan/execute]"
   },
   "sandbox_security": {
     "privileged": false,
@@ -37,16 +38,16 @@
       "seccomp:unconfined",
       "no-new-privileges:true"
     ],
-    "network_mode": "container:327db8fbf88d5257f54b547cff8082e077beeeba13e0e887cb024009a78017b7"
+    "network_mode": "container:91794ed5d069987eea21ba4beacc174284e3188d1ec62480dc5609f8c4e48c37"
   },
   "initial_reset": {
     "confirmed": true,
-    "reason": "measured poses match the scene description",
-    "commanded": true,
+    "reason": "scene already matched the description",
+    "commanded": false,
     "position_error_m": {
-      "cube_red": 0.00020242711110729505,
-      "cube_green": 0.00020859660082145348,
-      "cube_blue": 0.00023164485279619784
+      "cube_red": 0.00020080844482844862,
+      "cube_green": 0.00020080844482844862,
+      "cube_blue": 0.00020080844482844862
     },
     "orientation_error_rad": {
       "cube_red": 0.0,
@@ -56,12 +57,12 @@
   },
   "final_reset": {
     "confirmed": true,
-    "reason": "measured poses match the scene description",
-    "commanded": true,
+    "reason": "scene already matched the description",
+    "commanded": false,
     "position_error_m": {
-      "cube_red": 0.00020242711879858713,
-      "cube_green": 0.00020859660082145348,
-      "cube_blue": 0.0002280539778953261
+      "cube_red": 0.00020080844482844862,
+      "cube_green": 0.00020080844482844862,
+      "cube_blue": 0.00020080844482844862
     },
     "orientation_error_rad": {
       "cube_red": 0.0,

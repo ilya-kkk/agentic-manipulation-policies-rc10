@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src" / "amp_ros_bridge"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src" / "rc10_examples"))
 
 from amp_ros_bridge.gripper import (
     CLOSED_EMPTY,
@@ -176,11 +177,11 @@ class GripperTest(unittest.TestCase):
         resting = (CUBE[0], CUBE[1], 0.32)
         view = None
         for index in range(5):
-            view = manager.ingest(context, sample((CUBE[0], CUBE[1], 0.50), (0.036, 0.036), obj=resting, when=10 + index))
+            view = manager.ingest(context, sample((CUBE[0], CUBE[1], 0.50), (0.025, 0.025), obj=resting, when=10 + index))
         self.assertEqual(view["state"], RELEASED)
         self.assertIsNone(view["attachment"])
         self.assertEqual(view["commanded"], 0.0)
-        self.assertAlmostEqual(view["measured_joint_sum_m"], 0.072)
+        self.assertAlmostEqual(view["measured_joint_sum_m"], 0.050)
         self.assertEqual(scene.snapshot().attached_objects, ())
         self.assertEqual(len(scene.snapshot().observed_dynamic_geometry), 1)
         self.assertFalse(scene.allowed("col:cube", "left_finger"))

@@ -35,6 +35,7 @@ SRDF_ALLOWED = (
     ("link_6", "tool0"),
     ("tool0", "left_finger"),
     ("tool0", "right_finger"),
+    ("left_finger", "right_finger"),
     ("flange", "wrist_camera_link"),
     ("link_6", "wrist_camera_link"),
     ("tool0", "wrist_camera_link"),
@@ -42,6 +43,7 @@ SRDF_ALLOWED = (
     ("right_finger", "wrist_camera_link"),
     ("link_1", "j1_camera_link"),
     ("link_2", "j1_camera_link"),
+    ("link_3", "j1_camera_link"),
 )
 
 FORBIDDEN_SOURCES = frozenset({

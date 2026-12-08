@@ -30,7 +30,9 @@ from rclpy.serialization import deserialize_message
 from sensor_msgs.msg import CameraInfo, Image, JointState
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from rc10_examples.client import ARM, FINGERS, MotionResult, Plan, RC10, box
+from rc10_examples.client import (
+    ARM, COMMAND_JOINTS, FINGER_OPEN, FINGERS, MASTER_JOINT, MotionResult, Plan, RC10, box,
+)
 
 from . import ik as agent_ik
 from .cartesian import gripper_bit, gripper_changes, gripper_track, motion_slices, point_derivatives, request_key, sample_path, slice_samples
@@ -40,6 +42,10 @@ from .collision import between_fingers, finger_opening
 from .gripper import (
     CLOSED_EMPTY, GRASP_CANDIDATE, GRASP_LOST, GRIP_WINDOW, HOLDING_CONFIRMED,
     LIFT_CLEAR_M, OPEN_JOINT_SUM_M, GripperManager, GripperSample,
+)
+from .gripper_backend import SimGripperBackend
+from .gripper_model import (
+    DEFAULT_FORCE_N, FINGER_VELOCITY_M_S, HELD_BELOW, STROKE_M, normalized_reading,
 )
 from .motion import activity_after_stop, below_resolution_message, classify_motion, confirm_stop, fresh_joint_window
 from .planning_scene import PlanningSceneSynchronizer, UNSET
@@ -64,7 +70,7 @@ CAMERAS = {
     "j1_mount": ("/j1_camera", "j1_camera_optical_frame", "scene"),
     "scene": ("/camera", "camera_optical_frame", "scene"),
 }
-OPEN = 0.036
+OPEN = FINGER_OPEN
 CONTROL_KEY = Path(os.environ.get("RC10_CONTROL_KEY_FILE", "/run/rc10-control/key"))
 MAX_MOTIONS = int(os.environ.get("AMP_MAX_MOTION_COMMANDS", "50"))
 
@@ -178,6 +184,8 @@ class Bridge:
         self._spatial_session = None
         self._scenes = None
         self._grippers = None
+        self.gripper_backend = SimGripperBackend()
+        self.gripper_backend.initialize()
         self.perception_error = None
         self.motions = 0
         self.instruction = os.environ.get("AMP_INSTRUCTION", "")
@@ -259,11 +267,15 @@ class Bridge:
             velocity = {}
             if msg.velocity and len(msg.velocity) == len(msg.name):
                 velocity = {name: float(value) for name, value in zip(msg.name, msg.velocity)}
+            effort = None
+            if msg.effort and len(msg.effort) == len(msg.name):
+                effort = {name: float(value) for name, value in zip(msg.name, msg.effort)}
             self.joint_arrivals.append({
                 "stamp_ns": stamp,
                 "monotonic": time.monotonic(),
                 "position": {name: float(value) for name, value in zip(msg.name, msg.position)},
                 "velocity": velocity or None,
+                "effort": effort,
             })
             self.joints = msg
 
@@ -317,9 +329,8 @@ class Bridge:
         return [float(pos[name]) for name in ARM], pos
 
     def gripper_state(self, pos):
-        gap, joint_sum = finger_opening(tuple(pos[name] for name in FINGERS))
-        measured = max(0.0, min(1.0, 1.0 - joint_sum / (2 * OPEN)))
-        return self.gripper_command, measured, gap
+        gap, _joint_sum = finger_opening(tuple(pos[name] for name in FINGERS))
+        return self.gripper_command, normalized_reading(gap), gap
 
     def camera_pose(self, name, stamp, *, include_stamp=False):
         frame = CAMERAS[name][1]
@@ -688,9 +699,12 @@ class Bridge:
                          if o.get("source") == "perception" and o.get("aabb"))
         for row in rows:
             pos = row["position"]
+            effort = None if not row.get("effort") else tuple(
+                row["effort"].get(name, 0.0) for name in FINGERS)
             manager.ingest(operation, GripperSample(
                 timestamp=row["monotonic"], fingers=tuple(pos[name] for name in FINGERS),
-                tcp_pose=tuple(self.geometry.query(pos, ARM)["tcp_pose"]), objects=observed))
+                tcp_pose=tuple(self.geometry.query(pos, ARM)["tcp_pose"]), objects=observed,
+                effort=effort))
             if manager.commanded == 1:
                 self._grasp_readings.append(manager.reading)
         self._sync_attachment()
@@ -1667,7 +1681,10 @@ class Bridge:
                 manager.begin_close(operation, None if selected is None else selected["id"])
             else:
                 manager.begin_open(operation)
-            plan = self.robot.plan_joints(dict.fromkeys(FINGERS, 0.0 if closed else OPEN))
+            target = self.gripper_backend.set_position(0.0 if closed else OPEN)
+            self.gripper_backend.set_force(DEFAULT_FORCE_N)
+            self.gripper_backend.set_speed(FINGER_VELOCITY_M_S)
+            plan = self.robot.plan_joints({MASTER_JOINT: target})
             trajectory_duration = self._trajectory_duration(plan)
             effective_duration = max(duration or 0.0, trajectory_duration)
             self._budget(effective_duration)
@@ -1692,9 +1709,20 @@ class Bridge:
                 # is used for a candidate, and cannot confirm the lift.
                 objects = [*objects, candidate]
             self._record_grasp_samples(operation, rows, objects)
+            pos = rows[-1]["position"]
+            effort = rows[-1].get("effort") or {}
+            self.gripper_backend.observe(
+                pos.get(MASTER_JOINT), pos.get(FINGERS[1]),
+                (effort.get(MASTER_JOINT), effort.get(FINGERS[1])) if effort else None,
+                manager.state)
         except Exception:
             self._invalidate_perception("gripper operation interrupted")
-            manager.abort("controller_error" if self.episodes.current(operation) else "cancel")
+            if self.episodes.current(operation):
+                self.gripper_backend.fail("controller_error")
+                manager.abort("controller_error")
+            else:
+                self.gripper_backend.cancel()
+                manager.abort("cancel")
             self._update_held()
             raise
         finally:
@@ -1821,6 +1849,7 @@ class Bridge:
         self.motion_epoch += 1
         self._epoch = -1
         self.activity = "stopping"
+        self.gripper_backend.cancel()
         cancelled = self.robot.cancel()
         confirmation = self._joints_settled(time.monotonic())
         settled = confirmation["confirmed"]
@@ -1850,6 +1879,7 @@ class Bridge:
         self.motion_epoch += 1
         self._epoch = -1
         self.activity = "stopping"
+        self.gripper_backend.cancel()
         self.robot.cancel()
         self.registry.invalidate_all()
         confirmation = self._joints_settled(time.monotonic())
@@ -1949,9 +1979,9 @@ def embodiment(arm, workspace_box):
         "arms": [arm],
         "end_effectors": [{
             "name": "gripper", "arm": "arm", "closing_axis": "y", "approach_axis": "z",
-            "gripper": {"kind": "parallel", "model": "rc10_test_gripper", "stroke_m": 0.072,
-                        "max_width_m": 0.072, "closed_empty": 1.0, "held_below": 1.0 - 0.008 / 0.072,
-                        "tip_reach_m": {"open": 0.02, "closing": 0.02}},
+            "gripper": {"kind": "parallel", "model": "pgc_140_50", "stroke_m": STROKE_M,
+                        "max_width_m": STROKE_M, "closed_empty": 1.0, "held_below": HELD_BELOW,
+                        "tip_reach_m": {"open": 0.011, "closing": 0.011}},
         }],
         "workspace": {"support": "table", "box": workspace_box},
     }

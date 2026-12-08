@@ -1,18 +1,5 @@
+<?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="tool">
-  <xacro:macro name="boxlink" params="name x y z cz mass">
-    <link name="${name}">
-      <inertial><origin xyz="0 0 ${cz}"/><mass value="${mass}"/><inertia ixx="${mass*(y*y+z*z)/12}" iyy="${mass*(x*x+z*z)/12}" izz="${mass*(x*x+y*y)/12}" ixy="0" iyz="0" ixz="0"/></inertial>
-      <visual><origin xyz="0 0 ${cz}"/><geometry><box size="${x} ${y} ${z}"/></geometry><material name="tool_gray"><color rgba="0.3 0.4 0.5 1"/></material></visual>
-      <collision><origin xyz="0 0 ${cz}"/><geometry><box size="${x} ${y} ${z}"/></geometry></collision>
-    </link>
-  </xacro:macro>
-  <!-- The palm does not occupy the prismatic fingers' swept volume. -->
-  <xacro:boxlink name="tool0" x="0.036" y="0.001" z="0.035" cz="0.0175" mass="0.45"/>
-  <xacro:fixed name="tool_mount" parent="flange" child="tool0" xyz="0 0 0"/>
-  <xacro:macro name="finger" params="side sign">
-    <xacro:boxlink name="${side}_finger" x="0.03" y="0.012" z="0.08" cz="0.04" mass="0.08"/>
-    <joint name="${side}_slide" type="prismatic"><parent link="tool0"/><child link="${side}_finger"/><origin xyz="0 ${sign*0.007} 0.035"/><axis xyz="0 ${sign} 0"/><limit lower="0" upper="0.04" velocity="0.1" effort="50"/><dynamics damping="1"/></joint>
-    <gazebo reference="${side}_finger"><mu1>1.5</mu1><mu2>1.5</mu2></gazebo>
-  </xacro:macro>
-  <xacro:finger side="left" sign="1"/><xacro:finger side="right" sign="-1"/>
+  <!-- Default tool. The legacy gripper is urdf/tools/primitive_gripper.xacro. -->
+  <xacro:include filename="$(find rc10_description)/urdf/tools/pgc_140_50.xacro"/>
 </robot>

@@ -223,7 +223,7 @@ class GoalRaceTest(unittest.TestCase):
         })
 
     def test_active_cancel_uses_the_numeric_result(self):
-        self._cancel_active("gripper", ("left_slide", "right_slide"))
+        self._cancel_active("gripper", ("pgc_finger",))
         self._cancel_active("home", tuple(f"joint_{i}" for i in range(1, 7)))
 
     def _cancel_active(self, label, names):

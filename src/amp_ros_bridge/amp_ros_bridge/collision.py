@@ -15,20 +15,26 @@ import math
 
 import numpy as np
 
+from .gripper_model import (
+    FINGER_JOINTS, FINGER_LIMITS, FINGER_OPEN, GAP_CLOSED, TCP_IN_TOOL_Z,
+)
 from .planning_scene import MotionBlocked, SceneError, UNSET, apply_hypothesis
 
 ARM = tuple(f"joint_{i}" for i in range(1, 7))
 ARM_LIMITS = {name: (-3.1416, 3.1415) for name in ARM}
-FINGER_LIMITS = {"left_slide": (0.0, 0.04), "right_slide": (0.0, 0.04)}
 
-# tool0 box is 0.036 x 0.10 x 0.035 with its center 0.0175 m along tool z.
-# tcp sits 0.095 m along tool z. Finger boxes are 0.03 x 0.012 x 0.08.
-TCP_IN_TOOL_Z = 0.095
-TOOL_CENTER_IN_TCP = (0.0, 0.0, 0.0175 - TCP_IN_TOOL_Z)
-TOOL_HALF = (0.018, 0.05, 0.0175)
-FINGER_HALF = (0.015, 0.006, 0.04)
-FINGER_Z_IN_TCP = 0.075 - TCP_IN_TOOL_Z
-PAD_Z = (-0.06, 0.02)
+# Housing boxes from the PGC STL, expressed in the TCP frame.
+# The snout ends before the fingertip contact patch.
+REAR_CENTER_IN_TCP = (0.0, -0.01032, 0.01677 - TCP_IN_TOOL_Z)
+REAR_HALF = (0.03755, 0.048715, 0.02515)
+SNOUT_CENTER_IN_TCP = (0.0, 0.0, 0.08025 - TCP_IN_TOOL_Z)
+SNOUT_HALF = (0.0265, 0.036, 0.01125)
+# Tip box at joint 0. Its inner face is GAP_CLOSED/2 off the center plane.
+TIP_CENTER_Y = 0.00575
+TIP_CENTER_Z = 0.12229 - TCP_IN_TOOL_Z
+TIP_HALF = (0.0088, 0.00575, 0.01122)
+PAD_HALF_X = 0.012
+PAD_Z = (-0.016, 0.016)
 
 
 def quat_matrix(qw, qx, qy, qz):
@@ -64,47 +70,45 @@ class LinkVolume:
 
 
 def rc10_gripper_links(tcp_pose, fingers):
-    """Tool and finger boxes at a TCP pose. `fingers` is (left_slide, right_slide) metres."""
+    """Housing and fingertip boxes. `fingers` is (pgc_finger, pgc_finger_mimic) metres."""
     left, right = (float(fingers[0]), float(fingers[1]))
-    links = [LinkVolume("tool0", *world_from_tcp(TOOL_CENTER_IN_TCP, tcp_pose), TOOL_HALF)]
-    # world_from_tcp returns center already rotated; rotation of the link is the TCP rotation.
     tcp_rotation = pose_parts(tcp_pose)[1]
-    links[0].rotation = tcp_rotation
-    for name, joint, sign in (("left_finger", left, 1.0), ("right_finger", right, -1.0)):
-        local = (0.0, sign * (0.007 + joint), FINGER_Z_IN_TCP)
+    links = []
+    for name, local, half in (
+        ("tool0", REAR_CENTER_IN_TCP, REAR_HALF),
+        ("tool0_snout", SNOUT_CENTER_IN_TCP, SNOUT_HALF),
+    ):
         center, _rotation = world_from_tcp(local, tcp_pose)
-        links.append(LinkVolume(name, center, tcp_rotation, FINGER_HALF))
+        links.append(LinkVolume(name, center, tcp_rotation, half))
+    for name, joint, sign in (("left_finger", left, 1.0), ("right_finger", right, -1.0)):
+        local = (0.0, sign * (TIP_CENTER_Y + joint), TIP_CENTER_Z)
+        center, _rotation = world_from_tcp(local, tcp_pose)
+        links.append(LinkVolume(name, center, tcp_rotation, TIP_HALF))
     return links
 
 
 def finger_opening(fingers):
-    """Inner-face gap. Joint zeros leave the 2 mm structural gap from the URDF origins."""
+    """Fingertip gap and the sum of the two measured joint positions."""
     left, right = float(fingers[0]), float(fingers[1])
-    return 0.002 + left + right, left + right
+    return GAP_CLOSED + left + right, left + right
 
 
 def between_fingers(tcp_pose, fingers, centroid, size):
-    """True when the object center lies in the opening and the gap can admit it.
-
-    A point merely near the TCP is not between the pads. The opening is the
-    URDF inner-face gap, not a fixed 6 cm radius.
-    """
+    """True when the object center lies between the fingertip faces and the gap can admit it."""
     origin, rotation = pose_parts(tcp_pose)
     local = rotation.T @ (np.asarray(centroid, float) - origin)
-    left_inner = 0.001 + float(fingers[0])
-    right_inner = -0.001 - float(fingers[1])
+    left_inner = GAP_CLOSED / 2.0 + float(fingers[0])
+    right_inner = -(GAP_CLOSED / 2.0 + float(fingers[1]))
     gap = left_inner - right_inner
     if not (right_inner - 0.002 <= float(local[1]) <= left_inner + 0.002):
         return False
-    # size is a world-aligned extent. The pads close along TCP Y, which is
-    # not world Y once the wrist yaws.
     extent = np.asarray(size, float).reshape(3)
     width = float(np.abs(rotation[:, 1]) @ extent)
     if gap + 0.003 < width:
         return False
-    if abs(float(local[0])) > 0.025:
+    if abs(float(local[0])) > PAD_HALF_X:
         return False
-    if not (PAD_Z[0] - 0.01 <= float(local[2]) <= PAD_Z[1] + 0.01):
+    if not (PAD_Z[0] <= float(local[2]) <= PAD_Z[1]):
         return False
     return True
 
@@ -200,7 +204,7 @@ def in_joint_limits(arm, fingers=None):
             if not lower <= value <= upper:
                 return False
     if fingers is not None:
-        for name, value in zip(("left_slide", "right_slide"), fingers):
+        for name, value in zip(FINGER_JOINTS, fingers):
             number = float(value)
             if not math.isfinite(number):
                 raise SceneError("finger position is not finite")
@@ -250,7 +254,7 @@ class CollisionChecker:
         if reachable:
             volumes = list(links) if links is not None else None
             if volumes is None and tcp_pose is not None:
-                volumes = rc10_gripper_links(tcp_pose, fingers or (0.036, 0.036))
+                volumes = rc10_gripper_links(tcp_pose, fingers or (FINGER_OPEN, FINGER_OPEN))
             if not volumes:
                 raise SceneError("no robot volume for this configuration")
             contacts = geometric_contacts(volumes, snapshot, tcp_pose)

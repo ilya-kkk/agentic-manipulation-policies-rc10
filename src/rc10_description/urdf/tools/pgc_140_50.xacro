@@ -1,0 +1,110 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="pgc_140_50">
+  <!-- DH Robotics PGC-140-50. One actuated prismatic joint. The second joint is
+       pulled along by a force-limited coupling because Harmonic does not
+       implement the SDF mimic constraint.
+       Each side travels 0.025 m. The fingertip gap is not that number: it runs
+       from 1.7 mm closed to 51.7 mm open. See meshes/pgc_140_50/PROVENANCE.txt.
+       Upstream velocity=1 and the copied 372 g mass are not used. -->
+  <link name="tool0">
+    <inertial>
+      <origin xyz="-0.000003926 -0.00027208 0.037806"/>
+      <mass value="0.925898"/>
+      <inertia ixx="0.000991705" ixy="-0.000000196" ixz="-0.000000135"
+               iyy="0.000900226" iyz="-0.000007130" izz="0.000600708"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="package://rc10_description/meshes/pgc_140_50/visual/base_link.stl"/>
+      </geometry>
+      <material name="pgc_body"><color rgba="0.75 0.76 0.78 1"/></material>
+    </visual>
+    <!-- Boxes follow the STL slabs and leave the jaw in front of z=0.092 empty. -->
+    <collision>
+      <origin xyz="0 -0.01032 0.01677"/>
+      <geometry><box size="0.07510 0.09743 0.05030"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0.08025"/>
+      <geometry><box size="0.05300 0.07200 0.02250"/></geometry>
+    </collision>
+  </link>
+  <xacro:fixed name="tool_mount" parent="flange" child="tool0" xyz="0 0 0"/>
+
+  <xacro:macro name="pgc_finger" params="link">
+    <link name="${link}">
+      <inertial>
+        <origin xyz="0.0030491 -0.0066024 0.0064209"/>
+        <mass value="0.038566"/>
+        <inertia ixx="0.000004745" ixy="-0.000000156" ixz="0.000000072"
+                 iyy="0.000006222" iyz="0.000000598" izz="0.000003607"/>
+      </inertial>
+      <visual>
+        <geometry>
+          <mesh filename="package://rc10_description/meshes/pgc_140_50/visual/finger.stl"/>
+        </geometry>
+        <material name="pgc_finger"><color rgba="0.62 0.64 0.66 1"/></material>
+      </visual>
+      <!-- Tip and carriage, clipped at the contact face so the box does not cross the jaw. -->
+      <collision>
+        <origin xyz="-0.00425 -0.01320 0.02929"/>
+        <geometry><box size="0.01150 0.01760 0.02243"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="-0.00425 -0.00730 0.00089"/>
+        <geometry><box size="0.01150 0.02940 0.03378"/></geometry>
+      </collision>
+    </link>
+  </xacro:macro>
+  <xacro:pgc_finger link="left_finger"/>
+  <xacro:pgc_finger link="right_finger"/>
+
+  <!-- fiveages zero: q=0 closed, q=0.025 open. Axis -X in the finger frame
+       moves the fingers apart. Effort is newtons, the catalog maximum grip. -->
+  <joint name="pgc_finger" type="prismatic">
+    <origin xyz="0.0132 0.0015 0.093" rpy="0 0 -1.5708"/>
+    <parent link="tool0"/>
+    <child link="left_finger"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="0" upper="0.025" effort="140" velocity="0.0357"/>
+    <dynamics damping="5" friction="0.5"/>
+  </joint>
+  <joint name="pgc_finger_mimic" type="prismatic">
+    <origin xyz="-0.0132 -0.0015 0.093" rpy="0 0 1.5708"/>
+    <parent link="tool0"/>
+    <child link="right_finger"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="0" upper="0.025" effort="140" velocity="0.0357"/>
+    <dynamics damping="5" friction="0.5"/>
+  </joint>
+
+  <gazebo reference="left_finger">
+    <mu1>1.0</mu1><mu2>1.0</mu2>
+    <kp>1000000.0</kp><kd>100.0</kd>
+  </gazebo>
+  <gazebo reference="right_finger">
+    <mu1>1.0</mu1><mu2>1.0</mu2>
+    <kp>1000000.0</kp><kd>100.0</kd>
+  </gazebo>
+  <gazebo>
+    <plugin filename="libpgc_coupling.so" name="rc10::PgcCoupling"/>
+  </gazebo>
+
+  <xacro:macro name="tool_control_joints">
+    <joint name="pgc_finger">
+      <command_interface name="position"/>
+      <state_interface name="position">
+        <param name="initial_value">0.025</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="pgc_finger_mimic">
+      <state_interface name="position">
+        <param name="initial_value">0.025</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+  </xacro:macro>
+</robot>

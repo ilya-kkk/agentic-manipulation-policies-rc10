@@ -78,7 +78,7 @@ def joint_dict(robot, q, fingers):
 
 def fk_millimetres(robot, xml, package, q):
     geometry = Geometry(xml, package)
-    joints = joint_dict(robot, q, {"left_slide": 0.0, "right_slide": 0.0})
+    joints = joint_dict(robot, q, {"pgc_finger": 0.0, "pgc_finger_mimic": 0.0})
     reported = geometry.query(joints, list(robot.arm().spec.joints))
     apple = np.asarray(robot.tcp_pose(q), np.float64).reshape(4, 4)
     translation = float(np.linalg.norm(apple[:3, 3] - np.asarray(reported["tcp_pose"][:3])) * 1000.0)
@@ -271,7 +271,7 @@ def main():
     print(f"SELF_FILTER {json.dumps(filtered)}", flush=True)
     if filtered.get("inside", {}).get("removed_fraction", 0) < 0.8:
         raise AssertionError(f"points inside a robot sphere were kept: {filtered}")
-    fingers = {"left_slide": 0.04, "right_slide": 0.04}
+    fingers = {"pgc_finger": 0.025, "pgc_finger_mimic": 0.025}
     joints = joint_dict(robot, q, fingers)
     centers, _model = free_centers(robot, q, 4, 0.30, 0.14)
     print(f"CENTERS {np.vstack(centers).round(3).tolist()}", flush=True)
@@ -446,7 +446,7 @@ def main():
                                         "notes": released["notes"], "held": released["held"]}
     q_grasp, tcp_grasp = tcp_over_table(robot)
     grasp_center = tcp_grasp[:3, 3]
-    grasp_joints = joint_dict(robot, q_grasp, {"left_slide": 0.015, "right_slide": 0.015})
+    grasp_joints = joint_dict(robot, q_grasp, {"pgc_finger": 0.012, "pgc_finger_mimic": 0.012})
     _grasp, grasp_snap, _elapsed = perceive(
         robot, q_grasp, tcp_grasp, 60, boxes_of([grasp_center], ["red"], size=0.03), grasp_joints,
         gripper_cmd=1, gripper_measured=(0.45, 0.45, 0.45, 0.45, 0.45))

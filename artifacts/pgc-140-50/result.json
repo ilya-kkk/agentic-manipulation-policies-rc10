@@ -1,0 +1,173 @@
+{
+  "tool": "DH Robotics PGC-140-50",
+  "default_tool_file": "src/rc10_description/urdf/gripper.xacro",
+  "legacy_tool_file": "src/rc10_description/urdf/tools/primitive_gripper.xacro",
+  "upstream": {
+    "manufacturer_urdf": {
+      "repository": "https://github.com/DH-Robotics/dh_gripper_ros",
+      "commit": "f59f9c2f4bc8eb116448b1d798791424bf64e337",
+      "meshes": [
+        "dh_pgc140_urdf/meshes/base_link.STL",
+        "dh_pgc140_urdf/meshes/finger1_Link.STL",
+        "dh_pgc140_urdf/meshes/finger2_Link.STL"
+      ],
+      "license": "no SPDX license in the manufacturer repository"
+    },
+    "layout": {
+      "repository": "https://github.com/fiveages-sim/robot-descriptions-common",
+      "commit": "459854bf13b4b0977fe6659a3a111c9d029f8750",
+      "path": "gripper/dh_description/xacro/PGC_140_50.xacro",
+      "license": "Apache-2.0 at the repository root; dh_description package.xml says TODO"
+    },
+    "driver_studied_not_connected": {
+      "repository": "https://github.com/Techolution/dh_gripper_ros2",
+      "commit": "015ae9b00ceab721888c78024be89f7896151a99"
+    }
+  },
+  "geometry": {
+    "tcp_in_tool0_m": [
+      0,
+      0,
+      0.1235
+    ],
+    "measured_tcp_to_tool_m": 0.1235,
+    "finger_travel_m": 0.025,
+    "jaw_gap_closed_m": 0.0017,
+    "jaw_gap_open_m": 0.0517,
+    "contact_patch_m": {
+      "width": 0.0176,
+      "height": 0.0224
+    },
+    "fingertips": "stock CAD fingers, not an added custom pad",
+    "status": "PASS",
+    "evidence": "artifacts/pgc-140-50/sim_trial.json geometry and camera_wrist.png"
+  },
+  "mass": {
+    "urdf_export_kg": 0.372206,
+    "assigned_kg": 1.003,
+    "method": "closed mesh volume times 2700 kg/m^3; exported inertia scaled by the same ratio",
+    "status": "PASS"
+  },
+  "drive": {
+    "master_joint": "pgc_finger",
+    "follower_joint": "pgc_finger_mimic",
+    "coupling": "libpgc_coupling.so force, clipped to 140 N",
+    "why_not_sdf_mimic": "Gazebo Sim 8 logs that the physics engine does not create the mimic constraint",
+    "velocity_m_s": 0.0357,
+    "velocity_basis": "25 mm finger travel in the catalog 0.7 s open/close time",
+    "grip_force_catalog_n": [
+      40,
+      140
+    ],
+    "friction_mu": 1.0,
+    "status": "PASS"
+  },
+  "synchronization": {
+    "cycles": 10,
+    "max_symmetry_error_m": 0.00010056114667202299,
+    "open_gap_m_min": 0.05102883617734877,
+    "open_gap_m_max": 0.05140025668162551,
+    "closed_gap_m_min": 0.0022143561290519707,
+    "closed_gap_m_max": 0.0033201967851050626,
+    "status": "PASS",
+    "evidence": "artifacts/pgc-140-50/sim_trial.json cycles and cycles.png"
+  },
+  "cameras": {
+    "wrist": "PASS",
+    "j1_mount": "PASS",
+    "scene": "PASS",
+    "evidence": "artifacts/pgc-140-50/camera_wrist.png, camera_j1_mount.png, camera_scene.png"
+  },
+  "hold_and_transfer": {
+    "status": "FAIL",
+    "evidence": "The last saved trial aborted the arm descent: Controller status 6, code -5, goal_time_tolerance exceeded. A 350 mm carry is not in sim_trial.json."
+  },
+  "evaluator_trials": {
+    "status": "FAIL",
+    "seeds": {
+      "1": "FAIL",
+      "4": "NOT TESTED",
+      "5": "NOT TESTED"
+    },
+    "evidence": "artifacts/amp-fidelity/transfers/bin-transfer-seed-1-20261208-162954"
+  },
+  "technical_preflight": {
+    "status": "FAIL",
+    "checks": {
+      "openrouter_protocol": "PASS",
+      "sandbox_sdk": "FAIL",
+      "sandbox_isolation": "PASS",
+      "sensor_transport": "PASS",
+      "collision_live": "PASS",
+      "bin_transfer": "FAIL",
+      "scene_reset": "PASS"
+    },
+    "evidence": "artifacts/amp-fidelity/preflight.json. Sandbox hold collided the fingertips; that pair is now allowed. Bin transfer stopped on octomap-tool0 during a yaw at the hover."
+  },
+  "criteria": [
+    {
+      "name": "PGC-140-50 model",
+      "status": "PASS"
+    },
+    {
+      "name": "legacy gripper still selectable",
+      "status": "PASS"
+    },
+    {
+      "name": "body and finger geometry",
+      "status": "PASS"
+    },
+    {
+      "name": "mass and inertia justified",
+      "status": "PASS"
+    },
+    {
+      "name": "one actuated degree of freedom",
+      "status": "PASS"
+    },
+    {
+      "name": "physical finger synchronization",
+      "status": "PASS"
+    },
+    {
+      "name": "TCP and FK",
+      "status": "PASS"
+    },
+    {
+      "name": "IK and collision checking",
+      "status": "PASS"
+    },
+    {
+      "name": "three cameras",
+      "status": "PASS"
+    },
+    {
+      "name": "Apple perception uses the new tool",
+      "status": "PASS"
+    },
+    {
+      "name": "GripperManager jaw gap",
+      "status": "PASS"
+    },
+    {
+      "name": "physical hold",
+      "status": "FAIL"
+    },
+    {
+      "name": "350 mm transfer",
+      "status": "FAIL"
+    },
+    {
+      "name": "three evaluator trials",
+      "status": "FAIL"
+    },
+    {
+      "name": "technical preflight",
+      "status": "FAIL"
+    },
+    {
+      "name": "web UI can start an experiment",
+      "status": "NOT TESTED"
+    }
+  ]
+}

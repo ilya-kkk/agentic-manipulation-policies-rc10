@@ -31,6 +31,16 @@ joint_limits:
     max_velocity: 0.65
     has_acceleration_limits: true
     max_acceleration: 1.2
+  pgc_finger:
+    has_velocity_limits: true
+    max_velocity: 0.0357
+    has_acceleration_limits: true
+    max_acceleration: 0.4
+  pgc_finger_mimic:
+    has_velocity_limits: true
+    max_velocity: 0.0357
+    has_acceleration_limits: true
+    max_acceleration: 0.4
   left_slide:
     has_velocity_limits: true
     max_velocity: 0.1

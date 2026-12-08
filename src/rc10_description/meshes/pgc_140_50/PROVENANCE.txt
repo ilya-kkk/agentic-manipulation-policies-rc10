@@ -1,0 +1,31 @@
+PGC-140-50 meshes and the joint layout they were measured against.
+
+Manufacturer geometry
+  Repository: https://github.com/DH-Robotics/dh_gripper_ros
+  Commit: f59f9c2f4bc8eb116448b1d798791424bf64e337 (2021-12-10)
+  Files: dh_pgc140_urdf/meshes/base_link.STL, finger1_Link.STL, finger2_Link.STL
+  License: the manufacturer repository publishes the SolidWorks URDF without an SPDX license.
+  visual/finger.stl is finger1_Link.STL. finger2_Link.STL matches it to 1e-15 m, so one mesh is used for both fingers.
+  collision/base_link.stl is the same byte content as base_link.STL.
+
+fiveages-sim layout used to place those meshes
+  Repository: https://github.com/fiveages-sim/robot-descriptions-common
+  Commit: 459854bf13b4b0977fe6659a3a111c9d029f8750 (2026-12-04)
+  Path: gripper/dh_description/xacro/PGC_140_50.xacro and ros2_control/PGC_140_50.xacro
+  License: Apache-2.0 at the repository root. The package.xml in dh_description says TODO.
+  Their collision/base_link.stl is byte-identical to the manufacturer base mesh.
+  Their collision/finger.obj has the same vertex bounds as finger1_Link.STL.
+  GLB visuals were not copied. Gazebo and this project's mesh readers use STL.
+  Joint zero follows their axis sign: 0 m is closed, 0.025 m is open. That matches the
+  existing RC10 convention and is one full 25 mm stroke away from the SolidWorks export,
+  whose q=0 is the open pose.
+
+Physics collision in the xacro is boxes measured from these STLs. A convex hull of the
+finger or of the housing fills the jaw. The STL files remain the geometric source.
+
+Mass
+  The exported URDF assigns 0.34365 kg to the body and 0.014278 kg to each finger
+  (0.372 kg together). Closed-mesh volume times 2700 kg/m^3 is 0.9259 kg and 0.0386 kg
+  (1.003 kg together), which matches the catalog mass of about 1 kg. The exported
+  density is about 1000 kg/m^3. Inertia tensors from the URDF are scaled by that
+  mass ratio. The center of mass is left at the SolidWorks value.

@@ -28,6 +28,8 @@ Objects still come from the RC10 depth clustering, not Apple's full perception s
 
 Closing the fingers records a candidate when the gap and nearby points suggest contact. The public state stays unconfirmed. No lift test is run automatically, and Gazebo poses are not copied into the agent observation.
 
+The default tool is the PGC-140-50. Gazebo Harmonic does not build an SDF mimic constraint, so `libpgc_coupling.so` applies at most 140 N to the follower joint. Free-space symmetry in `artifacts/pgc-140-50/sim_trial.json` is 0.10 mm across ten cycles, with the jaw going from about 51.3 mm open to about 2.3 mm closed. The pads meet at the closed stop, so `left_finger` and `right_finger` are an allowed pair. A sensor-driven transfer reached the hover and then stopped because the gripper body intersected the octomap during a yaw. A 350 mm carry is not recorded. The stock CAD fingertips are the moving jaws; no extra pad shape was added. `set_force` is stored for a future RS-485 backend and does not change the simulation effort limit.
+
 ## Isolation
 
 Episode routes require a per-episode token. Dashboard and control routes require a separate credential in `.secrets/rc10_control_key`, which is gitignored. On this kernel bubblewrap still needs `SYS_ADMIN`, `SETFCAP`, unconfined AppArmor and unconfined seccomp, and it still runs as uid 0. `NET_ADMIN` was not required in the smoke test. The already running `rc10_amp` agent was not recreated with that smaller set. This is not complete isolation.

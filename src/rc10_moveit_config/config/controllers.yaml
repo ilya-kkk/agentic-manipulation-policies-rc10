@@ -40,11 +40,15 @@ arm_controller:
 gripper_controller:
   ros__parameters:
     joints:
-    - left_slide
-    - right_slide
+    - pgc_finger
     command_interfaces:
     - position
     state_interfaces:
     - position
     - velocity
     state_publish_rate: 40.0
+    constraints:
+      goal_time: 2.0
+      stopped_velocity_tolerance: 0.01
+      pgc_finger:
+        goal: 0.025

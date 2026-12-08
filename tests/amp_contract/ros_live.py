@@ -43,7 +43,7 @@ def main():
             rclpy.spin_once(node, timeout_sec=0.1)
             joints = samples.get("joints")
             if joints is None or not set([*(f"joint_{i}" for i in range(1, 7)),
-                                          "left_slide", "right_slide"]).issubset(joints.name):
+                                          "pgc_finger", "pgc_finger_mimic"]).issubset(joints.name):
                 continue
             ready = True
             for name, (_, frame) in CAMERAS.items():

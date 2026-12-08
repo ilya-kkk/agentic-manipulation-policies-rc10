@@ -1,7 +1,6 @@
 {
   "names": [
-    "left_slide",
-    "right_slide"
+    "pgc_finger"
   ],
   "ack": true,
   "ack_is_not_stop_confirmation": true,

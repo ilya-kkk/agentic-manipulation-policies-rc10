@@ -36,10 +36,10 @@
          call sites stay the same in mock and sim. -->
   </xacro:macro>
 
-  <!-- Beside the palm, looking at the TCP between the fingers.
-       z=0.104 put the lens inside the fingertips, so the near plane started
-       on the table and the frame was a blank surface. -->
-  <xacro:rgbd_on name="wrist_camera" parent="flange" xyz="0.060 0 0.030" rpy="1.5708 -0.8254 3.14159" rgba="0.15 0.72 0.82 1" sim="${mode == 'sim'}"/>
+  <!-- Outboard of the PGC housing, looking across the fingertip gap.
+       The previous pose at x=0.060 z=0.030 looked through the snout. The
+       optical child frame is unchanged, so RGB and depth stay aligned. -->
+  <xacro:rgbd_on name="wrist_camera" parent="flange" xyz="0.125 0 0.100" rpy="0 -0.18583 3.14159265" rgba="0.15 0.72 0.82 1" sim="${mode == 'sim'}"/>
   <!-- On the J1 axis at the full 0.61 m J2–J3 length, about 20° below the horizon. -->
   <xacro:rgbd_on name="j1_camera" parent="link_1" xyz="0 0 0.610" rpy="0 0.34296 1.5707963" rgba="0.90 0.45 0.12 1" sim="${mode == 'sim'}"/>
 </robot>

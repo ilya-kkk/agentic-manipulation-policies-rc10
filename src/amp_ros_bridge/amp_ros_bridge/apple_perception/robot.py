@@ -7,6 +7,7 @@ from xml.etree import ElementTree
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from ..gripper_model import FINGER_JOINTS, HELD_BELOW, STROKE_M
 from .runtime import ensure_apple
 
 PACKAGE_PREFIX = "package://rc10_description/"
@@ -23,7 +24,6 @@ WORKSPACE_BOX = (0.38, 1.05, -0.48, 0.48, 0.15, 0.90)
 TABLE_REGION = (0.38, 1.05, 0.48, 0.20, 0.55, 0.20, 0.55)
 ARM_BASE = "base_link"
 ARM_FLANGE = "flange"
-FINGER_JOINTS = ("left_slide", "right_slide")
 
 
 def _local(tag):
@@ -149,16 +149,14 @@ def embodiment_from_urdf(xml, package):
     q_home = tuple(float(np.clip(READY[name], lo, hi)) for name, lo, hi in zip(names, q_min, q_max))
     fingers = [item for item in joints if item["spec"].name in FINGER_JOINTS]
     if len(fingers) != 2:
-        raise ValueError("RC10 description is missing left_slide and right_slide")
+        raise ValueError("RC10 description is missing pgc_finger and pgc_finger_mimic")
     fingers.sort(key=lambda item: FINGER_JOINTS.index(item["spec"].name))
     arm = contracts.ArmSpec(
         "arm", names, q_min, q_max, qd, q_home, ARM_BASE, ARM_FLANGE,
         contracts.Kinematics("chain", digest))
-    # Empty close is a normalized reading past 1 - 8 mm / 72 mm. 0.85 is the DROID cutoff.
-    held_below = 1.0 - 0.008 / 0.072
     gripper = contracts.GripperSpec(
-        kind="parallel_jaw", model="linear", stroke_m=0.072, max_width_m=0.072,
-        closed_empty=1.0, held_below=held_below,
+        kind="parallel_jaw", model="linear", stroke_m=STROKE_M, max_width_m=STROKE_M,
+        closed_empty=1.0, held_below=HELD_BELOW,
         finger_joints=tuple(item["spec"].name for item in fingers),
         finger_open=tuple(item["spec"].limits[1] for item in fingers),
         finger_closed=tuple(item["spec"].limits[0] for item in fingers))

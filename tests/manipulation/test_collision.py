@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src" / "amp_ros_bridge"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src" / "rc10_examples"))
 
 from amp_ros_bridge.collision import (
     LinkVolume,

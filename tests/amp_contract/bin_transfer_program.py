@@ -18,7 +18,7 @@ def transfer(ep, target_color="red"):
     # Publish the current cubes before moving. A blind joint-space home from
     # above the table can sweep a cube off its start pose.
     opened = ep.observe()
-    if opened["robot"].get("gripper_gap_m", 1) < 0.068:
+    if opened["robot"].get("gripper_gap_m", 1) < 0.048:
         ep.gripper(False)
     # The Gazebo zero pose is singular for a long Cartesian approach.
     ep.home()
@@ -90,12 +90,13 @@ def transfer(ep, target_color="red"):
     event("detections", cube=cube_id, cube_aabb=[cube_lo.tolist(), cube_hi.tolist()],
           bin=bin_id, bin_center=bin_center.tolist())
     obs = ep.observe()
-    if obs["robot"].get("gripper_gap_m", 0) < 0.068:
+    if obs["robot"].get("gripper_gap_m", 0) < 0.048:
         ep.gripper(False)
     grasp = center.copy()
     # The pad extends below the TCP. Preserve table clearance while pinching
     # the upper half of the perceived cube.
-    grasp[2] = max(center[2] + 0.014, cube_hi[2] - 0.004)
+    # TCP is the center of the PGC contact patch, which extends about 11 mm below it.
+    grasp[2] = max(float(center[2]), float(cube_lo[2]) + 0.016)
     hover = grasp + [0.0, 0.0, 0.10]
     carry_z = max(grasp[2] + 0.15, bin_hi[2] + 0.12)
 
