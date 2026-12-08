@@ -1,0 +1,21 @@
+{
+  "tested_commit": "197ed2c",
+  "branch": "review/pgc-measured-motion-6bb2807",
+  "stock_libdart_sha256": "cb4f008188d1ea13cba9b43470c9d46cf819e8df0e4fdc818fa1e4f81b396426",
+  "v1_candidate": "unavailable; previous disposable container was removed",
+  "gates": {
+    "R0_stock_default": "FAIL",
+    "R0_stock_diagnostic": "FAIL",
+    "R0_hypothesis": "NOT CONFIRMED",
+    "R1_v2": "NOT TESTED",
+    "R2_gazebo": "NOT TESTED"
+  },
+  "default_exit": 1,
+  "diagnostic_exit": 1,
+  "rows": 18,
+  "pass": 10,
+  "fail": 8,
+  "pass_pattern_identical": true,
+  "default_error_allowance": 0,
+  "diagnostic_error_allowance": 1e-10
+}

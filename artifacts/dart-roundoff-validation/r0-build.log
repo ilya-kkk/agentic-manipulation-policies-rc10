@@ -1,0 +1,37 @@
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found assimp: /usr/include (found version "5.3.0") 
+-- Found DART: /opt/ros/jazzy/opt/gz_dartsim_vendor/include (Required is at least version "6") found components: dart 
+-- Found Python3: /usr/bin/python3 (found version "3.12.3") found components: Interpreter 
+-- Configuring done (1.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/pgc-roundoff-stock
+[ 50%] Building CXX object CMakeFiles/pgc_servo_recovery.dir/servo_recovery.cpp.o
+[ 50%] Building CXX object CMakeFiles/pgc_follower.dir/pgc_follower.cpp.o
+[ 75%] Linking CXX executable pgc_follower
+[100%] Linking CXX executable pgc_servo_recovery
+[100%] Built target pgc_follower
+[100%] Built target pgc_servo_recovery
+cb4f008188d1ea13cba9b43470c9d46cf819e8df0e4fdc818fa1e4f81b396426  /opt/ros/jazzy/opt/gz_dartsim_vendor/lib/libdart.so.6.13.2
+	linux-vdso.so.1 (0x0000780c0498c000)
+	libdart.so.6.13 => /opt/ros/jazzy/opt/gz_dartsim_vendor/lib/libdart.so.6.13 (0x0000780c044bf000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000780c04229000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x0000780c04140000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000780c04110000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x0000780c03efd000)
+	libdart-external-odelcpsolver.so.6.13 => /opt/ros/jazzy/opt/gz_dartsim_vendor/lib/libdart-external-odelcpsolver.so.6.13 (0x0000780c03eef000)
+	libfcl.so.0.7 => /lib/x86_64-linux-gnu/libfcl.so.0.7 (0x0000780c03980000)
+	liboctomap.so.1.9 => /lib/x86_64-linux-gnu/liboctomap.so.1.9 (0x0000780c03940000)
+	liboctomath.so.1.9 => /lib/x86_64-linux-gnu/liboctomath.so.1.9 (0x0000780c03939000)
+	libassimp.so.5 => /lib/x86_64-linux-gnu/libassimp.so.5 (0x0000780c031ff000)
+	/lib64/ld-linux-x86-64.so.2 (0x0000780c0498e000)
+	libccd.so.2 => /lib/x86_64-linux-gnu/libccd.so.2 (0x0000780c031f3000)
+	libz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x0000780c031d7000)
+	libdraco.so.8 => /lib/x86_64-linux-gnu/libdraco.so.8 (0x0000780c02f1d000)
+	libminizip.so.1 => /lib/x86_64-linux-gnu/libminizip.so.1 (0x0000780c02f10000)
+	libpugixml.so.1 => /lib/x86_64-linux-gnu/libpugixml.so.1 (0x0000780c02ed2000)
+BUILD:0
