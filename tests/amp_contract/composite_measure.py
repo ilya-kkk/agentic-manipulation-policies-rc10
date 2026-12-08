@@ -60,7 +60,10 @@ def watch(target):
             p = robot.get_tcp_pose().pose.position
             if time.monotonic() - received > .4:
                 continue
-            print(json.dumps({"sim_ns": stamp, "object": obj, "tcp": [p.x, p.y, p.z],
+            print(json.dumps({"sim_ns": stamp, "wall_ns": time.time_ns(),
+                              "joint_ns": joints.header.stamp.sec*10**9 + joints.header.stamp.nanosec,
+                              "q": [pos[f"joint_{i}"] for i in range(1, 7)],
+                              "fingers": [pos[n] for n in FINGERS], "object": obj, "tcp": [p.x, p.y, p.z],
                               "gap": jaw_gap([pos[n] for n in FINGERS])[0]}), flush=True)
             last_stamp = stamp
     finally:

@@ -14,6 +14,12 @@ import composite_trials as trials
 
 
 class FixtureTests(unittest.TestCase):
+    def test_schedule(self):
+        slots = list(trials.schedule("ABCDEFG", [1]))
+        self.assertEqual(len(slots), 17)
+        self.assertEqual([s for c,s,_ in slots if c == "G"], [1,4,5])
+        self.assertEqual(list(trials.schedule("F", [1], "close")), [("F", 1, "close")])
+
     def test_ab_submit_same_observed_waypoints(self):
         helpers = types.ModuleType("robolab_harness.geometry")
         helpers.top_down = lambda pt, yaw: [*pt, 1, 0, 0, 0]
@@ -26,7 +32,8 @@ class FixtureTests(unittest.TestCase):
                 self.executed = []
 
             def observe(self):
-                return {"robot": {"tcp_pose": [0, 0, 1, 1, 0, 0, 0]}, "objects": [
+                return {"robot": {"tcp_pose": [0, 0, 1, 1, 0, 0, 0], "q": [0]*6,
+                                  "gripper_fingers_m": [.025]*2, "gripper_gap_m": .0517}, "objects": [
                     {"aabb": [[.4, .4, .2], [.44, .44, .24]], "id": "test1",
                      "color": [255, 0, 0], "label": "red"},
                     {"aabb": [[.7, .3, .15], [.85, .45, .22]], "id": "test2",
@@ -40,7 +47,14 @@ class FixtureTests(unittest.TestCase):
 
             def execute(self, plan):
                 self.executed.append(plan["rows"])
-                return {"observation": self.observe()}
+                return {"ok": True, "last_chunk": {"kind": "execute", "status": "done"},
+                        "observation": {**self.observe(), "held": {"state": "HOLDING_CONFIRMED"}}}
+
+            def gripper(self, closed):
+                prior = self.executed[-1][-1] if self.executed else {"pose": self.observe()["robot"]["tcp_pose"]}
+                self.executed.append([{**prior, "t": 1., "gripper": int(closed)}])
+                return {"ok": True, "last_chunk": {"kind": "gripper", "status": "done"},
+                        "observation": {**self.observe(), "held": {"state": "GRASP_CANDIDATE"}}}
 
         a, b = Episode(), Episode()
         with contextlib.redirect_stdout(io.StringIO()):
@@ -62,15 +76,22 @@ class FixtureTests(unittest.TestCase):
                 "goals": [], "final": {"outcome": {"object_position_m": [0., 0., 0.],
                     "object_orientation_xyzw": [0, 0, 0, 1], "tcp_position_m": [0, 0, 1],
                     "finger_gap_m": .0517}},
-                "samples": [{"object": [0, 0, 0], "tcp": [0, 0, 1], "gap": .0517} for _ in range(2)]}
+                "samples": [{"object": [0, 0, 0], "tcp": [0, 0, 1], "gap": .0517, "wall_ns": t}
+                            for t in (0, 1)]}
 
     def test_preview_requires_no_dispatch_or_motion(self):
-        for case in "EFG":
-            row = self.row(case)
+        for variant in trials.VARIANTS["D"]:
+            row = self.row("D")
+            row["variant"] = variant
+            row["events"] = []
+            self.assertEqual(trials.score(row), "fail")
+            row["events"] = [{"stage": "negative_verified", "variant": variant}]
             self.assertEqual(trials.score(row), "pass")
             row["goals"] = [{"names": ["joint_1"]}]
+            row["goal_times"] = [{"names": ["joint_1"], "wall_ns": 10}]
             self.assertEqual(trials.score(row), "fail")
             row["goals"] = []
+            row["goal_times"] = []
             row["samples"][0]["tcp"][2] -= .1
             self.assertEqual(trials.score(row), "fail")
 
@@ -78,16 +99,37 @@ class FixtureTests(unittest.TestCase):
         from rc10_evals.thresholds import geometry
         scene = geometry()
         p = [(a+b)/2 for a, b in zip(scene.container_lo, scene.container_hi)]
-        for case in "AB":
+        for case in "CG":
             row = self.row(case)
             row["robot_after"]["fingers"] = [.025, .025]
             row["final"]["outcome"]["object_position_m"] = p
             self.assertEqual(trials.score(row), "fail")
-            row["samples"].append({"object": [0, 0, .05], "tcp": [0, 0, .05], "gap": .04})
-            row["samples"].append({"object": p, "tcp": p, "gap": .04})
+            row["samples"].extend([{"object": [0,0,0], "tcp": [0,0,0], "gap": gap, "wall_ns": 2}
+                                   for gap in (.0517, .04)])
+            row["samples"].append({"object": [0, 0, .05], "tcp": [0, 0, .05], "gap": .04, "wall_ns": 2})
+            row["samples"].append({"object": p, "tcp": p, "gap": .04, "wall_ns": 3})
+            row["samples"].append({"object": p, "tcp": p, "gap": .0517, "wall_ns": 5})
+            row["goals"] = [{"names": ["pgc_finger"], "positions": [[.025]]}, {"names": ["joint_1"]}]
+            row["goal_times"] = [{"names": g["names"], "wall_ns": i+4} for i,g in enumerate(row["goals"])]
+            self.assertEqual(trials.score(row), "fail")
+            row["final"].update(settled_s=.6, settled_samples=8)
             self.assertEqual(trials.score(row), "pass")
             row["runtime"] = "failed"
             self.assertEqual(trials.score(row), "fail")
+
+    def test_stop_at_unreached_phase_cannot_pass(self):
+        for variant in trials.VARIANTS["F"]:
+            row = self.row("F")
+            row.update(variant=variant, events=[{"stage": "stop_reply"}])
+            self.assertEqual(trials.score(row), "fail")
+
+    def test_reset_rejects_unsuccessful_sdk_command(self):
+        from unittest.mock import Mock
+        ep = Mock()
+        ep.gripper.return_value = {"ok": False, "last_chunk": {"kind": "gripper", "status": "done"}}
+        with self.assertRaisesRegex(RuntimeError, "unsuccessful"):
+            exec(trials.RESET, {"ep": ep})
+        ep.home.assert_not_called()
 
     def test_missing_evidence_cannot_pass(self):
         row = self.row("C")
