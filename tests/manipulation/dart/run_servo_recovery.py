@@ -14,5 +14,9 @@ dyn = joint.find("dynamics").attrib
 assert float(limits["lower"]) == 0.0
 dt = world.findtext(".//physics/max_step_size")
 mass = tool.find(".//link[@name='${link}']/inertial/mass").attrib["value"]
+if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and
+        sys.argv[2] != "--diagnostic-roundoff"):
+    raise SystemExit("usage: run_servo_recovery.py EXECUTABLE [--diagnostic-roundoff]")
 subprocess.run([sys.argv[1], dt, mass, dyn["damping"], dyn["friction"],
-                limits["upper"], limits["velocity"], limits["effort"]], check=True)
+                limits["upper"], limits["velocity"], limits["effort"], *sys.argv[2:]],
+               check=True)

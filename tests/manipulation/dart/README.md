@@ -46,3 +46,38 @@ JointConstraint.cpp. Position checks, final servo velocity clipping, effort
 limits and contact physics are retained. The candidate is NOT automatically
 built or loaded by project startup. See docs/specs/006-dart-servo-recovery.md
 for the baseline/patched comparison and deployment requirements.
+
+## Roundoff recovery follow-up (spec 007)
+
+The spec 006 stock and v1 candidate both failed all eight loaded recovery
+cases. At a stop, the solver can leave a position roughly 1e-14 outside the
+bound. DART's default error allowance is zero. Its position-correction branch
+continues before either the old or v1 velocity-bound checks can execute.
+
+The fixture now prints 17 significant digits, the exact offset from the
+stop, the effective error allowance and six additional outward-limit safety
+cases. It preserves all twelve original inward cases and criteria.
+
+The optional `--diagnostic-roundoff` applies a 1e-10 allowance to the
+standalone fixture process ONLY. It is not a production configuration.
+Use this cheap comparison first:
+
+```bash
+python3 tests/manipulation/dart/run_servo_recovery.py /tmp/pgc-offline-dart/pgc_servo_recovery
+python3 tests/manipulation/dart/run_servo_recovery.py /tmp/pgc-offline-dart/pgc_servo_recovery --diagnostic-roundoff
+```
+
+If indicated, explicitly build candidate v2 in a disposable environment:
+```bash
+bash tests/manipulation/dart/build_recovery_candidate.sh /tmp/new-dart-v2 v2
+```
+
+The second patch is applied on top of v1. It only permits inward SERVO
+recovery from numerical overshoot (1e-10 in joint units) when the velocity
+constraints have a feasible intersection. Outward commands, non-servo
+joints, material position violations, final servo clipping and effort
+limits keep the existing behavior. The default global error allowance is
+unchanged. This is a reviewer candidate, not an official DART release.
+
+See docs/specs/007-dart-roundoff-validation.md. Neither candidate is
+automatically deployed. The C++ changes require real compilation and tests.

@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <iomanip>
+#include <dart/constraint/JointConstraint.hpp>
 #include <stdexcept>
 #include <string>
 
@@ -14,8 +16,17 @@
 
 int main(int argc, char **argv)
 {
-  if (argc != 8)
-    throw std::invalid_argument("dt mass damping friction travel speed effort");
+  if (argc != 8 && argc != 9)
+    throw std::invalid_argument("dt mass damping friction travel speed effort [--diagnostic-roundoff]");
+  const bool diagnostic = argc == 9;
+  if (diagnostic && std::string(argv[8]) != "--diagnostic-roundoff")
+    throw std::invalid_argument("unknown diagnostic option");
+  // Diagnostic ONLY: process-local static setting in this isolated test.
+  // Never apply it in the simulator, controller or agent runtime.
+  if (diagnostic)
+    dart::constraint::JointConstraint::setErrorAllowance(1e-10);
+  const double allowance = dart::constraint::JointConstraint::getErrorAllowance();
+  std::cout << std::setprecision(17);
   const double dt = std::stod(argv[1]), mass = std::stod(argv[2]);
   const double damping = std::stod(argv[3]), friction = std::stod(argv[4]);
   const double travel = std::stod(argv[5]), speed = std::stod(argv[6]);
@@ -26,7 +37,9 @@ int main(int argc, char **argv)
   bool all = true;
   for (const bool upper : {false, true}) {
     for (const double load : {0.0, 0.13712, 1.0}) {
-      for (const bool positionControl : {false, true}) {
+      for (const int mode : {0, 1, 2}) {
+        const bool positionControl = mode == 1;
+        const bool outwardOnly = mode == 2;
         auto world = dart::simulation::World::create();
         world->setTimeStep(dt);
         world->setGravity(Eigen::Vector3d::Zero());
@@ -69,8 +82,8 @@ int main(int argc, char **argv)
         for (double t = 0; t < 0.5; t += dt, ++n) {
           // gz_ros2_control default position gain 0.1 * update_rate 100.
           // Constant velocity case is separately inside the speed limit.
-          const double cmd = positionControl
-              ? 10.0 * (target - joint->getPosition(0))
+          const double cmd = outwardOnly ? -direction * 2.0 * speed
+              : positionControl ? 10.0 * (target - joint->getPosition(0))
               : direction * std::min(0.020, 0.8 * speed);
           step(cmd);
           const double q = joint->getPosition(0);
@@ -80,14 +93,23 @@ int main(int argc, char **argv)
           maxSpeed = std::max(maxSpeed, std::abs(joint->getVelocity(0)));
         }
         const double final = joint->getPosition(0);
-        const bool ok = std::abs(initial - stop) < 1e-5 &&
-            first >= 0 && direction * (final - initial) >= 0.001 &&
+        // Preserve the original 12 inward recovery verdicts. The additional
+        // six outward-command cases must remain at their stops.
+        const bool motionOk = outwardOnly
+            ? (std::abs(final - stop) <= 1e-8 &&
+               minQ >= stop - 1e-8 && maxQ <= stop + 1e-8)
+            : (first >= 0 && direction * (final - initial) >= 0.001);
+        const bool ok = std::abs(initial - stop) < 1e-5 && motionOk &&
             minQ >= -1e-5 && maxQ <= travel + 1e-5 &&
             maxSpeed <= speed + 1e-5;
         std::cout << "{\"bound\":\"" << (upper ? "upper" : "lower")
                   << "\",\"outward_load_n\":" << load
-                  << ",\"mode\":\"" << (positionControl ? "position_gain" : "bounded_velocity")
-                  << "\",\"initial_m\":" << initial
+                  << ",\"mode\":\"" << (outwardOnly ? "outward_limit" :
+                        positionControl ? "position_gain" : "bounded_velocity")
+                  << "\",\"diagnostic_allowance\":" << (diagnostic ? "true" : "false")
+                  << ",\"error_allowance\":" << allowance
+                  << ",\"initial_minus_stop_m\":" << initial - stop
+                  << ",\"initial_m\":" << initial
                   << ",\"final_m\":" << final
                   << ",\"first_movement_step\":" << first
                   << ",\"max_speed_m_s\":" << maxSpeed

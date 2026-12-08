@@ -1,0 +1,138 @@
+diff --git a/dart/constraint/JointConstraint.cpp b/dart/constraint/JointConstraint.cpp
+--- a/dart/constraint/JointConstraint.cpp
++++ b/dart/constraint/JointConstraint.cpp
+@@ -220,106 +220,117 @@
+       const double B1 = A1 + mErrorAllowance;
+       const double A2 = positions[i] - positionUpperLimits[i];
+       const double B2 = A2 - mErrorAllowance;
+-      if (B1 < 0)
++
++      // RC10 numerical hard-stop regression: DART has zero error allowance
++      // by default, while the solver leaves positions ~1e-14 outside a
++      // bound. Its position-correction branch then preempts the servo
++      // before the upstream velocity-bound recovery rule is reached.
++      // Permit ONLY an inward servo command within a bounded numerical
++      // neighborhood of that stop, and only if a velocity satisfying
++      // both the physical position and velocity limits exists.
++      constexpr double servoRoundoff = 1e-10;
++      const double nearStop = std::max(mErrorAllowance, servoRoundoff);
++      const bool isServo = mJoint->getActuatorType() == dynamics::Joint::SERVO;
++      const double servoCommand
++          = isServo ? mJoint->getCommand(static_cast<std::size_t>(i)) : 0.0;
++      const bool feasibleVelocity
++          = std::max(velocityLowerLimits[i], vel_to_pos_lb)
++            <= std::min(velocityUpperLimits[i], vel_to_pos_ub);
++      const bool recoveringLower
++          = isServo && servoCommand > 0.0 && feasibleVelocity
++            && A1 <= mErrorAllowance && A1 >= -nearStop;
++      const bool recoveringUpper
++          = isServo && servoCommand < 0.0 && feasibleVelocity
++            && A2 >= -mErrorAllowance && A2 <= nearStop;
++      const bool recoveringServoFromLimit = recoveringLower || recoveringUpper;
++
++      if (B1 < 0 && !recoveringLower)
+       {
+         // The current position is lower than the lower bound.
+         //
+         //    pos            LB                               UB
+         //     |              |                               |
+         //     v              v                               v
+         // ----+---------+----+-------------------------------+----
+         //               |--->|  : error_allowance
+         //     |<-------------|  : A1
+         //     |<--------|       : B1 = A1 + error_allowance
+         //     |<----~~~---|     : C1 = ERP * A1
+ 
+         // Set the desired velocity change to the negated current velocity plus
+         // the bouncing velocity so that the joint stops and bounces to correct
+         // the position error.
+ 
+         const double C1 = mErrorAllowance * A1;
+         double bouncing_vel = -std::min(B1, C1) / timeStep;
+         assert(bouncing_vel >= 0);
+         bouncing_vel = std::min(bouncing_vel, mMaxErrorReductionVelocity);
+ 
+         mDesiredVelocityChange[i] = bouncing_vel - velocities[i];
+ 
+         // Set the impulse bounds to not to be negative so that the impulse only
+         // exerted to push the joint toward the positive direction.
+         mImpulseLowerBound[i] = 0.0;
+         mImpulseUpperBound[i] = static_cast<double>(dInfinity);
+ 
+         if (mActive[i])
+         {
+           ++(mLifeTime[i]);
+         }
+         else
+         {
+           mActive[i] = true;
+           mLifeTime[i] = 0;
+         }
+ 
+         ++mDim;
+         continue;
+       }
+-      else if (0 < B2)
++      else if (0 < B2 && !recoveringUpper)
+       {
+         // The current position is greater than the upper bound.
+         //
+         //    LB                               UB            pos
+         //     |                               |              |
+         //     v                               v              v
+         // ----+-------------------------------+----+---------+----
+         //                   error_allowance : |--->|
+         //                                A2 : |------------->|
+         //         B2 = A2 - error_allowance :      |-------->|
+         //                     C2 = ERP * A2 :    |----~~~--->|
+ 
+         // Set the desired velocity change to the negated current velocity plus
+         // the bouncing velocity so that the joint stops and bounces to correct
+         // the position error.
+ 
+         const double C2 = mErrorAllowance * A2;
+         double bouncing_vel = -std::max(B2, C2) / timeStep;
+         assert(bouncing_vel <= 0);
+         bouncing_vel = std::max(bouncing_vel, -mMaxErrorReductionVelocity);
+ 
+         mDesiredVelocityChange[i] = bouncing_vel - velocities[i];
+ 
+         // Set the impulse bounds to not to be positive so that the impulse only
+         // exerted to push the joint toward the negative direction.
+         mImpulseLowerBound[i] = -static_cast<double>(dInfinity);
+         mImpulseUpperBound[i] = 0.0;
+ 
+         if (mActive[i])
+         {
+           ++(mLifeTime[i]);
+         }
+         else
+         {
+           mActive[i] = true;
+           mLifeTime[i] = 0;
+         }
+ 
+         ++mDim;
+         continue;
+       }
+ 
+-      // Backport the servo recovery rule from DART release-6.16
+-      // (PRs #2086, #2421 and #2424). An external force can produce
+-      // residual outward velocity at a stop. Do not let either velocity
+-      // bound preempt a servo command directed back inside its range.
+-      // The servo constraint below still clips the requested velocity
+-      // against BOTH physical velocity and position limits.
+-      const bool isServo = mJoint->getActuatorType() == dynamics::Joint::SERVO;
+-      const double servoCommand
+-          = isServo ? mJoint->getCommand(static_cast<std::size_t>(i)) : 0.0;
+-      const bool recoveringServoFromLimit
+-          = isServo
+-            && ((positions[i] >= positionUpperLimits[i] - mErrorAllowance
+-                 && servoCommand < 0.0)
+-                || (positions[i] <= positionLowerLimits[i] + mErrorAllowance
+-                    && servoCommand > 0.0));
++      // The upstream servo recovery rule also covers the velocity bounds.
++      // Final servo clipping below still enforces physical limits and force.
+ 
+       // Check lower velocity bound
+       const double vel_lb = std::max(velocityLowerLimits[i], vel_to_pos_lb);
