@@ -21,7 +21,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .collision import between_fingers, finger_opening, pose_parts
-from .gripper_model import GAP_CLOSED, HELD_BELOW, OPEN_JOINT_SUM_M, normalized_reading
+from .gripper_model import GAP_CLOSED, HELD_BELOW, OPEN_JOINT_SUM_M, STROKE_M, normalized_reading
 from .planning_scene import INTEGRATED, Box, MotionBlocked, OperationCancelled, SceneError
 
 GRIP_WINDOW = 5
@@ -207,23 +207,36 @@ class GripperManager:
             return self.view()
         before_c = np.asarray(before["centroid"], float)
         after_c = np.asarray(after["centroid"], float)
+        before_size = np.asarray(before["size"], float)
         size = np.asarray(after["size"], float)
+        if (not all(np.all(np.isfinite(v)) for v in (before_c, after_c, before_size, size,
+                                                      tcp_before, tcp_after, support_z, requested_lift_m))
+                or np.any(before_size <= 0) or np.any(size <= 0)):
+            return self.view()
         if self._at_spot(after_c):
             return self.view()
         delta_obj = after_c - before_c
-        delta_tcp = np.asarray(tcp_after[:3], float) - np.asarray(tcp_before[:3], float)
-        if float(np.linalg.norm(delta_obj - delta_tcp)) > COMOTION_M:
+        # A pinched center can be offset from TCP. Rigid co-motion includes
+        # rotation of that offset, not just translation of the TCP origin.
+        origin0, rot0 = pose_parts(tcp_before)
+        origin1, rot1 = pose_parts(tcp_after)
+        relative_rotation = rot1 @ rot0.T
+        expected = origin1 + relative_rotation @ (before_c - origin0)
+        if float(np.linalg.norm(after_c - expected)) > COMOTION_M:
             return self.view()
         if float(delta_obj[2]) + 1e-9 < max(LIFT_CLEAR_M, 0.5 * float(requested_lift_m)):
             return self.view()
-        bottom = float(after_c[2] - size[2] / 2)
-        if bottom < float(support_z) + LIFT_CLEAR_M:
+        # The visible lifted points may cover only one face. Include both
+        # observed boxes, carrying the pre-close AABB through the measured
+        # rigid transform before checking clearance and attaching geometry.
+        expected_half = np.abs(relative_rotation) @ before_size / 2
+        lo = np.minimum(after_c - size / 2, expected - expected_half)
+        hi = np.maximum(after_c + size / 2, expected + expected_half)
+        if lo[2] < float(support_z) + LIFT_CLEAR_M:
             return self.view()
         if self.measured_fingers is None or not between_fingers(tcp_after, self.measured_fingers, after_c, size):
             return self.view()
-        # Include the observed pre-close extent when the fingers occlude part
-        # of the lifted body, rather than shrinking its collision envelope.
-        box = _in_tcp(tcp_after, after_c, np.maximum(size, before["size"]))
+        box = _in_tcp(tcp_after, (lo + hi) / 2, hi - lo)
         attached = self.scene.confirm_attachment(self.target_id, box)
         grasp_id = (self.candidate or {}).get("grasp_candidate_id") or f"grasp:{self.target_id}"
         self.confirmed = {
@@ -272,7 +285,7 @@ class GripperManager:
             return
         if self.state == GRASP_LOST and (self.commanded or 0) >= 0.5:
             return
-        self._window = [*self._window, self.reading][-GRIP_WINDOW:]
+        self._window = [*self._window, (self.reading, *sample.fingers)][-GRIP_WINDOW:]
         if self.state == HOLDING_CONFIRMED and (self.commanded or 0) >= 0.5:
             self._check_loss(sample)
             return
@@ -285,8 +298,13 @@ class GripperManager:
         self._apply_close(sample)
 
     def _apply_close(self, sample):
-        settled = len(self._window) >= GRIP_WINDOW and max(self._window) - min(self._window) <= GRIP_SETTLED
+        # Opposite movements of the two force-coupled joints can produce a
+        # perfectly constant aperture without either finger being stalled.
+        settled = len(self._window) == GRIP_WINDOW and np.all(
+            np.ptp(self._window, axis=0) <= (GRIP_SETTLED, GRIP_SETTLED * STROKE_M,
+                                              GRIP_SETTLED * STROKE_M))
         if not settled:
+            self.finger_stall = False
             self.state = CLOSING
             return
         if self.reading > HELD_BELOW:
@@ -350,7 +368,7 @@ class GripperManager:
             current_local = _tcp_local(sample.tcp_pose, obj["centroid"])
             diverged = float(np.linalg.norm(np.subtract(current_local, previous_local))) > COMOTION_M
         collapsed = len(self._window) >= GRIP_WINDOW and all(
-            reading > HELD_BELOW for reading in self._window[-GRIP_WINDOW:])
+            row[0] > HELD_BELOW for row in self._window)
         if not diverged and not collapsed:
             return
         self.lose("object stopped moving with the gripper" if diverged else "finger gap collapsed",
@@ -403,7 +421,7 @@ class GripperManager:
 
     def _object_between(self, sample):
         for obj in sample.objects:
-            if self.target_id is not None and obj["id"] != self.target_id:
+            if obj["id"] != self.target_id:
                 continue
             if between_fingers(sample.tcp_pose, sample.fingers, obj["centroid"], obj["size"]):
                 return obj

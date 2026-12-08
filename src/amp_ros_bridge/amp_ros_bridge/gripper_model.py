@@ -39,3 +39,8 @@ def jaw_gap(fingers):
 
 def normalized_reading(gap):
     return min(1.0, max(0.0, 1.0 - float(gap) / STROKE_M))
+
+
+# Apple linear-jaw gap = stroke * (1 - reading). At both joint stops
+# the stock pads retain GAP_CLOSED; advertising 1.0 would mean zero gap.
+CLOSED_EMPTY_READING = normalized_reading(GAP_CLOSED)

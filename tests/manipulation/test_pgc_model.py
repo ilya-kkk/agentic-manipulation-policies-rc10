@@ -9,7 +9,8 @@ sys.path.insert(0, str(ROOT / "src" / "amp_ros_bridge"))
 
 from amp_ros_bridge.gripper_backend import SimGripperBackend
 from amp_ros_bridge.gripper_model import (
-    COMMAND_JOINTS, FINGER_JOINTS, FINGER_OPEN, GAP_CLOSED, MAX_JAW_GAP, jaw_gap,
+    CLOSED_EMPTY_READING, COMMAND_JOINTS, FINGER_JOINTS, FINGER_OPEN, GAP_CLOSED,
+    HELD_BELOW, MAX_JAW_GAP, STROKE_M, jaw_gap, normalized_reading,
 )
 
 
@@ -37,6 +38,12 @@ class ModelTest(unittest.TestCase):
         self.assertAlmostEqual(total, 0.050)
         self.assertAlmostEqual(gap, MAX_JAW_GAP)
         self.assertAlmostEqual(MAX_JAW_GAP - GAP_CLOSED, 0.050)
+
+    def test_linear_apple_gap_reconstructs_both_physical_stops(self):
+        gap, _ = jaw_gap((0., 0.))
+        self.assertAlmostEqual(STROKE_M * (1 - CLOSED_EMPTY_READING), gap)
+        self.assertGreater(CLOSED_EMPTY_READING, HELD_BELOW)
+        self.assertAlmostEqual(normalized_reading(MAX_JAW_GAP), 0.)
 
     def test_backend_rejects_an_independent_force_outside_the_catalog(self):
         backend = SimGripperBackend()

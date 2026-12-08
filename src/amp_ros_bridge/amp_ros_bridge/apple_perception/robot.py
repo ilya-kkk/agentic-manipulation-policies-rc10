@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..gripper_model import FINGER_JOINTS, HELD_BELOW, STROKE_M
+from ..gripper_model import CLOSED_EMPTY_READING, FINGER_JOINTS, HELD_BELOW, STROKE_M
 from .runtime import ensure_apple
 
 PACKAGE_PREFIX = "package://rc10_description/"
@@ -156,7 +156,7 @@ def embodiment_from_urdf(xml, package):
         contracts.Kinematics("chain", digest))
     gripper = contracts.GripperSpec(
         kind="parallel_jaw", model="linear", stroke_m=STROKE_M, max_width_m=STROKE_M,
-        closed_empty=1.0, held_below=HELD_BELOW,
+        closed_empty=CLOSED_EMPTY_READING, held_below=HELD_BELOW,
         finger_joints=tuple(item["spec"].name for item in fingers),
         finger_open=tuple(item["spec"].limits[1] for item in fingers),
         finger_closed=tuple(item["spec"].limits[0] for item in fingers))

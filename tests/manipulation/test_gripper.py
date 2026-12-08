@@ -130,6 +130,68 @@ class GripperTest(unittest.TestCase):
         self.assertIn(view["state"], {CONTACT, JAMMED})
         self.assertIsNone(view["candidate"])
 
+    def test_constant_aperture_with_moving_jaws_is_not_a_stall(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.0)
+        context = Context()
+        manager.begin_close(context, "cube")
+        for i in range(5):
+            view = manager.ingest(context, sample(CUBE, (0.017 + i*.001, 0.021 - i*.001), when=i))
+        self.assertAlmostEqual(view["measured_gap_m"], 0.0397)
+        self.assertEqual(view["state"], "CLOSING")
+        self.assertFalse(view["finger_stall"])
+        self.assertIsNone(view["candidate"])
+
+    def test_stall_with_no_selected_target_cannot_create_anonymous_candidate(self):
+        scene = scene_with_cube()
+        manager = GripperManager(scene, clock=lambda: 0.0)
+        context = Context()
+        manager.begin_close(context, None)
+        for i in range(5):
+            view = manager.ingest(context, sample(CUBE, (0.019, 0.019), when=i))
+        self.assertEqual(view["state"], JAMMED)
+        self.assertIsNone(view["candidate"])
+        self.assertEqual(scene.snapshot().candidate_objects, ())
+
+    def test_rotating_lift_requires_the_offset_center_to_rotate_with_tcp(self):
+        # A half turn carries a center 8 mm off-axis by 16 mm. Looking
+        # only at world translation accepts the non-rotating object instead.
+        tcp0 = tcp_at((CUBE[0] - .008, CUBE[1], CUBE[2]))
+        tcp1 = (*tcp0[:2], tcp0[2] + .080, 0., 0., 1., 0.)
+        for carried, expected in ((True, HOLDING_CONFIRMED), (False, GRASP_CANDIDATE)):
+            with self.subTest(carried=carried):
+                manager = GripperManager(scene_with_cube(), clock=lambda: 0.)
+                context = Context()
+                close_on(manager, context, tcp0[:3], (.019, .019))
+                center1 = (tcp1[0] + (-.008 if carried else .008), tcp1[1], tcp1[2])
+                view = manager.observe_lift(
+                    context, {"id": "cube", "centroid": CUBE, "size": SIZE},
+                    {"id": "cube", "centroid": center1, "size": SIZE},
+                    tcp0, tcp1, SUPPORT_Z, .080)
+                self.assertEqual(view["state"], expected)
+
+    def test_visible_upper_face_is_not_evidence_of_bottom_clearance(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.)
+        context = Context()
+        close_on(manager, context, CUBE, (.019, .019))
+        # TCP lifted only 5 mm. Only the top face is visible and its center
+        # appears to have risen 15 mm. The pre-close body is not 10 mm clear.
+        after = (*CUBE[:2], CUBE[2] + .015)
+        view = manager.observe_lift(
+            context, {"id": "cube", "centroid": CUBE, "size": SIZE},
+            {"id": "cube", "centroid": after, "size": (.04, .04, .006)},
+            tcp_at(CUBE), tcp_at((*CUBE[:2], CUBE[2] + .005)), SUPPORT_Z, .020)
+        self.assertEqual(view["state"], GRASP_CANDIDATE)
+        self.assertIsNone(view["attachment"])
+
+    def test_candidate_center_must_be_on_stock_tip_patch(self):
+        for dx, dz in ((.010, 0), (0, .014)):
+            with self.subTest(dx=dx, dz=dz):
+                manager = GripperManager(scene_with_cube(), clock=lambda: 0.)
+                tcp = (CUBE[0] + dx, CUBE[1], CUBE[2] + dz)
+                view = close_on(manager, Context(), tcp, (.019, .019))
+                self.assertEqual(view["state"], JAMMED)
+                self.assertIsNone(view["candidate"])
+
     def test_lift_confirms_and_a_later_matching_move_keeps_the_hold(self):
         scene = scene_with_cube()
         manager = GripperManager(scene, clock=lambda: 0.0)
@@ -165,6 +227,18 @@ class GripperTest(unittest.TestCase):
             {"id": "cube", "centroid": CUBE, "size": SIZE},
             tcp_at(CUBE), tcp_at(CUBE), SUPPORT_Z, 0.08,
         )
+        self.assertEqual(view["state"], GRASP_CANDIDATE)
+        self.assertIsNone(view["confirmed"])
+
+    def test_unknown_support_height_cannot_establish_clearance(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.0)
+        context = Context()
+        close_on(manager, context, CUBE, (.019, .019))
+        lifted = (*CUBE[:2], CUBE[2] + .080)
+        view = manager.observe_lift(
+            context, {"id": "cube", "centroid": CUBE, "size": SIZE},
+            {"id": "cube", "centroid": lifted, "size": SIZE},
+            tcp_at(CUBE), tcp_at(lifted), float("nan"), .080)
         self.assertEqual(view["state"], GRASP_CANDIDATE)
         self.assertIsNone(view["confirmed"])
 
