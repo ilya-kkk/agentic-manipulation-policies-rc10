@@ -15,13 +15,19 @@ def transfer(ep, target_color="red"):
     def event(stage, **data):
         print("AMP_TRANSFER " + json.dumps({"stage": stage, **data}), flush=True)
 
-    # Publish the current cubes before moving. A blind joint-space home from
-    # above the table can sweep a cube off its start pose.
+    # The host fixture must prepare ready/open BEFORE resetting the scene.
+    # Never home or open as hidden preparation after the scored reset.
     opened = ep.observe()
-    if opened["robot"].get("gripper_gap_m", 1) < 0.048:
-        ep.gripper(False)
-    # The Gazebo zero pose is singular for a long Cartesian approach.
-    ep.home()
+    robot = opened["robot"]
+    q, ready = np.asarray(robot["q"], float), np.asarray(robot["q_home"], float)
+    fingers = np.asarray(robot["gripper_fingers_m"], float)
+    if (q.shape != (6,) or ready.shape != (6,) or fingers.shape != (2,)
+            or not np.isfinite(np.r_[q, ready, fingers]).all()
+            or np.max(np.abs(q-ready)) > .01
+            or np.max(np.abs(fingers-.025)) > .001):
+        raise RuntimeError("transfer requires independently prepared ready/open start")
+    event("prepared_start", q=q.tolist(), fingers=fingers.tolist(),
+          tcp=robot["tcp_pose"], revision=opened.get("perception_seq"))
 
     def geometry(color, *, container=False):
         obs = ep.observe()
@@ -99,7 +105,7 @@ def transfer(ep, target_color="red"):
           bin=bin_id, bin_center=bin_center.tolist())
     obs = ep.observe()
     if obs["robot"].get("gripper_gap_m", 0) < 0.048:
-        ep.gripper(False)
+        raise RuntimeError("open aperture changed before first task motion")
     grasp = center.copy()
     # The pad extends below the TCP. Preserve table clearance while pinching
     # the upper half of the perceived cube.

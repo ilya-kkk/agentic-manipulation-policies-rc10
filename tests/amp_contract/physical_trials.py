@@ -116,25 +116,51 @@ def evaluator(seed=0, target="cube_red"):
 
 
 def attempt(slot, program, output):
-    from rc10_evals.types import ResetVerification
+    from rc10_evals.reset import confirm_pose_samples
+    from rc10_evals.types import ResetVerification, unconfirmed_reset
+    from composite_trials import Attempt, RESET
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
     directory = output / f"{slot.trial_id}-{stamp}"
-    directory.mkdir(parents=True)
+    directory.parent.mkdir(parents=True, exist_ok=True)
+    fixture = Attempt(directory)
     runtime, reason = "not_started", "reset could not be verified"
     reset = None
     outcome = None
     evidence = {}
     try:
-        evidence["initial"] = evaluator(seed=slot.seed)
-        reset = ResetVerification(**evidence["initial"]["reset"])
+        # A previous failed grasp may leave the robot near or touching a cube.
+        # All checked open/home/hold operations belong to preparation, BEFORE
+        # the evaluator establishes the scene's scored initial state.
+        fixture.sdk("reset-robot", RESET)
+        evidence["robot_before_scene_reset"] = fixture.robot("robot-before-scene-reset")
+        if not evidence["robot_before_scene_reset"]["ready_open"]:
+            raise RuntimeError("robot is not independently measured ready/open before scene reset")
+        evidence["initial"] = fixture.ros("reset-scene", slot.seed, slot.object_id)
+        declared = ResetVerification(**evidence["initial"]["reset"])
+        measured = confirm_pose_samples(
+            slot.seed, {k: ObjectPose(**v) for k, v in evidence["initial"]["poses"].items()})
+        evidence["reset_rechecked"] = to_jsonable(measured)
+        evidence["robot_before_trial"] = fixture.robot("robot-before-trial")
+        if not (declared.confirmed and measured.confirmed and
+                evidence["robot_before_trial"]["ready_open"]):
+            reset = unconfirmed_reset("robot or independently measured scene did not match controlled start")
+            raise RuntimeError(reset.reason)
+        reset = declared
         if reset.confirmed:
             source = (ROOT / "tests/test_sdk_patch.py").read_text().split('if __name__ == "__main__":')[0]
             source += ("\nwith episode_kernel(True) as (kernel, version):\n"
                        f"    run(kernel, 'sensor-driven transfer', {program.read_text()!r}, timeout_s=360)\n")
-            result = compose("exec", "-T", "amp-agent", "python", "-", input=source, text=True,
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=420, check=False)
-            (directory / "sdk.log").write_text(result.stdout)
+            offset = fixture.goals("goal-offset")
+            evidence["controller_goal_offset"] = offset
+            runtime, reason = "failed", "trial interrupted during SDK execution or observation"
+            # Capture evaluator-only time series from before the first task
+            # command; the SDK receives no truth pose or evaluator coordinates.
+            with fixture.watch(slot.object_id, offset):
+                result = compose("exec", "-T", "amp-agent", "python", "-", input=source, text=True,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=420, check=False)
+                (directory / "sdk.log").write_text(result.stdout)
+            evidence["trace_files"] = ["truth.jsonl", "goal-times.jsonl", "observer.log"]
             runtime = "completed" if result.returncode == 0 else "failed"
             reason = "script ended" if result.returncode == 0 else "SDK transfer raised or timed out"
             evidence["final"] = evaluator(target=slot.object_id)
@@ -149,7 +175,6 @@ def attempt(slot, program, output):
                 exc.stdout if isinstance(exc.stdout, bytes) else exc.stdout.encode())
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         reason = f"{reason}: {exc}"
-    from rc10_evals.types import unconfirmed_reset
     report = evaluate_trial(trial_id=slot.trial_id, scene_id=slot.scene_id, seed=slot.seed,
                             model_configuration="amp1_basic / AMP-compatible / test-only SDK",
                             runtime_status=runtime, termination_reason=reason,
