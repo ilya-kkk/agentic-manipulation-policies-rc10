@@ -348,6 +348,9 @@ class OpenRouterClient(_APPLE_CLIENT):
     def once(self, payload, body, force_token, attempt):
         self._diagnostic = {"time": time.time(), "attempt": attempt, "model": self.model,
                             "tool_text": self.context_counts, "effort": self.effort,
+                            "request_bytes": len(payload), "message_count": len(body["messages"]),
+                            "generation": {key: body[key] for key in ("temperature", "top_p", "max_tokens")
+                                           if type(body.get(key)) in (int, float)},
                             "streaming": body["stream"]}
         try:
             turn = super().once(payload, body, force_token, attempt)

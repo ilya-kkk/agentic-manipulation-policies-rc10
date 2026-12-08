@@ -164,6 +164,28 @@ class SessionTests(unittest.TestCase):
             self.assertNotIn(b"must-not-export", info)
             self.assertEqual(json.loads(info)["usage"]["input_tokens"], 1234)
 
+    def test_planning_export_preserves_stages_and_only_times_measurements(self):
+        path = self.root / "sessions/20261207-150000"
+        started = json.loads((path / "metadata.json").read_text())["started"]
+        (path / "record.json").write_text(json.dumps({"started": started + 1}))
+        rows = [{"t": 0, "activity": "executing", "joints": {"joint_1": .001}},
+                {"t": 1, "joints": {"joint_1": .002}, "held": {"state": "CLOSING"}},
+                {"t": 2, "joints": {"joint_1": .02}, "held": {"state": "GRASP_CANDIDATE"}},
+                {"t": 3, "held": {"state": "HOLDING_CONFIRMED", "object": "red"}}]
+        (path / "state.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+        (path / "phases.jsonl").write_text(json.dumps({"event": "complete", "t": 1.8,
+                                                        "held": {"state": "GRASP_CANDIDATE"}}))
+        (path / "planning.jsonl").write_text(json.dumps({"diagnostics": {"stages": list(range(50))},
+                                                         "access_token": "must-not-export"}))
+        with zipfile.ZipFile(io.BytesIO(self.library.logs_zip(path.name))) as bundle:
+            data = json.loads(bundle.read("metadata.json"))
+            self.assertEqual(data["first_observations"], {"first_motion_s": 3, "first_contact_s": 2.8,
+                                                        "first_holding_s": 4, "recorder_offset_s": 1})
+            self.assertEqual(json.loads(bundle.read("planning.jsonl")), {"diagnostics": {"stages": list(range(50))}})
+            self.assertEqual(json.loads(bundle.read("phases.jsonl"))["event"], "complete")
+        (path / "record.json").unlink()
+        self.assertTrue(all(v is None for v in self.library.detail(path.name)["first_observations"].values()))
+
 
 class DashboardHttpTests(unittest.TestCase):
     @classmethod

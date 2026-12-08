@@ -5,6 +5,7 @@ services:
       context: .
       args:
         ROS_BASE: ${ROS_BASE:-ros:jazzy-ros-base}
+        RC10_BUILD_SHA: ${RC10_BUILD_SHA:-unknown}
     working_dir: /ws
     ipc: shareable
     shm_size: 1gb
@@ -70,6 +71,8 @@ services:
     build:
       context: .
       dockerfile: docker/agent/Dockerfile
+      args:
+        RC10_BUILD_SHA: ${RC10_BUILD_SHA:-unknown}
     # bubblewrap needs a user namespace and a pivot_root. This kernel blocks
     # unprivileged user namespaces, and sudo is not available here. The bwrap
     # smoke on 2026-12-07 ran as uid 0 with cap_drop ALL and cap_add SETFCAP
@@ -112,12 +115,15 @@ services:
       - ./.secrets/rc10_control_key:/run/rc10-control/key:ro
       - ./artifacts:/artifacts
       - ./agent/rc10_amp:/opt/rc10/rc10_amp:ro
+      - ./.runtime/deployment:/run/rc10-deployment:ro
       - ${OPENROUTER_API_KEY_FILE:-./.secrets/openrouter_api_key}:/run/secrets/openrouter_api_key:ro
     entrypoint: ["python", "-m", "rc10_amp.control"]
   amp-dashboard:
     build:
       context: .
       dockerfile: docker/dashboard/Dockerfile
+      args:
+        RC10_BUILD_SHA: ${RC10_BUILD_SHA:-unknown}
     ports:
       - "127.0.0.1:8080:8080"
     environment:

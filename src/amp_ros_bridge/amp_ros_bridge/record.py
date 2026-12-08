@@ -86,6 +86,8 @@ class SessionRecorder:
                 "state": (root / "state.jsonl").open("a"),
                 "traj": (root / "traj.jsonl").open("a"),
                 "frames": (root / "frames.jsonl").open("a"),
+                "planning": (root / "planning.jsonl").open("a"),
+                "phases": (root / "phases.jsonl").open("a"),
             }
             self._write_record(False)
             self._start_bag(root)
@@ -182,6 +184,16 @@ class SessionRecorder:
             return
         handle.write(json.dumps(payload, separators=(",", ":")) + "\n")
         handle.flush()
+
+    def diagnostic(self, name, **detail):
+        """Only bridge-generated fields; recording must never change execution outcome."""
+        with self._lock:
+            if name not in self._files:
+                return
+            try:
+                self._append(name, {"t": round(time.time() - self.t0, 3), **detail})
+            except (OSError, ValueError, TypeError) as exc:
+                self.error = str(exc)
 
     def _loop(self):
         while not self._stop.wait(0.1):

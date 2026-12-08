@@ -26,4 +26,6 @@ WORKDIR /opt/rc10
 COPY agent/rc10_amp /opt/rc10/rc10_amp
 ENV PYTHONPATH=/opt/rc10
 RUN python -m rc10_amp.sdk_patch /opt/ml-amp
+ARG RC10_BUILD_SHA=unknown
+LABEL org.opencontainers.image.revision=$RC10_BUILD_SHA
 ENTRYPOINT ["python", "-m", "rc10_amp"]

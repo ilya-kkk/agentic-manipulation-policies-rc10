@@ -55,3 +55,51 @@ Offline replay of the archived `20261208-115758` session's 26 recorded request
 histories (episode `20261208-115759`) reduced repeated tool-result text from
 639,767 to 230,113 characters. This comparison holds model actions constant;
 it does not predict actual cost, latency or manipulation success.
+
+## Deploy and verify
+
+Deploy from the **checkout already mounted into the `rc10_amp` simulator**, not
+from a temporary worktree. Integrate the commit there first. With the existing
+`rc10_amp-rc10-1` simulation running, run `bash scripts/technical-preflight.sh`.
+It rebuilds/recreates the agent and dashboard as needed, reloads the bridge
+without recreating the simulator, inspects the running deployment, and then
+runs the technical trials (including physical motion and scene resets).
+If there is no simulator, the script normally starts one; do not invoke it
+when a new simulation or a live preflight is unwanted.
+
+For manual Compose deployments, export `RC10_BUILD_SHA=$(git rev-parse HEAD)`
+before building. Create `.runtime/deployment/` before `compose up`. After
+deploy/recreate, run `python3 scripts/record-deployment.py rc10_amp` from the
+mounted checkout, then `PYTHONPATH=. python3 tests/amp_contract/preflight.py`
+for new evidence. The collector does not start anything; it checks bind mounts,
+inspects running image IDs and OCI revision labels, and publishes only identity
+fields. Neither the Docker socket nor `.git` is mounted into the agent.
+
+`configuration.runtime.baked_sha` identifies the build of each image (`null`
+for unlabeled images). `mounted_git_sha_at_deployment` identifies the host
+checkout at inspection, not proof it was clean. `commit_sha` is the bridge's
+startup Git lookup and can be null for linked worktrees. Admission compares
+source and verified SDK digests, pins, images, bridge settings and isolation
+inputs. A revision label or Git HEAD alone neither admits nor rejects a run.
+Modified mounts after startup and stale agent/bridge deployment records are
+rejected. Legacy preflight records without the executable evidence cannot
+admit paid runs. Historical session exports remain readable.
+
+## Session ZIP
+
+- `metadata.json`: child configuration when available (supervisor configuration
+  otherwise). `first_observations` gives seconds from session start to the
+  first *observed* movement, measured contact/candidate, and confirmed held
+  object. Movement means an arm joint differs from its first sample by more
+  than 0.012 rad or a PGC finger by more than 1 mm. A command, preview, or
+  `executing` status alone is not evidence. Missing measurements stay null.
+- `planning.jsonl`: preview outcomes with kinematics, timing, stage diagnostics
+  and issues, including refusals. `phases.jsonl`: episode start, execution
+  phase entry, completion, failure/cancellation, and measured grasp state.
+  Their `t` is seconds since recorder start; add `recorder_offset_s` in
+  `first_observations` to align with session time. Phase entry is not dispatch.
+- `context.jsonl`: one entry per recorded OpenRouter attempt; wire payload
+  bytes, message count, tool-text size, provider prompt tokens when reported,
+  requested/served model and effort. Payload bytes include tool schemas and
+  images; they are not a token estimate. Unrecorded historical fields remain
+  null. The full redacted SDK/response traces are still included.

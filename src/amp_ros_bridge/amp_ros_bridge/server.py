@@ -64,7 +64,7 @@ from scipy.spatial.transform import Rotation
 from .geometry import Geometry
 from .perception import select_definition
 from .record import SessionRecorder
-from .runtime_identity import source_identity
+from .runtime_identity import source_digest, source_identity
 from .wire import encode
 
 CAMERAS = {
@@ -244,6 +244,9 @@ class Bridge:
         self.motion_lock = threading.Lock()
         self.motion_seconds = 0.
         self.max_motion_seconds = float(os.environ.get("AMP_MOTION_SECONDS", "120"))
+        self.runtime_identity["bridge_configuration"] = {
+            "max_motion_commands": MAX_MOTIONS, "max_motion_seconds": self.max_motion_seconds,
+            "workspace_box": self.workspace_box, "plan_ttl_s": self.registry.ttl}
         self._png = {}
         self._png_token = {}
         self._cam_times = {}
@@ -1445,6 +1448,16 @@ class Bridge:
         return phases
 
     def preview(self, waypoints, interp="minjerk", speed_scale=None, motion_mode="cartesian"):
+        try:
+            result = self._preview(waypoints, interp, speed_scale, motion_mode)
+        except Exception as exc:
+            self.recorder.diagnostic("planning", ok=False, error_type=type(exc).__name__)
+            raise
+        self.recorder.diagnostic("planning", **{k: result.get(k) for k in (
+            "ok", "plan_id", "issues", "min_duration", "message", "diagnostics")})
+        return result
+
+    def _preview(self, waypoints, interp, speed_scale, motion_mode):
         if self.mode == "over":
             raise RuntimeError("the episode is over")
         try:
@@ -1669,6 +1682,7 @@ class Bridge:
         dispatched = []
         revalidated = False
         outcome = FAILED
+        active_phase = None
         try:
             if self.episodes.snapshot()["status"] in (
                     "CANCELLING", "CANCELLED", "FINISHED", "STOP_UNCONFIRMED", "FAILED", "FINISHING"):
@@ -1681,6 +1695,10 @@ class Bridge:
             if self.motion_epoch != epoch or self.mode == "over":
                 raise RuntimeError("cancelled" if self.motion_epoch != epoch else "the episode is over")
             for index, phase in enumerate(entry.execution_phases):
+                active_phase = {"plan_id": plan_id, "index": index, "kind": phase[0]}
+                if phase[0] == "gripper":
+                    active_phase["closed"] = bool(phase[1])
+                self.recorder.diagnostic("phases", event="begin", **active_phase)
                 if not self.episodes.current(operation):
                     raise RuntimeError("cancelled")
                 if self.motion_epoch != epoch:
@@ -1757,12 +1775,17 @@ class Bridge:
                         raise ValueError("lift or transport did not retain the confirmed object")
                     revalidated = revalidated or sent["revalidated"]
                     dispatched.append(sent)
+                self.recorder.diagnostic("phases", event="complete", held=self.held, **active_phase)
+                active_phase = None
                 self._phase_gate(f"after-{index}-{phase[0]}")
             outcome = CONSUMED
         except Exception as exc:
             cancelled = (self.motion_epoch != epoch or getattr(exc, "kind", "") == "cancelled"
                          or str(exc) == "cancelled")
             outcome = CANCELLED if cancelled else FAILED
+            if active_phase is not None:
+                self.recorder.diagnostic("phases", event="cancelled" if cancelled else "failed",
+                                         held=self.held, **active_phase)
             tcp = self._tcp_xyzq()
             where = f"; arm stopped at tcp [{tcp[0]:.3f}, {tcp[1]:.3f}, {tcp[2]:.3f}]" if tcp else ""
             message = ("cancelled: " if cancelled else "") + str(exc) + where
@@ -2355,7 +2378,10 @@ class Handler(BaseHTTPRequestHandler):
     def _get(self, parts, query):
         b = self.bridge
         if parts == ["health"]:
-            self._json(200, {"ok": True, "mode": b.mode, "runtime": b.runtime_identity})
+            runtime = b.runtime_identity
+            if "identity" in query:
+                runtime = {**runtime, "mounted_sha256": source_digest(Path("/ws"))}
+            self._json(200, {"ok": True, "mode": b.mode, "runtime": runtime})
         elif parts == ["_episode"]:
             self._json(200, {"state": "over" if b.mode == "over" else "ready",
                              "instruction": b.instruction, "end": b.mode == "over",
@@ -2466,6 +2492,7 @@ class Handler(BaseHTTPRequestHandler):
             b.motions = 0
             b.registry.invalidate_all()
             b.robot._cancel_flag.clear()
+            b.recorder.diagnostic("phases", event="episode_begin")
             self._json(200, {"ok": True, "instruction": b.instruction, "token": b.episode_token,
                              "status": b.episodes.snapshot()["status"]})
         elif parts == ["_episode", "finish"]:

@@ -16,16 +16,19 @@ while IFS= read -r name; do
 done <<< "$running"
 
 export RC10_MODE=sim RC10_GUI=false
+export RC10_BUILD_SHA=$(git rev-parse HEAD)
+mkdir -p .runtime/deployment
 if docker ps --format '{{.Names}}' | grep -Fxq "$sim"; then
-  mode=$(docker inspect "$sim" --format '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's/^RC10_MODE=//p')
+  mode=$(docker exec "$sim" printenv RC10_MODE)
   [[ "$mode" == sim ]] || { echo "Existing ${project} simulator is in mode ${mode}" >&2; exit 1; }
   # Reload the bind-mounted bridge and agent. Leave the running Gazebo in place.
-  docker compose -p "$project" up -d --no-deps --force-recreate amp-bridge amp-agent
-  docker compose -p "$project" up -d --no-deps amp-dashboard
+  docker compose -p "$project" up -d --build --no-deps --force-recreate amp-bridge amp-agent
+  docker compose -p "$project" up -d --build --no-deps amp-dashboard
 else
   docker compose -p "$project" up -d --build rc10 amp-bridge amp-agent amp-dashboard
 fi
 
+python3 scripts/record-deployment.py "$project"
 ready=0
 for _ in $(seq 1 90); do
   if docker compose -p "$project" exec -T amp-agent python -c \

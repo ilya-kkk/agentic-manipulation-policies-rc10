@@ -19,5 +19,7 @@ RUN git init /opt/ml-amp \
     && git -C /opt/ml-amp checkout --detach FETCH_HEAD \
     && test "$(git -C /opt/ml-amp rev-parse HEAD)" = "${AMP_SHA}"
 WORKDIR /ws
+ARG RC10_BUILD_SHA=unknown
+LABEL org.opencontainers.image.revision=$RC10_BUILD_SHA
 ENTRYPOINT ["/ros_entrypoint.sh"]
 CMD ["bash"]

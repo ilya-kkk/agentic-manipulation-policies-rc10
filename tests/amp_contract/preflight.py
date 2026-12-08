@@ -47,6 +47,8 @@ def main():
         container = compose("ps", "-q", service, check=True, capture_output=True, text=True).stdout.strip()
         images[service] = subprocess.check_output(
             ["docker", "inspect", "--format", "{{.Image}}", container], text=True, timeout=8).strip()
+    if images != runtime["docker_images"]:
+        raise RuntimeError("current service images differ from the deployment manifest")
     initial = evaluator(seed=1)
     if not initial["reset"]["confirmed"]:
         raise RuntimeError(f"{PROJECT} scene not ready: {initial['reset']['reason']}")
@@ -84,7 +86,8 @@ python "$dir/$1"
     reset = evaluator(seed=1)
     journal = (ARTIFACTS / "sdk-live.log").read_text()
     agent_id = compose("ps", "-q", "amp-agent", check=True, capture_output=True, text=True).stdout.strip()
-    host = json.loads(subprocess.check_output(["docker", "inspect", agent_id], text=True))[0]["HostConfig"]
+    host = json.loads(subprocess.check_output(
+        ["docker", "inspect", "-f", "{{json .HostConfig}}", agent_id], text=True))
     security = (not host["Privileged"] and "ALL" in host["CapDrop"] and
                 "no-new-privileges:true" in host["SecurityOpt"] and
                 host["NetworkMode"].startswith("container:"))
@@ -116,6 +119,10 @@ python "$dir/$1"
                                    else "transfer did not pass")
     if checks["scene_reset"] != "PASS":
         reasons["scene_reset"] = reset["reset"].get("reason") or "scene reset was not confirmed"
+    latest = json.loads(compose("exec", "-T", "amp-agent", "python", "-c", identity_cmd,
+                                check=True, capture_output=True, text=True, timeout=12).stdout)
+    if latest != runtime:
+        raise RuntimeError("runtime changed during technical preflight")
     report = {
         "runtime": runtime,
         "docker_images": images,

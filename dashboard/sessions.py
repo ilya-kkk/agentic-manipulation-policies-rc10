@@ -25,14 +25,14 @@ def scrub_text(text):
                   else m[0], text)
 
 
-def scrub(value, limit=4000):
+def scrub(value, limit=4000, *, all_rows=False):
     if isinstance(value, str):
         value = scrub_text(value)
         return value if len(value) <= limit else value[:limit] + "…"
     if isinstance(value, dict):
         out = {}
         for key, item in list(value.items())[:40]:
-            if (key in {"input_tokens", "output_tokens", "thinking_tokens", "cache_read_tokens"}
+            if (key in {"input_tokens", "output_tokens", "thinking_tokens", "cache_read_tokens", "max_tokens"}
                     and type(item) is int):
                 out[key] = item
                 continue
@@ -40,10 +40,10 @@ def scrub(value, limit=4000):
                 continue
             if key in {"blobs", "image", "images_b64"}:
                 continue
-            out[str(key)[:80]] = scrub(item, limit)
+            out[str(key)[:80]] = scrub(item, limit, all_rows=all_rows)
         return out
     if isinstance(value, list):
-        return [scrub(item, limit) for item in value[:30]]
+        return [scrub(item, limit, all_rows=all_rows) for item in (value if all_rows else value[:30])]
     if isinstance(value, float):
         return round(value, 6)
     return value
@@ -105,6 +105,52 @@ def motion_spans(path):
         previous_t = stamp
     close()
     return spans
+
+
+def first_observations(path, started):
+    """First positive measured sample, in seconds since session start (not command times)."""
+    times = dict.fromkeys(("recorder_offset_s", "first_motion_s", "first_contact_s", "first_holding_s"))
+    try:
+        offset = json.loads((path / "record.json").read_text())["started"] - started
+    except (OSError, KeyError, TypeError, ValueError):
+        return times
+    times["recorder_offset_s"] = round(offset, 3)
+    phases = load_jsonl(path / "phases.jsonl")
+    begin = next((p["t"] for p in phases if p.get("event") == "episode_begin"
+                  and isinstance(p.get("t"), (int, float))), 0)
+    baseline = {}
+    thresholds = {**{f"joint_{i}": .012 for i in range(1, 7)},
+                  "pgc_finger": .001, "pgc_finger_mimic": .001}
+    def observe_held(stamp, held):
+        if not isinstance(held, dict):
+            return
+        key = None
+        if held.get("state") in {"CONTACT", "GRASP_CANDIDATE"}:
+            key = "first_contact_s"
+        elif held.get("state") == "HOLDING_CONFIRMED" and held.get("object"):
+            key = "first_holding_s"
+        if key and (times[key] is None or stamp < times[key]):
+            times[key] = stamp
+
+    for row in load_jsonl(path / "state.jsonl"):
+        if not isinstance(row.get("t"), (int, float)):
+            continue
+        stamp = round(row["t"] + offset, 3)
+        if stamp < 0 or row["t"] < begin:
+            continue
+        joints = row.get("joints") or {}
+        for name, threshold in thresholds.items():
+            val = joints.get(name)
+            if isinstance(val, (int, float)) and abs(val - baseline.setdefault(name, val)) > threshold:
+                if times["first_motion_s"] is None:
+                    times["first_motion_s"] = stamp
+        observe_held(stamp, row.get("held"))
+        if all(value is not None for value in times.values()):
+            break
+    for row in phases:
+        if isinstance(row.get("t"), (int, float)) and row["t"] >= begin and row["t"] + offset >= 0:
+            observe_held(round(row["t"] + offset, 3), row.get("held"))
+    return times
 
 
 def nearest(rows, stamp):
@@ -370,6 +416,17 @@ class Library:
             elapsed = meta["elapsed_s"]
         duration = self._duration(path, started)
         trial = trial_view(meta, status, session_id)
+        configuration = meta.get("configuration")
+        # A linked child records what it actually ran after its own preflight.
+        # Never export episode.json wholesale: it also holds gateway credentials.
+        episode_id = meta.get("episode_id")
+        if source == "session" and isinstance(episode_id, str) and SESSION_ID.fullmatch(episode_id):
+            try:
+                child = json.loads((self.episodes / episode_id / "episode.json").read_text())
+                if isinstance(child.get("configuration"), dict):
+                    configuration = child["configuration"]
+            except (OSError, ValueError):
+                pass
         return {
             "id": session_id, "source": source, "prompt": prompt, "model": model,
             "status": status, "started": started, "ended": ended, "elapsed_s": elapsed,
@@ -378,7 +435,8 @@ class Library:
             "evaluation_result": trial["evaluation_result"],
             "trial": trial,
             "agent_report": trial["agent_report"], "runtime_totals": meta.get("runtime_totals"),
-            "configuration": scrub(meta.get("configuration")),
+            "configuration": scrub(configuration),
+            "first_observations": first_observations(path, started),
             "usage": {k: meta.get(k) for k in ("input_tokens", "output_tokens", "thinking_tokens",
                                                 "cache_read_tokens", "cost_usd")},
             "final_episode": meta.get("final_episode"), "limit": meta.get("limit"),
@@ -476,7 +534,28 @@ class Library:
                     trace = self.episodes / episode_id / name
                     if trace.is_file():
                         archive.write(trace, name)
+                        if name == "openrouter_responses.jsonl":
+                            with trace.open(errors="replace") as records, archive.open("context.jsonl", "w") as out:
+                                for line in records:
+                                    try:
+                                        record = json.loads(line)
+                                    except ValueError:
+                                        continue
+                                    if not isinstance(record, dict):
+                                        continue
+                                    entry = {k: scrub(record.get(k)) for k in (
+                                        "time", "attempt", "model", "served_model", "effort", "streaming",
+                                        "message_count", "request_bytes", "tool_text", "generation")}
+                                    usage = record.get("usage")
+                                    count = usage.get("prompt_tokens") if isinstance(usage, dict) else None
+                                    entry["prompt_tokens"] = count if type(count) is int else None
+                                    out.write((json.dumps(entry) + "\n").encode())
             if path.parent == self.sessions:
+                for name in ("planning", "phases"):
+                    trace = path / (name + ".jsonl")
+                    if trace.is_file():
+                        archive.writestr(trace.name, "".join(
+                            json.dumps(scrub(row, all_rows=True)) + "\n" for row in load_jsonl(trace)))
                 measured = ("t", "joints", "tcp", "activity", "perception_revision", "gripper_command", "held")
                 rows = load_jsonl(path / "state.jsonl")
                 if rows:

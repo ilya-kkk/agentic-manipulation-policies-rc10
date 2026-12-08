@@ -254,8 +254,14 @@ class TransportTests(unittest.TestCase):
         self.log.rename(episode / LOG_NAME)
         with zipfile.ZipFile(io.BytesIO(Library(root).logs_zip(session_id))) as bundle:
             exported = json.loads(bundle.read(LOG_NAME))
+            context = json.loads(bundle.read("context.jsonl"))
+            self.assertEqual(context["prompt_tokens"], 91)
+            self.assertEqual(context["request_bytes"], exported["request_bytes"])
+            self.assertNotIn("tool_calls", context)
         self.assertEqual(exported["tool_calls"][0]["arguments"], {"code": "print(1)"})
         self.assertEqual(exported["usage"]["prompt_tokens"], 91)
+        self.assertGreater(exported["request_bytes"], 0)
+        self.assertGreaterEqual(exported["message_count"], 0)
 
     def test_factory_binding_is_scoped_to_the_configured_model(self):
         with patch.object(apple, "OpenAIChatClient"), patch.object(apple, "native_message"):

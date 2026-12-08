@@ -10,4 +10,6 @@ WORKDIR /opt/dashboard
 COPY dashboard /opt/dashboard
 COPY --from=assets /src/bundle.js /opt/dashboard/static/bundle.js
 EXPOSE 8080
+ARG RC10_BUILD_SHA=unknown
+LABEL org.opencontainers.image.revision=$RC10_BUILD_SHA
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8080"]
