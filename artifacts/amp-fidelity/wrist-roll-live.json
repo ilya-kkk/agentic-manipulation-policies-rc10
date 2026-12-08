@@ -1,0 +1,115 @@
+{
+  "utc": "2026-12-08T15:19:46.328807+00:00",
+  "baseline": "1feb8aa^",
+  "cameras": {
+    "wrist_camera": {
+      "streams": {
+        "stamp_ns": 268876000000,
+        "frames": [
+          "wrist_camera_optical_frame"
+        ],
+        "size": [
+          1280,
+          720
+        ],
+        "encodings": [
+          "rgb8",
+          "32FC1"
+        ],
+        "rgb_spatial_std": 61.979,
+        "matched_grid_points": 185,
+        "cloud_rgb_match_fraction": 1.0,
+        "p99_xy_reprojection_px": 0.5,
+        "p99_z_error_m": 0.0,
+        "passed": true
+      },
+      "transform": {
+        "optical_axis_dots_vs_pre_roll": [
+          -1.0,
+          -1.0,
+          1.0
+        ],
+        "mount_origin_error_mm": 0.0,
+        "rotation_target_error_deg": 0.0,
+        "optical_child_error_deg": 0.0,
+        "optical_child_offset_mm": 0.0,
+        "gazebo_to_link_mm": 0.16893,
+        "gazebo_to_link_deg": 0.00012,
+        "passed": true
+      }
+    },
+    "j1_camera": {
+      "streams": {
+        "stamp_ns": 271250000000,
+        "frames": [
+          "j1_camera_optical_frame"
+        ],
+        "size": [
+          1280,
+          720
+        ],
+        "encodings": [
+          "rgb8",
+          "32FC1"
+        ],
+        "rgb_spatial_std": 70.422,
+        "matched_grid_points": 953,
+        "cloud_rgb_match_fraction": 1.0,
+        "p99_xy_reprojection_px": 0.5001,
+        "p99_z_error_m": 0.0,
+        "passed": true
+      },
+      "transform": {
+        "optical_axis_dots_vs_pre_roll": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mount_origin_error_mm": 0.0,
+        "rotation_target_error_deg": 0.0,
+        "optical_child_error_deg": 0.0,
+        "optical_child_offset_mm": 0.0,
+        "gazebo_to_link_mm": 0.0,
+        "gazebo_to_link_deg": 0.00453,
+        "passed": true
+      }
+    },
+    "camera": {
+      "streams": {
+        "stamp_ns": 272126000000,
+        "frames": [
+          "camera_optical_frame"
+        ],
+        "size": [
+          1280,
+          720
+        ],
+        "encodings": [
+          "rgb8",
+          "32FC1"
+        ],
+        "rgb_spatial_std": 46.391,
+        "matched_grid_points": 930,
+        "cloud_rgb_match_fraction": 1.0,
+        "p99_xy_reprojection_px": 0.5001,
+        "p99_z_error_m": 0.0,
+        "passed": true
+      },
+      "transform": {
+        "optical_axis_dots_vs_pre_roll": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mount_origin_error_mm": 0.0,
+        "rotation_target_error_deg": 0.0,
+        "optical_child_error_deg": 0.0,
+        "optical_child_offset_mm": 0.0,
+        "gazebo_to_link_mm": 0.0,
+        "gazebo_to_link_deg": 0.0,
+        "passed": true
+      }
+    }
+  },
+  "passed": true
+}
