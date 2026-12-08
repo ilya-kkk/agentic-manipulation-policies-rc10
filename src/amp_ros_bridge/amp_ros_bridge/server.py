@@ -1455,8 +1455,9 @@ class Bridge:
                     predicted.require_measured_box(oid, measured["centroid"])
                     predicted.finger_contact(oid, True)
                 release_candidate = not close and candidate is not None
-                # Check the whole controller jaw stroke, not just its predicted stall.
-                destination = 0. if close else OPEN
+                # A measured target bounds closing travel. Only an empty close
+                # is allowed to reach the mechanical stop.
+                destination = stop if close and oid else (0. if close else OPEN)
                 predicted.validate([t, t], [[*qs[index], *fingers], [*qs[index], destination, destination]], step=.001)
                 if close and oid:
                     unlifted = predicted.fork()
@@ -1984,8 +1985,31 @@ class Bridge:
         try:
             if not self.episodes.current(operation):
                 raise RuntimeError("cancelled")
+            _, measured = self.q()
+            measured_fingers = tuple(measured[name] for name in FINGERS)
+            if not closed:
+                tcp = tuple(self.geometry.query(measured, ARM)["tcp_pose"])
+                already_open = manager.recognize_open(
+                    operation,
+                    GripperSample(time.monotonic(), measured_fingers, tcp),
+                )
+                if already_open:
+                    self.gripper_command = 0.0
+                    self.gripper_backend.set_position(OPEN)
+                    effort = getattr(self.joints, "effort", ()) if self.joints is not None else ()
+                    effort_by_name = dict(zip(self.joints.name, effort)) if effort else {}
+                    self.gripper_backend.observe(
+                        measured_fingers[0], measured_fingers[1],
+                        tuple(effort_by_name.get(name, 0.0) for name in FINGERS) if effort_by_name else None,
+                        manager.state,
+                    )
+                    self.last = {"kind": "gripper", "status": "done", "n_steps": 0,
+                                 "message": "already open"}
+                    return {"ok": True, "message": "already open", "observation": self.observe(),
+                            "duration": 0.0, "trajectory_duration": 0.0}
             if not self._scenes_for().motion_allowed:
                 raise RuntimeError(self._scenes_for().motion_block_reason)
+            contact_target = None
             if closed:
                 if manager.candidate is not None:
                     manager.abort("reclose")
@@ -1993,7 +2017,7 @@ class Bridge:
                     self.refresh()
                 self._grasp_reference = None
                 self._grasp_readings.clear()
-                selected = self._grasp_target()
+                selected, contact_target = self._grasp_target()
                 selected_id = None if selected is None else "col:" + selected["id"]
                 if expected is not UNSET and selected_id != expected:
                     raise ValueError("measured close target does not match preview")
@@ -2007,7 +2031,8 @@ class Bridge:
                 manager.begin_close(operation, None if selected is None else selected["id"])
             else:
                 manager.begin_open(operation)
-            target = self.gripper_backend.set_position(0.0 if closed else OPEN)
+            target = self.gripper_backend.set_position(
+                contact_target if closed and selected is not None else (0.0 if closed else OPEN))
             self.gripper_backend.set_force(DEFAULT_FORCE_N)
             self.gripper_backend.set_speed(FINGER_VELOCITY_M_S)
             plan = self.robot.plan_joints({MASTER_JOINT: target})
@@ -2074,8 +2099,9 @@ class Bridge:
         _, pos = self.q()
         tcp = self.geometry.query(pos, ARM)["tcp_pose"]
         fingers = tuple(pos[n] for n in FINGERS)
-        oid, _ = select_target(self._contact_rows(), tcp, fingers, self._seen_collision)
-        return next((o for o in self.visible_objects() if "col:" + o["id"] == oid), None)
+        oid, target = select_target(self._contact_rows(), tcp, fingers, self._seen_collision)
+        selected = next((o for o in self.visible_objects() if "col:" + o["id"] == oid), None)
+        return selected, target
 
     def _after_arm_phase(self, operation, tcp_before, requested_z):
         manager = self._grippers

@@ -7,9 +7,15 @@ from scipy.interpolate import BPoly, PPoly
 from .collision import between_fingers, pose_parts
 from .gripper_model import GAP_CLOSED
 
+PAD_CONTACT_OVERTRAVEL_M = .003
+
 
 def select_target(rows, tcp, fingers, world_ids):
-    """Pad occupancy using only named, measured RGB-D candidates present in MoveIt."""
+    """Return one measured pad target and its bounded close command.
+
+    The command passes the measured faces by only the pad contact allowance.
+    Contact may stop the real joints earlier; it is never evidence of a hold.
+    """
     origin, rotation = pose_parts(tcp)
     candidates = []
     for row in rows:
@@ -23,8 +29,9 @@ def select_target(rows, tcp, fingers, world_ids):
         left, right = center + width/2, -center + width/2
         if left <= 0 or right <= 0 or left > GAP_CLOSED/2 + fingers[0] + .0015 or right > GAP_CLOSED/2 + fingers[1] + .0015:
             continue
-        stop = max(0., max(left, right) - GAP_CLOSED/2)
-        candidates.append((oid, min(stop, max(fingers))))
+        face_stop = max(0., max(left, right) - GAP_CLOSED/2)
+        contact_target = max(0., face_stop - PAD_CONTACT_OVERTRAVEL_M)
+        candidates.append((oid, min(contact_target, max(fingers))))
     if len(candidates) > 1:
         raise ValueError("ambiguous measured objects between the open pads")
     return candidates[0] if candidates else (None, 0.)

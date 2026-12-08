@@ -15,6 +15,7 @@ from amp_ros_bridge.gripper import (
     GRASP_LOST,
     HOLDING_CONFIRMED,
     JAMMED,
+    OPEN,
     OPENING,
     RELEASED,
     GripperManager,
@@ -68,6 +69,31 @@ def close_on(manager, context, point, fingers, obj=CUBE, contacts=()):
 
 
 class GripperTest(unittest.TestCase):
+    def test_measured_open_is_recognized_without_a_motion_command(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.0)
+        context = Context()
+        observed = sample(CUBE, (0.0249, 0.0248), obj=None, when=1)
+        self.assertTrue(manager.recognize_open(context, observed))
+        self.assertEqual(manager.state, OPEN)
+        self.assertEqual(manager.commanded, 0.0)
+        self.assertAlmostEqual(manager.joint_sum, 0.0497)
+
+    def test_open_recognition_does_not_bypass_release_tracking(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.0)
+        context = Context()
+        close_on(manager, context, CUBE, (0.019, 0.019))
+        self.assertIsNotNone(manager.candidate)
+        observed = sample(CUBE, (0.025, 0.025), obj=None, when=10)
+        self.assertFalse(manager.recognize_open(context, observed))
+        self.assertEqual(manager.state, GRASP_CANDIDATE)
+        self.assertEqual(manager.commanded, 1.0)
+
+    def test_partially_open_measurement_still_requires_dispatch(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.0)
+        observed = sample(CUBE, (0.015, 0.015), obj=None, when=1)
+        self.assertFalse(manager.recognize_open(Context(), observed))
+        self.assertIsNone(manager.commanded)
+
     def test_command_and_measurement_stay_separate_on_an_empty_close(self):
         scene = scene_with_cube()
         manager = GripperManager(scene, clock=lambda: 0.0)

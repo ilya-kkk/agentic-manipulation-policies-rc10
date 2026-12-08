@@ -169,6 +169,20 @@ class GripperManager:
         self._window = []
         return self.view()
 
+    def recognize_open(self, context, sample):
+        """Recognize an already-open jaw from measurement without dispatching motion."""
+        self._guard(context)
+        if self.attachment or self.candidate or self.uncertain_release:
+            return False
+        if not isinstance(sample, GripperSample):
+            raise SceneError("gripper observations must be a GripperSample")
+        _gap, joint_sum = finger_opening(sample.fingers)
+        if joint_sum < OPEN_JOINT_SUM_M:
+            return False
+        self.begin_open(context)
+        self.ingest(context, sample)
+        return self.state == OPEN
+
     def ingest(self, context, sample):
         if not isinstance(sample, GripperSample):
             raise SceneError("gripper observations must be a GripperSample")

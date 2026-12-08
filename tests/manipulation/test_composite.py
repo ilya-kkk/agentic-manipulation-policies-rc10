@@ -6,7 +6,10 @@ from types import SimpleNamespace
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/amp_ros_bridge"))
-from amp_ros_bridge.composite import PhaseTimingError, controller_samples, select_target, timing_violation, verification_boundary
+from amp_ros_bridge.composite import (
+    PAD_CONTACT_OVERTRAVEL_M, PhaseTimingError, controller_samples, select_target,
+    timing_violation, verification_boundary,
+)
 
 
 class ContactRules(unittest.TestCase):
@@ -16,7 +19,9 @@ class ContactRules(unittest.TestCase):
 
     def test_only_a_measured_unambiguous_object_inside_the_pads(self):
         ids = {"col:part", "col:other"}
-        self.assertEqual(select_target([self.obj], self.pose, self.fingers, ids)[0], "col:part")
+        target, close_m = select_target([self.obj], self.pose, self.fingers, ids)
+        self.assertEqual(target, "col:part")
+        self.assertAlmostEqual(close_m, .02 - .0017/2 - PAD_CONTACT_OVERTRAVEL_M)
         for row in ({**self.obj, "centroid": [0., .012, 0.]},
                     {**self.obj, "centroid": [0., 0., -.03]},
                     {**self.obj, "size": [.03, .06, .04]},
@@ -24,6 +29,13 @@ class ContactRules(unittest.TestCase):
             self.assertIsNone(select_target([row], self.pose, self.fingers, ids)[0])
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             select_target([self.obj, {**self.obj, "id": "other"}], self.pose, self.fingers, ids)
+
+    def test_close_target_follows_the_farther_measured_pad_face(self):
+        shifted = {**self.obj, "centroid": [0., .004, 0.]}
+        _target, close_m = select_target([shifted], self.pose, self.fingers, {"col:part"})
+        self.assertAlmostEqual(close_m, .024 - .0017/2 - PAD_CONTACT_OVERTRAVEL_M)
+        self.assertGreater(close_m, 0.)
+        self.assertLess(close_m, min(self.fingers))
 
     def test_transport_or_rotation_before_verified_lift_is_rejected(self):
         for pose in ([.02, 0., .005, 1., 0., 0., 0.], [0., 0., -.01, 1., 0., 0., 0.],
