@@ -85,7 +85,10 @@
     <child link="right_finger"/>
     <axis xyz="-1 0 0"/>
     <limit lower="0" upper="0.025" effort="140" velocity="0.0357"/>
-    <dynamics damping="5" friction="0.5"/>
+    <!-- Preserve the follower's 5 + 80 N s/m damping, but integrate both
+         terms implicitly in the joint solver. At h=2 ms and m=38.566 g,
+         an explicit -80*v contributes a 4.15*v velocity change per step. -->
+    <dynamics damping="85" friction="0.5"/>
   </joint>
 
   <gazebo reference="left_finger">
