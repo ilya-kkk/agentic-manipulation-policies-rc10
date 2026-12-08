@@ -29,6 +29,7 @@ COMMAND_JOINTS = (MASTER_JOINT,)
 FINGER_OPEN = 0.025
 SCENE_COMPONENTS = ('world', 'attached', 'allowed', 'padding', 'scale', 'octomap', 'frames')
 OCTOMAP_INDEX = SCENE_COMPONENTS.index('octomap')
+PRIVATE_VALIDATION_ATTEMPTS = 3
 
 
 from .goals import (
@@ -366,11 +367,12 @@ class RC10(Node):
     def execute_plan(self, plan):
         return self._execute_plan(plan)
 
-    def _execute_plan(self, plan, *, validate_snapshot=None):
+    def _execute_plan(self, plan, *, validate_snapshot=None, dispatch_guard=None):
         """Only an internally supplied full-path validator enables an octomap recapture.
 
-        Accept a new map *before* validating a frozen scene. Never re-key the
-        saved payload upon a post-validation change; that attempt is refused.
+        Accept a new map *before* validating a frozen scene. An octomap-only
+        revision during that check retries from another complete snapshot, up
+        to a fixed limit. The saved trajectory is never rebuilt or changed.
         Callers without a snapshot validator retain the original strict gate.
         """
         with self.guard:
@@ -390,21 +392,43 @@ class RC10(Node):
             ensure_controller(action)
             checked = plan
             if validate_snapshot is not None:
-                # The identity comes from the same complete ROS reply as the
-                # geometry, not an earlier/later read of the planning scene.
-                scene = self.capture_collision_scene()
-                key = self.scene_identity(scene)
-                state = self.get_robot_state()
-                self._require_fresh(plan, state.joint_state, current=key, before_snapshot=True)
-                occupancy = scene.world.octomap.octomap
-                if key != plan.scene and (not len(occupancy.data) or occupancy.id != 'OcTree'
-                                          or not math.isfinite(occupancy.resolution) or occupancy.resolution <= 0):
-                    raise ValueError('missing or unsupported replacement octomap')
-                validate_snapshot(scene, deserialize_message(plan.payload, RobotTrajectory), state)
-                checked = replace(plan, scene=key)
-            self._require_fresh(checked, self.get_robot_state().joint_state)
+                for attempt in range(PRIVATE_VALIDATION_ATTEMPTS):
+                    # The identity comes from the same complete ROS reply as the
+                    # geometry, not an earlier/later read of the planning scene.
+                    scene = self.capture_collision_scene()
+                    key = self.scene_identity(scene)
+                    state = self.get_robot_state()
+                    self._require_fresh(plan, state.joint_state, current=key, before_snapshot=True)
+                    occupancy = scene.world.octomap.octomap
+                    if key != plan.scene and (not len(occupancy.data) or occupancy.id != 'OcTree'
+                                              or not math.isfinite(occupancy.resolution)
+                                              or occupancy.resolution <= 0):
+                        raise ValueError('missing or unsupported replacement octomap')
+                    validate_snapshot(scene, deserialize_message(plan.payload, RobotTrajectory), state)
+
+                    # This is the dispatch freshness read. Robot drift is fatal.
+                    # Only an octomap revision can start another private check.
+                    current_state = self.get_robot_state()
+                    current = self._scene_key()
+                    if dispatch_guard is not None:
+                        dispatch_guard()
+                    self._require_fresh(replace(plan, scene=current), current_state.joint_state,
+                                        current=current)
+                    if current == key:
+                        checked = replace(plan, scene=key)
+                        break
+                    changed = [name for name, left, right in zip(SCENE_COMPONENTS, current, key)
+                               if left != right]
+                    octomap_only = (len(current) == len(key) == len(SCENE_COMPONENTS)
+                                    and changed == ['octomap'])
+                    if not octomap_only or attempt + 1 == PRIVATE_VALIDATION_ATTEMPTS:
+                        raise ValueError('Scene changed since planning: ' + ','.join(changed))
+            else:
+                self._require_fresh(checked, self.get_robot_state().joint_state)
             if time.monotonic() > self._deadline(plan):
                 raise ValueError('Plan expired before dispatch')
+            if dispatch_guard is not None:
+                dispatch_guard()
             self._record_goal(path)
             goal = FollowJointTrajectory.Goal(trajectory=path)
         # follow() waits. Holding guard across that wait would block cancel().

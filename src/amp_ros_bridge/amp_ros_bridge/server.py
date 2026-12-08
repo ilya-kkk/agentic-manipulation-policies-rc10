@@ -1843,6 +1843,10 @@ class Bridge:
                 "dispatched": dispatched, "message": self.last["message"], "observation": self.observe()}
 
     def _execute_checked(self, plan, epoch, contact=None):
+        def cancellation_guard():
+            if self.motion_epoch != epoch:
+                raise RuntimeError("cancelled")
+
         def verify(scene, trajectory, state):
             local = PredictedScene(self.robot, captured=scene)
             measured = dict(zip(state.joint_state.name, state.joint_state.position))
@@ -1864,8 +1868,7 @@ class Bridge:
             rows.insert(0, [measured[n] for n in [*ARM, *FINGERS]])
             stamps = [0., *stamps]
             def guard():
-                if self.motion_epoch != epoch:
-                    raise RuntimeError("cancelled")
+                cancellation_guard()
                 if local.held != self.attached_id:
                     raise ValueError("live MoveIt attachment changed before dispatch")
                 if contact is not None:
@@ -1885,7 +1888,7 @@ class Bridge:
                 carried.validate(stamps, rows)
             guard()
 
-        return self.robot._execute_plan(plan, validate_snapshot=verify)
+        return self.robot._execute_plan(plan, validate_snapshot=verify, dispatch_guard=cancellation_guard)
 
     def _dispatch(self, plan, epoch, contact=None):
         """Run the checked joint trajectory.

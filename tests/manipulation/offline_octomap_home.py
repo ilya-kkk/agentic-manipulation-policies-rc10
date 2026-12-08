@@ -44,7 +44,9 @@ def run(tmp):
     cpp.write_text('''#include <octomap/OcTree.h>
 #include <iostream>
 int main(int argc, char** a) {
-  octomap::OcTree t(.005); t.updateNode(octomap::point3d(std::stod(a[1]),std::stod(a[2]),std::stod(a[3])),true);
+  octomap::OcTree t(.005);
+  for (int i=1; i+2<argc; i+=3)
+    t.updateNode(octomap::point3d(std::stod(a[i]),std::stod(a[i+1]),std::stod(a[i+2])),true);
   t.writeData(std::cout);
 }''')
     subprocess.run(["g++", str(cpp), "-loctomap", "-loctomath", "-o", str(tmp/"voxel")], check=True)
@@ -67,7 +69,9 @@ int main(int argc, char** a) {
     octo.octomap.id, octo.octomap.resolution = "OcTree", .005
     octo.octomap.data = voxel([2., 2., 2.])
     middle = geometry.transforms({**positions, ARM[0]: .5})["tool0"] @ [0., 0., .08025, 1.]
-    clear, blocked = voxel([-2., 2., 2.]), voxel(middle[:3])
+    clear = voxel([-2., 2., 2.])
+    clear_alt = voxel([-2., 2., 2., 2., -2., 2.])
+    blocked = voxel(middle[:3])
     trajectory = RobotTrajectory()
     path = trajectory.joint_trajectory
     path.joint_names = list(ARM)
@@ -83,9 +87,9 @@ int main(int argc, char** a) {
     try:
         assert client.wait_for_service(timeout_sec=15)
         for operation in ("home", "transfer"):
-            for case in ("clear", "blocked", "race", "acm", "missing", "delayed"):
+            for case in ("clear", "retry", "blocked", "race", "churn", "acm", "missing", "delayed"):
                 world = deepcopy(base)
-                snapshots = []
+                snapshots, captures, mutated = [], [], set()
                 class Robot(RC10):
                     def __init__(self):
                         self.guard = threading.RLock()
@@ -122,13 +126,26 @@ int main(int argc, char** a) {
                     def get_robot_state(self):
                         return deepcopy(world.robot_state)
 
+                    def capture_collision_scene(self):
+                        scene = super().capture_collision_scene()
+                        captures.append(self.scene_identity(scene))
+                        return scene
+
                     def call(self, kind, name, request):
                         if kind == GetPlanningScene and name == "/get_planning_scene":
                             return SimpleNamespace(scene=deepcopy(world))
                         assert kind == CheckSnapshot and name == "/rc10/check_snapshot"
                         snapshots.append(self.scene_identity(request.scene))
-                        if case == "race":
+                        attempt = len(captures)
+                        if case == "race" and attempt not in mutated:
                             world.world.octomap.octomap.data = blocked
+                            mutated.add(attempt)
+                        elif case == "retry" and attempt == 1 and attempt not in mutated:
+                            world.world.octomap.octomap.data = clear_alt
+                            mutated.add(attempt)
+                        elif case == "churn" and attempt not in mutated:
+                            world.world.octomap.octomap.data = clear_alt if attempt % 2 else clear
+                            mutated.add(attempt)
                         future = client.call_async(request)
                         rclpy.spin_until_future_complete(node, future, timeout_sec=20.)
                         assert future.done()
@@ -147,16 +164,20 @@ int main(int argc, char** a) {
                     else:
                         plan = b.robot.plan_joints(dict(zip(ARM, ready)))
                         result = b._dispatch(plan, 1, (None, False))
-                    assert case == "clear", (operation, case)
+                    assert case in ("clear", "retry"), (operation, case)
                     assert result["revalidated"] and snapshots
+                    assert len(captures) == (2 if case == "retry" else 1), (
+                        operation, case, len(captures))
                     send.assert_called_once()
                     assert send.call_args.args[0].trajectory == deserialize_message(payload, RobotTrajectory).joint_trajectory
-                    print(f"{operation} clear: unchanged saved goal sent once to mock controller")
+                    print(f"{operation} {case}: unchanged saved goal sent once to mock controller")
                 except ValueError as exc:
                     if case == "blocked":
                         assert isinstance(exc, CollisionAt) and 0 < exc.stamp < 2 and "octomap" in str(exc), exc
                     elif case == "race":
                         assert snapshots and "octomap" in str(exc), exc
+                    elif case == "churn":
+                        assert len(captures) == 3 and "octomap" in str(exc), exc
                     elif case == "acm":
                         assert not snapshots and "allowed" in str(exc), exc
                     elif case == "missing":
@@ -181,6 +202,6 @@ if __name__ == "__main__":
     try:
         with tempfile.TemporaryDirectory() as d:
             run(Path(d))
-        print("PASS: clear, obstructed and concurrent octomap changes on saved home and transfer trajectories")
+        print("PASS: bounded octomap retries preserve saved home and transfer trajectories")
     finally:
         rclpy.shutdown()
