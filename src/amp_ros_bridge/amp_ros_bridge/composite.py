@@ -65,6 +65,8 @@ def select_target(rows, tcp, fingers, world_ids, *, diagnostics=None,
                                       GAP_CLOSED/2 + float(fingers[1])],
                 "visible_extent": row.get("visible_extent"),
                 "point_count": row.get("point_count"),
+                "bounds_provenance": row.get("bounds_provenance"),
+                "fresh_aabb": row.get("fresh_aabb"),
             })
         if not inside or not faces:
             continue

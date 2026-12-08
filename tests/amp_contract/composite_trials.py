@@ -22,6 +22,7 @@ from rc10_evals.metrics import container_deviation
 from rc10_evals.reset import confirm_pose_samples
 from rc10_evals.thresholds import geometry
 from rc10_evals.types import ObjectPose, OutcomeMeasurement
+from fixture_json import read_record
 
 COMPOSE = ["docker", "compose", "-p", "rc10_amp"]
 ROS = ("source /opt/ros/jazzy/setup.bash && source /ws/install/setup.bash && cd /ws && "
@@ -85,12 +86,12 @@ class Attempt:
     def ros(self, label, seed, target):
         cmd = "python3 tests/amp_contract/physical_trials.py --ros \"$1\" \"$2\""
         log = self.command(label, ["rc10", "bash", "-c", ROS + cmd, "_", str(seed), target])
-        return json.loads(log.read_text().splitlines()[-1])
+        return read_record(log.read_text(), ("reset", "poses") if seed else ("outcome", "settled_s"))
 
     def robot(self, label):
         log = self.command(label, ["rc10", "bash", "-c", ROS + "python3 -"],
                            (HERE / "composite_measure.py").read_text())
-        return json.loads(log.read_text().splitlines()[-1])
+        return read_record(log.read_text(), ("q", "ready_q", "fingers", "tcp", "ready_open"))
 
     def goals(self, label, offset=None):
         code = ("from pathlib import Path\np=Path('/tmp/rc10-controller-goals.jsonl')\n"

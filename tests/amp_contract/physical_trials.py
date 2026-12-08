@@ -19,6 +19,7 @@ from rc10_evals.reset import SceneReset
 from rc10_evals.scene import trials
 from rc10_evals.scene_poses import CUBES
 from rc10_evals.types import ObjectPose, OutcomeMeasurement, to_jsonable
+from fixture_json import read_record
 
 SEEDS = (1, 4, 5)
 PROJECT = "rc10_amp"
@@ -112,7 +113,7 @@ def evaluator(seed=0, target="cube_red"):
                'tests/amp_contract/physical_trials.py --ros "$1" "$2"')
     result = compose("exec", "-T", "rc10", "bash", "-c", command, "_", str(seed), target,
                      capture_output=True, text=True, timeout=100, check=True)
-    return json.loads(result.stdout.splitlines()[-1])
+    return read_record(result.stdout, ("reset", "poses") if seed else ("outcome", "settled_s"))
 
 
 def attempt(slot, program, output):

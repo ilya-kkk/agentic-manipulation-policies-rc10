@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/amp_ros_bridge"))
+from amp_ros_bridge.observed_bounds import resolve_observed_bounds
 from amp_ros_bridge.composite import (
     PAD_CONTACT_OVERTRAVEL_M, PhaseTimingError, contact_geometry, controller_samples, select_target,
     timing_violation, verification_boundary,
@@ -65,6 +66,41 @@ class ContactRules(unittest.TestCase):
         self.assertEqual(log[0]["reason"], "missing_world_box")
         self.assertEqual(select_target([], self.pose, self.fingers, set(),
                                        require_registered=True), (None, 0.))
+
+    def test_archived_partial_box_keeps_registered_collision_geometry(self):
+        # Actual 010 preflight log: same ID, smaller visible fragment after
+        # descent. These are sensor AABBs, not evaluator cube coordinates.
+        prior = [[.5691561053470597, -.25204417331603873, .30049580335617065],
+                 [.611110017511397, -.20851367048094724, .3408181369304657]]
+        fresh = [[.5724306020741741, -.23842999791478636, .29982808232307434],
+                 [.6059260265991272, -.21019991642784489, .33982670307159424]]
+        self.assertEqual(resolve_observed_bounds(fresh), (None, "excluded"))
+        resolved, provenance = resolve_observed_bounds(fresh, prior)
+        self.assertEqual(provenance, "retained_partial")
+        np.testing.assert_allclose(resolved[0], np.minimum(prior[0], fresh[0]))
+        np.testing.assert_allclose(resolved[1], np.maximum(prior[1], fresh[1]))
+        pose = [.5892754918347718, -.22963224068338056, .32473314019086164,
+                2.709332644411908e-13, -.7071067811863406,
+                .7071067811867544, -1.1122690536195838e-12]
+        row = contact_geometry({"id": "obj3", "aabb": resolved})
+        row["fresh_aabb"] = fresh
+        row["bounds_provenance"] = provenance
+        log = []
+        target, stop = select_target([row], pose, self.fingers, {"col:obj3"},
+                                     diagnostics=log, require_registered=True)
+        self.assertEqual(target, "col:obj3")
+        self.assertTrue(.016 < stop < .020)
+        self.assertEqual(log[0]["bounds_provenance"], "retained_partial")
+
+    def test_partial_bounds_do_not_associate_displaced_or_absent_geometry(self):
+        prior = [[-.02]*3, [.02]*3]
+        self.assertEqual(resolve_observed_bounds(None, prior), (None, "excluded"))
+        self.assertEqual(resolve_observed_bounds([[.10, 0., 0.], [.11, .04, .04]], prior),
+                         (None, "excluded"))
+        self.assertEqual(resolve_observed_bounds([[0., 0., 0.], [.01, .01, .01]]),
+                         (None, "excluded"))
+        newer = [[.08]*3, [.12]*3]
+        self.assertEqual(resolve_observed_bounds(newer, prior), (newer, "observed"))
 
     def test_close_target_follows_the_farther_measured_pad_face(self):
         shifted = {**self.obj, "centroid": [0., .004, 0.]}

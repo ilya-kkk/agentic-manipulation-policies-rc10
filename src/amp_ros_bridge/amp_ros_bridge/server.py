@@ -56,6 +56,7 @@ from .gripper_model import (
     CLOSED_EMPTY_READING, DEFAULT_FORCE_N, FINGER_VELOCITY_M_S, HELD_BELOW, PAD_LINKS, STROKE_M, normalized_reading,
 )
 from .motion import activity_after_stop, below_resolution_message, classify_motion, confirm_stop, fresh_joint_window
+from .observed_bounds import resolve_observed_bounds
 from .planning_scene import PlanningSceneSynchronizer, UNSET
 from .plans import CONSUMED, CANCELLED, FAILED, INVALIDATED, PlanRecord, PlanRegistry
 from builtin_interfaces.msg import Duration
@@ -187,6 +188,8 @@ class Bridge:
         self._grasp_reference = None
         self._grasp_readings = deque(maxlen=32)
         self._seen_collision = set()
+        # Sensor-derived world boxes; separate from current visible points.
+        self._world_bounds = {}
         self._kept_collision = set()
         self._collision_swept = False
         self._spatial_session = None
@@ -589,19 +592,23 @@ class Bridge:
     def _sync_collision(self, objects):
         """Push observed boxes into MoveIt. forget_object does not remove one."""
         wanted = {}
+        resolved = {}
         for obj in objects:
             collision_id = f"col:{obj['id']}"
             if obj.get("forgotten"):
                 self._kept_collision.add(collision_id)
             if collision_id in self._kept_collision or collision_id == self.attached_id:
                 continue
-            aabb = obj.get("aabb")
-            if not aabb:
+            previous = self._world_bounds.get(collision_id)
+            prior = previous["aabb"] if (previous is not None and
+                     collision_id in self._seen_collision and
+                     obj.get("source") == "perception") else None
+            aabb, provenance = resolve_observed_bounds(obj.get("aabb"), prior)
+            if aabb is None:
                 continue
+            resolved[collision_id] = {"aabb": aabb, "provenance": provenance}
             lo, hi = aabb
             size = [float(hi[i]) - float(lo[i]) for i in range(3)]
-            if min(size) < 0.03 or max(size) > 0.12:
-                continue
             pose = Pose()
             pose.orientation.w = 1.0
             pose.position.x = (float(lo[0]) + float(hi[0])) / 2
@@ -630,12 +637,16 @@ class Bridge:
         if remove or add:
             self.robot.apply([*remove, *add])
         self._seen_collision = set(wanted) | (self._seen_collision & protected)
+        self._world_bounds = resolved
         for obj in remove:
             if any(row.collision_id == obj.id for row in self._scenes_for().snapshot().observed_dynamic_geometry):
                 self._scenes_for().remove_collision(obj.id, "observation_replaced")
         self._scenes_for().ingest_perception({
             "revision": None if self._spatial_session is None else self._spatial_session.lease.revision,
-            "objects": objects,
+            "objects": [
+                {**obj, "aabb": resolved["col:" + obj["id"]]["aabb"]}
+                if "col:" + obj["id"] in resolved else obj
+                for obj in objects],
         })
 
     def _publish_finger_acm(self, pairs):
@@ -836,6 +847,7 @@ class Bridge:
                                (AttachedCollisionObject(link_name="tcp", object=obj,
                                 touch_links=list(PAD_LINKS)),), desired)
                 self._seen_collision.discard(desired)
+                self._world_bounds.pop(desired, None)
             else:
                 previous = self.attached_id
                 released = next((row for row in snapshot.observed_dynamic_geometry
@@ -846,6 +858,7 @@ class Bridge:
                     None, previous if released is not None else None)
                 if released is not None:
                     self._seen_collision.add(previous)
+                self._world_bounds.pop(previous, None)
                 self._held_geometry = None
             self.attached_id = desired
         except Exception as exc:
@@ -876,6 +889,7 @@ class Bridge:
                 if self._scenes is not None:
                     self._scenes.reset_semantics()
                 self._kept_collision.clear()
+                self._world_bounds.clear()
             self._invalidate_perception(reason)
 
     def _adopt_perception(self):
@@ -1354,9 +1368,12 @@ class Bridge:
                     or obj.get("kind") == "bin" or not len(obj.get("points", ()))
                     or obj.get("forgotten")):
                 continue
-            row = contact_geometry(obj)
-            # Preserve the old point-percentile extent for comparison, not for
-            # deciding the world box center at contact.
+            registered = self._world_bounds.get("col:" + obj["id"])
+            row = contact_geometry(
+                {**obj, "aabb": registered["aabb"]} if registered else obj)
+            row["bounds_provenance"] = registered["provenance"] if registered else "unregistered_observation"
+            row["fresh_aabb"] = obj["aabb"]
+            # Raw observations remain the only lift/co-motion evidence.
             row["visible_extent"] = self._grasp_object(obj)
             row["point_count"] = int(len(obj["points"]))
             rows.append(row)
