@@ -47,6 +47,11 @@ figcaption button { padding: 0 6px; }
 #ask { display: grid; grid-template-columns: 168px minmax(0, 1fr) auto auto; gap: 8px; padding: 10px; border-top: 1px solid var(--line); background: #1a1e24; }
 textarea { resize: none; padding: 8px 10px; min-height: 52px; }
 #run { background: #3a2c1c; border-color: #6a5438; }
+.run-settings { display: grid; gap: 3px; }
+.run-settings span, #reproduce span { color: var(--dim); font-size: 11px; }
+#reproduce { grid-column: 1 / -1; }
+#run-config { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16vh; overflow-y: auto; }
+#benchmark { margin-bottom: 12px; }
 #stop { background: #3a2220; border-color: #6a3932; white-space: nowrap; }
 .pill.eval.pending, .eval[data-result="not_evaluated"] { color: var(--dim) !important; border-style: dashed; }
 #perception { border-bottom: 1px solid var(--line); padding: 8px 10px; max-height: 148px; overflow: auto; }

@@ -43,16 +43,24 @@
         </div>
       </div>
       <div id="history-list" hidden>
+        <details id="benchmark"><summary>Benchmark · recorded rc10_evals attempts</summary>
+          <p>Read-only. Repeated attempts are shown separately. Free prompts do not reset a seeded scene or produce a benchmark score.</p>
+          <ul id="benchmark-attempts"></ul>
+        </details>
         <p id="history-note">Предыдущие запуски. Старые эпизоды без записи камер открываются как лог.</p>
         <div id="history-items"></div>
       </div>
       <form id="ask">
+        <div class="run-settings">
+        <span>Free prompt · live scene</span>
         <select id="model-pick" aria-label="Model">
-          <option value="">default (qwen3.8-flash)</option>
+          <option value="" selected>Server default</option>
           <option value="gemini-4-argon">gemini-4-argon</option>
           <option value="opus-5.5">opus-5.5</option>
-          <option value="qwen3.8-flash" selected>qwen3.8-flash</option>
+          <option value="qwen3.8-flash">qwen3.8-flash</option>
         </select>
+        <select id="reasoning-pick" aria-label="Reasoning effort"><option value="">Default reasoning</option></select>
+        </div>
         <textarea id="prompt" rows="2" placeholder="Напиши, что сделать рукой, и нажми Run"></textarea>
         <button type="submit" id="run">Run</button>
         <button type="button" id="stop" data-action="episode-cancel" title="Cancel the episode">Stop episode</button>
@@ -79,6 +87,11 @@
         <div id="replay-event">No recorded event at this time.</div>
         <div id="replay-frame">No frame at this time.</div>
         <div id="trial"></div>
+        <details id="reproduce"><summary>Reproducibility</summary>
+          <pre id="run-config"></pre>
+          <button type="button" id="repeat-draft">Prepare another free prompt</button>
+          <span>Draft only. The live scene and runtime are not restored.</span>
+        </details>
       </div>
     </section>
     <aside id="feed">

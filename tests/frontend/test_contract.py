@@ -3,14 +3,17 @@
 Old sessions stay not_evaluated. Perception does not borrow simulator objects.
 Stop cancels the episode instead of calling agent stop.
 """
+import io
 import json
 import os
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "dashboard"))
 sys.path.insert(0, str(ROOT / "tests" / "frontend"))
 
@@ -20,6 +23,9 @@ from sessions import Library
 
 
 def write_fixtures(root: Path):
+    from rc10_evals.runner import run_batch
+    for model in ("scripted-sdk", "offline-repeat"):
+        run_batch(root / "evaluation" / "trials", model, journal_dir=root / "missing")
     session = root / "sessions" / "20261207-150000"
     cameras = session / "cameras" / "wrist"
     cameras.mkdir(parents=True)
@@ -31,6 +37,8 @@ def write_fixtures(root: Path):
         "ended": 1700000002,
         "elapsed_s": 2.0,
         "model": "qwen3.8-flash",
+        "configuration": {"run_mode": "free_prompt", "model_choice": "qwen3.8-flash", "reasoning_level": "low"},
+        "input_tokens": 1234,
         "termination_reason": "model_report",
         "runtime_status": "completed",
     }))
@@ -137,6 +145,18 @@ class SessionTests(unittest.TestCase):
         self.assertNotIn("agent.llm.thinking", blob)
         self.assertTrue(any(event["type"] == "agent.run.end" for event in events))
 
+    def test_export_preserves_multiline_prompt_and_numeric_usage(self):
+        path = self.root / "sessions" / "20261207-150000" / "metadata.json"
+        meta = json.loads(path.read_text())
+        meta["prompt"] = "Read this:\n    print(42)"
+        meta["configuration"]["access_token"] = "must-not-export"
+        path.write_text(json.dumps(meta))
+        with zipfile.ZipFile(io.BytesIO(self.library.logs_zip(path.parent.name))) as z:
+            self.assertEqual(z.read("prompt.txt").decode(), meta["prompt"] + "\n")
+            info = z.read("metadata.json")
+            self.assertNotIn(b"must-not-export", info)
+            self.assertEqual(json.loads(info)["usage"]["input_tokens"], 1234)
+
 
 class DashboardHttpTests(unittest.TestCase):
     @classmethod
@@ -212,6 +232,14 @@ class DashboardHttpTests(unittest.TestCase):
         self.assertEqual(completed["status"], "completed")
         self.assertEqual(completed["evaluation_result"], "not_evaluated")
         self.assertEqual(completed["trial"]["evaluation_result"], "not_evaluated")
+
+    def test_recorded_benchmark_includes_each_unscored_repeat(self):
+        attempts = self.client.get("/api/benchmark").json()["attempts"]
+        self.assertEqual(len(attempts), 10)
+        first = [a for a in attempts if a["seed"] == 1]
+        self.assertEqual([a["model_configuration"] for a in first], ["scripted-sdk", "offline-repeat"])
+        self.assertEqual([a["attempt"] for a in first], ["attempt-001", "attempt-002"])
+        self.assertTrue(all(a["evaluation_result"] == "not_evaluated" for a in attempts))
 
 
 class StaticTests(unittest.TestCase):

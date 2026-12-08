@@ -12,6 +12,7 @@ from amp.agents.llm.base import BudgetExhausted, LLMError, Retry, iter_sse, per_
 from amp.trace.redact import DEFAULT as TRACE_REDACTOR, Redactor
 
 from rc10_amp.security.redact import redact, secrets_from_env
+from rc10_amp.tool_context import bounded_messages
 
 PROTOCOL = "openrouter_protocol"
 PROVIDER_ERROR = "openrouter_provider_error"
@@ -230,6 +231,7 @@ class OpenRouterClient(_APPLE_CLIENT):
         self._diagnostic = {}
 
     def build(self, **kwargs):
+        kwargs["messages"], self.context_counts = bounded_messages(kwargs["messages"])
         body = super().build(**kwargs)
         body.pop("chat_template_kwargs", None)
         body.update(self.effort)
@@ -345,6 +347,7 @@ class OpenRouterClient(_APPLE_CLIENT):
 
     def once(self, payload, body, force_token, attempt):
         self._diagnostic = {"time": time.time(), "attempt": attempt, "model": self.model,
+                            "tool_text": self.context_counts, "effort": self.effort,
                             "streaming": body["stream"]}
         try:
             turn = super().once(payload, body, force_token, attempt)

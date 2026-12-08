@@ -18,12 +18,12 @@ from urllib.parse import parse_qs, urlparse
 
 from rc10_amp.readiness import require_preflight
 from rc10_amp.security.redact import redact
+from rc10_amp.__main__ import CHOICES, DEFAULT_MODEL, LEVELS, default_reasoning, run_configuration
 
 BRIDGE = os.environ.get("BRIDGE_URL", "http://127.0.0.1:8710").rstrip("/")
 ART = Path(os.environ.get("AMP_ARTIFACTS", "/artifacts"))
 SESSIONS = ART / "sessions"
 PORT = int(os.environ.get("AGENT_PORT", "8720"))
-MODELS = {"gemini-4-argon", "opus-5.5", "qwen3.8-flash"}
 
 LOCK = threading.Lock()
 TASKS = {}
@@ -142,6 +142,8 @@ class Task:
         self.tool_calls = 0
         self.input_tokens = 0
         self.output_tokens = 0
+        self.thinking_tokens = 0
+        self.cache_read_tokens = 0
         self.cost = None
         self.motions = 0
         self.cancel = False
@@ -176,6 +178,7 @@ class Task:
             "episode": self.episode, "error": redact(self.error) if isinstance(self.error, str) else self.error,
             "llm_requests": self.llm_requests, "tool_calls": self.tool_calls,
             "input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
+            "thinking_tokens": self.thinking_tokens, "cache_read_tokens": self.cache_read_tokens,
             "cost_usd": self.cost, "motions": self.motions,
             "event_count": len(self.events), "configuration": self.configuration,
             "runtime_status": self.status if self.ended else "running",
@@ -208,10 +211,13 @@ def apply_trace(task, obj):
     elif kind == "agent.llm.usage":
         task.input_tokens += int(data.get("input_tokens") or 0)
         task.output_tokens += int(data.get("output_tokens") or 0)
+        task.thinking_tokens += int(data.get("thinking_tokens") or 0)
+        task.cache_read_tokens += int(data.get("cache_read_tokens") or 0)
         if data.get("cost_usd") is not None:
             task.cost = round((task.cost or 0) + float(data["cost_usd"]), 6)
         summary = f"LLM usage, turn {data.get('turn')}"
-        detail = {key: data.get(key) for key in ("turn", "input_tokens", "output_tokens", "cost_usd", "latency_s")}
+        detail = {key: data.get(key) for key in ("turn", "input_tokens", "output_tokens", "thinking_tokens",
+                                                  "cache_read_tokens", "cost_usd", "latency_s")}
     elif kind == "agent.llm.response":
         tools = []
         for block in data.get("content") or []:
@@ -411,8 +417,11 @@ def read_stdout(task):
     stream.close()
 
 
-def start_task(instruction, model):
+def start_task(instruction, model, reasoning=None):
     global ACTIVE
+    requested = os.environ.get("AMP_MODEL", DEFAULT_MODEL) if model is None else model
+    level = os.environ.get("AMP_REASONING") if reasoning is None and model is None else reasoning
+    config = run_configuration(requested, level, instruction)
     with LOCK:
         if ACTIVE is not None and ACTIVE.ended is None:
             return None, "a task is already running"
@@ -420,18 +429,13 @@ def start_task(instruction, model):
             readiness = require_preflight(ART, BRIDGE)
         except RuntimeError as error:
             return None, str(error)
-        from rc10_amp.__main__ import CHOICES, DEFAULT_MODEL
-        requested = model or os.environ.get("AMP_MODEL", DEFAULT_MODEL)
         task_id = time.strftime("%Y%m%d-%H%M%S")
-        task = Task(task_id, instruction, model)
-        task.configuration = {**readiness, "model": CHOICES[requested],
-                              "turn_limit": int(os.environ.get("AMP_MAX_ITERATIONS", "50")),
-                              "wall_s": float(os.environ.get("AMP_MAX_TASK_SECONDS", "600")),
-                              "budget_usd": float(os.environ.get("AMP_MAX_COST_USD", "3"))}
+        task = Task(task_id, instruction, requested)
+        task.configuration = {**readiness, **config}
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
-        if model:
-            env["AMP_MODEL"] = model
+        env["AMP_MODEL"] = requested
+        env["AMP_REASONING"] = config["reasoning_level"]
         task.add("supervisor.start", "supervisor", "info", "starting agent", {"model": model or env.get("AMP_MODEL")})
         write_session(task)
         arm_record(task.id, "start")
@@ -496,6 +500,14 @@ class Handler(BaseHTTPRequestHandler):
         query = parse_qs(parsed.query)
         if parts == ["health"]:
             self._json(200, {"ok": True})
+        elif parts == ["run-options"]:
+            self._json(200, {
+                "default_model": os.environ.get("AMP_MODEL", DEFAULT_MODEL),
+                "default_reasoning": os.environ.get("AMP_REASONING"),
+                "models": {key: {"levels": LEVELS[key], "served": spec["served"],
+                                 "default": default_reasoning(key)}
+                           for key, spec in CHOICES.items()},
+            })
         elif parts == ["tasks", "active"]:
             task = ACTIVE if ACTIVE is not None and ACTIVE.ended is None else None
             self._json(200, {"task": None if task is None else task.public()})
@@ -541,17 +553,21 @@ class Handler(BaseHTTPRequestHandler):
         body = self._read()
         if parts == ["tasks"]:
             instruction = str(body.get("instruction") or "").strip()
-            model = body.get("model") or None
+            model = body.get("model")
             if not instruction:
                 self._json(400, {"message": "instruction is empty"})
                 return
             if len(instruction) > 4000:
                 self._json(400, {"message": "instruction is too long"})
                 return
-            if model is not None and model not in MODELS:
-                self._json(400, {"message": "unknown model"})
+            if body.get("run_mode", "free_prompt") != "free_prompt":
+                self._json(400, {"message": "only free-prompt runs can be launched here"})
                 return
-            task, err = start_task(instruction, model)
+            try:
+                task, err = start_task(instruction, model, body.get("reasoning"))
+            except ValueError as exc:
+                self._json(400, {"message": str(exc)})
+                return
             if err:
                 self._json(409, {"message": err, "task": ACTIVE.public() if ACTIVE else None})
                 return

@@ -219,6 +219,16 @@ def create_task(body: dict = Body(...)):
     return fetch_json(AGENT + "/tasks", method="POST", body=body, timeout=10)
 
 
+@app.get("/api/run-options")
+def run_options():
+    return fetch_json(AGENT + "/run-options", timeout=3)
+
+
+@app.get("/api/benchmark")
+def benchmark():
+    return LIBRARY.benchmark()
+
+
 @app.post("/api/tasks/{task_id}/cancel")
 def cancel_task(task_id: str):
     return fetch_json(AGENT + f"/tasks/{task_id}/cancel", method="POST", body={}, timeout=15)

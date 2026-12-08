@@ -20,7 +20,7 @@ from lab_stub import LabStub
 from test_contract import write_fixtures
 
 
-SHOTS = ROOT / "artifacts" / "frontend-replay" / "browser"
+SHOTS = Path(os.environ.get("RC10_TEST_SCREENSHOTS", ROOT / "artifacts" / "frontend-replay" / "browser"))
 
 
 def free_port():
@@ -89,6 +89,10 @@ def main():
             page = browser.new_page(viewport={"width": 1400, "height": 900})
             page.goto(url, wait_until="domcontentloaded")
             page.wait_for_selector("#view canvas")
+            page.wait_for_function("() => document.querySelector('#reasoning-pick').value === 'xhigh'")
+            page.select_option("#model-pick", "gemini-4-argon")
+            assert page.input_value("#reasoning-pick") == "high"
+            assert page.locator("#reasoning-pick option[value='xhigh']").count() == 0
             page.wait_for_selector("#perception[data-state='absent']")
             page.wait_for_selector("#cams figure", state="attached")
             notes.append("loaded")
@@ -146,6 +150,11 @@ def main():
 
             page.locator("#show-history").click()
             page.wait_for_selector(".session[data-runtime='completed'] .eval")
+            page.locator("#benchmark summary").click()
+            page.wait_for_function("() => document.querySelectorAll('#benchmark-attempts li').length === 10")
+            assert "offline-repeat" in page.locator("#benchmark-attempts").inner_text()
+            notes.append("benchmark-recorded-repeats")
+            page.locator("#benchmark summary").click()
             badges = page.locator(".eval")
             assert badges.count() >= 1
             for index in range(badges.count()):
@@ -181,6 +190,18 @@ def main():
             assert "ok" not in (page.locator("#evaluation").get_attribute("class") or "").split()
             notes.append("replay-recorded-event")
             page.screenshot(path=str(SHOTS / "replay.png"))
+            page.locator("#reproduce summary").click()
+            assert "1234" in page.inner_text("#run-config")
+            page.click("#repeat-draft")
+            assert page.input_value("#prompt") == "move the red cube"
+            assert page.input_value("#reasoning-pick") == "low"
+            assert page.input_value("#model-pick") == "qwen3.8-flash"
+            assert "/tasks" not in stub.paths("POST")
+            with page.expect_request(lambda r: r.method == "POST" and r.url.endswith("/api/tasks")) as sent:
+                page.click("#run")
+            assert sent.value.post_data_json == {"instruction": "move the red cube", "model": "qwen3.8-flash",
+                                                 "reasoning": "low", "run_mode": "free_prompt"}
+            notes.append("repeat-draft-and-explicit-submit-to-stub")
             browser.close()
         print(json.dumps({"browser": "PASS", "checks": notes, "url": url}))
         return 0

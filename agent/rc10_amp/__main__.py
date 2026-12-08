@@ -5,6 +5,7 @@ inside AMP's bubblewrap sandbox and can reach only the episode gateway, which is
 a localhost proxy to the ROS bridge. The key stays in this process environment
 and is registered with AMP's redactor so it is not written into the trace.
 """
+import hashlib
 import json
 import os
 import secrets
@@ -43,6 +44,11 @@ CHOICES = {
     },
 }
 DEFAULT_MODEL = "qwen3.8-flash"
+# Conservative RC10 wire allowlists (not a promise that an OpenRouter route
+# will honor every request). Keep the existing higher-reasoning defaults.
+LEVELS = {"gemini-4-argon": ("low", "medium", "high"),
+          "opus-5.5": ("low", "medium", "high", "xhigh"),
+          "qwen3.8-flash": ("low", "xhigh")}
 
 
 def load_key():
@@ -70,11 +76,33 @@ def probe(key, base):
     return [item.get("id") for item in payload.get("data", []) if isinstance(item, dict)]
 
 
-def choose_model(requested):
-    if requested not in CHOICES:
-        lines = [f"  {name}: {item['served']} — {item['paper']}" for name, item in CHOICES.items()]
-        raise SystemExit("AMP_MODEL must be one of:\n" + "\n".join(lines))
-    return requested, CHOICES[requested]
+def default_reasoning(model):
+    effort = CHOICES[model]["effort"]
+    return effort["reasoning"]["effort"] if "reasoning" in effort else effort["reasoning_effort"]
+
+
+def run_configuration(model, level, instruction):
+    from rc10_amp.tool_context import POLICY, TOOL_TEXT_CHARS
+
+    if not isinstance(model, str) or model not in CHOICES:
+        raise ValueError("unknown model")
+    spec = CHOICES[model]
+    nested = "reasoning" in spec["effort"]
+    if level is None:
+        level = default_reasoning(model)
+    if level not in LEVELS[model]:
+        raise ValueError(f"{model} reasoning must be one of {', '.join(LEVELS[model])}")
+    effort = {"reasoning": {"effort": level}} if nested else {"reasoning_effort": level}
+    return {
+        "run_mode": "free_prompt", "model_choice": model, "reasoning_level": level,
+        "model": {**spec, "effort": effort}, "stream": os.environ.get("OPENROUTER_STREAM", "1") != "0",
+        "prompt_sha256": hashlib.sha256(instruction.encode()).hexdigest(),
+        "bridge_notes_sha256": hashlib.sha256(BRIDGE_NOTES.encode()).hexdigest(),
+        "tool_context": {"policy": POLICY, "chars_per_result": TOOL_TEXT_CHARS},
+        "turn_limit": int(os.environ.get("AMP_MAX_ITERATIONS", "30")),
+        "wall_s": float(os.environ.get("AMP_MAX_TASK_SECONDS", "600")),
+        "budget_usd": float(os.environ.get("AMP_MAX_COST_USD", "3")),
+    }
 
 
 BRIDGE_NOTES = (Path(__file__).resolve().parent / "bridge_prompt.md").read_text().strip()
@@ -188,18 +216,22 @@ def main(argv=None):
     import argparse
     parser = argparse.ArgumentParser(prog="python -m rc10_amp")
     parser.add_argument("--task", required=True)
+    parser.add_argument("--reasoning", default=os.environ.get("AMP_REASONING"))
     parser.add_argument("--artifacts", default=os.environ.get("AMP_ARTIFACTS", "/artifacts"))
     args = parser.parse_args(argv)
     from rc10_amp.readiness import require_preflight
 
+    name = os.environ.get("AMP_MODEL", DEFAULT_MODEL)
     try:
-        require_preflight(Path(args.artifacts), BRIDGE)
+        config = run_configuration(name, args.reasoning, args.task)
+        config.update(require_preflight(Path(args.artifacts), BRIDGE))
+    except ValueError as error:
+        parser.error(str(error))
     except RuntimeError as error:
         raise SystemExit(str(error)) from error
     key = load_key()
     base = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
-    requested = os.environ.get("AMP_MODEL", DEFAULT_MODEL)
-    name, spec = choose_model(requested)
+    spec = config["model"]
     print(f"task: {args.task}", flush=True)
     print(f"model: {name} -> {spec['served']}", flush=True)
     print(f"paper: {spec['paper']}", flush=True)
@@ -227,7 +259,7 @@ def main(argv=None):
     server.sdk_trace_lock = threading.Lock()
     (episode / "episode.json").write_text(json.dumps({
         "gateway": gateway, "token": server.episode_token, "base": f"s/{server.episode_token}/",
-        "instruction": args.task, "episode_id": stamp,
+        "instruction": args.task, "episode_id": stamp, "configuration": config,
     }, indent=2) + "\n")
     print(f"episode: {episode}", flush=True)
     models = episode / "models.yaml"
@@ -253,14 +285,14 @@ def main(argv=None):
     from amp.contracts.model import AgentProfile
     from rc10_amp.openrouter import LOG_NAME, install
     install(spec["served"], spec["effort"], append_bridge_notes, episode / LOG_NAME,
-            stream=os.environ.get("OPENROUTER_STREAM", "1") != "0")
+            stream=config["stream"])
     profile = AgentProfile(
         model=get_model("rc10-openrouter"),
         reasoning="on",
         extra={"raw_responses": False},
-        max_turns=int(os.environ.get("AMP_MAX_ITERATIONS", "30")),
-        wall_s=float(os.environ.get("AMP_MAX_TASK_SECONDS", "600")),
-        max_cost_usd=float(os.environ.get("AMP_MAX_COST_USD", "3")),
+        max_turns=config["turn_limit"],
+        wall_s=config["wall_s"],
+        max_cost_usd=config["budget_usd"],
     )
     AgentRunConfig(
         agent=profile, harness="amp1_basic", kernel_python=sys.executable,

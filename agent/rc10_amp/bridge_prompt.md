@@ -7,3 +7,5 @@ The default preview samples a timed Cartesian path, seeded from the preceding sa
 ep.check() queries the MoveIt planning scene. min_clearance_m can be null. Robot spheres are conservative envelopes for rendering. Semantic object edits change the perceived scene. A gripper candidate is unconfirmed until sensor observations establish movement with the fingers. The observation includes both measured opening and the last commanded gripper state.
 
 ep.budget() reports remaining motion time. The observation also includes motion_commands_left. The original AMP report schema uses a list of steps with what, why and result.
+
+Keep full observations, previews and execution returns in Python variables. Print only the fields needed for the next decision (ok, plan_id, message, issues, duration, final pose or an indexed sample); avoid printing entire trajectories or sphere arrays. Returned tool text is excerpted to 2400 characters per result on the model wire. Images are handled separately. Inspect a variable in a later cell if a needed field was omitted.

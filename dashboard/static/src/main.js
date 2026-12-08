@@ -462,7 +462,8 @@ function showTask(next) {
   if (!(telemetry && (telemetry.activity === "executing" || telemetry.activity === "planning") && RUNNING.has(next.status))) {
     setPhase(next.status);
   }
-  metric("#model", `model ${next.model || "N/A"}`);
+  const effort = next.configuration?.reasoning_level;
+  metric("#model", `model ${next.model || "N/A"}${effort ? ` · ${effort}` : ""}`);
   metric("#elapsed", `time ${next.elapsed_s != null ? next.elapsed_s.toFixed(1) + "s" : "N/A"}`);
   metric("#llm", `llm ${next.llm_requests != null ? next.llm_requests : "N/A"}`);
   metric("#tools", `tools ${next.tool_calls != null ? next.tool_calls : "N/A"}`);
@@ -510,7 +511,7 @@ function connectEvents(id) {
   };
 }
 
-async function restore() {
+async function restore(restorePrompt = true) {
   const res = await fetch("/api/tasks/active");
   if (!res.ok) return;
   const body = await res.json();
@@ -519,7 +520,7 @@ async function restore() {
     return;
   }
   showTask(body.task);
-  promptEl.value = body.task.instruction || "";
+  if (restorePrompt) promptEl.value = body.task.instruction || "";
   connectEvents(body.task.id);
 }
 
@@ -586,6 +587,27 @@ for (const fig of document.querySelectorAll("#cams figure")) {
   arm();
 }
 
+const modelPick = document.querySelector("#model-pick");
+const effortPick = document.querySelector("#reasoning-pick");
+let runOptions = null;
+function updateEfforts() {
+  const key = modelPick.value || runOptions?.default_model;
+  const spec = runOptions?.models?.[key];
+  effortPick.replaceChildren(new Option("Default reasoning", ""));
+  for (const level of spec?.levels || []) {
+    effortPick.add(new Option(`Reasoning: ${level}`, level));
+  }
+  if (spec) effortPick.value = (!modelPick.value && runOptions.default_reasoning) || spec.default;
+}
+modelPick.onchange = updateEfforts;
+const optionsReady = fetch("/api/run-options").then(async res => {
+  if (res.ok) {
+    runOptions = await res.json();
+    if (runOptions.default_model) modelPick.options[0].text = `Default: ${runOptions.default_model}`;
+    updateEfforts();
+  }
+}).catch(() => {}); // Older supervisors still support their own defaults.
+
 document.querySelector("#ask").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const instruction = promptEl.value.trim();
@@ -595,7 +617,7 @@ document.querySelector("#ask").addEventListener("submit", async (ev) => {
   const res = await fetch("/api/tasks", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ instruction, model: model || null }),
+    body: JSON.stringify({ instruction, model: model || null, reasoning: effortPick.value || null, run_mode: "free_prompt" }),
   });
   const body = await res.json();
   if (!res.ok) {
@@ -721,14 +743,14 @@ function setMode(next) {
   if (next !== "replay") stopPlayback();
 }
 
-function showLive() {
+function showLive(restorePrompt = true) {
   setMode("live");
   viewNote.hidden = false;
   viewNote.textContent = viewNoteText;
   for (const cam of Object.values(liveCameras)) cam.arm();
   eventsEl.replaceChildren();
   if (source) source.close();
-  restore();
+  restore(restorePrompt);
   refreshScene().catch(() => {});
   refreshPerception().catch(() => {});
 }
@@ -775,6 +797,25 @@ async function showHistory() {
     historyItems.appendChild(row);
   }
 }
+
+document.querySelector("#benchmark").ontoggle = async ev => {
+  if (!ev.target.open) return;
+  const list = document.querySelector("#benchmark-attempts");
+  list.textContent = "Loading recorded attempts…";
+  try {
+    const res = await fetch("/api/benchmark");
+    if (!res.ok) throw new Error();
+    const { attempts, unreadable } = await res.json();
+    list.replaceChildren();
+    for (const a of attempts) {
+      const li = document.createElement("li");
+      li.textContent = `${a.trial_id} · seed ${a.seed} · ${a.attempt} · ${a.model_configuration} · runtime ${a.runtime_status} · ${a.evaluation_result} · ${a.termination_reason || "unknown"}`;
+      list.appendChild(li);
+    }
+    if (!attempts.length) list.textContent = "No recorded attempts in artifacts/evaluation/trials.";
+    if (unreadable) list.append(` ${unreadable} unreadable record(s).`);
+  } catch { list.textContent = "Recorded attempts unavailable."; }
+};
 
 function stopPlayback() {
   if (!replay) return;
@@ -966,6 +1007,24 @@ async function openReplay(id) {
   };
   setMode("replay");
   showTrial(info);
+  const config = info.configuration;
+  const draft = document.querySelector("#repeat-draft");
+  document.querySelector("#run-config").textContent = JSON.stringify({
+    configuration: config || "Not recorded", usage: info.usage, totals: info.runtime_totals
+  }, null, 2);
+  await optionsReady;
+  const canRepeat = info.source === "session" && config?.run_mode === "free_prompt" &&
+    runOptions?.models?.[config.model_choice]?.levels.includes(config.reasoning_level);
+  draft.textContent = canRepeat ? "Reuse prompt, model and reasoning" : "Copy displayed prompt only";
+  draft.disabled = !info.prompt;
+  draft.onclick = () => {
+    showLive(false);
+    promptEl.value = info.prompt;
+    modelPick.value = canRepeat ? config.model_choice : "";
+    updateEfforts();
+    if (canRepeat) effortPick.value = config.reasoning_level;
+    promptEl.focus();
+  };
   document.querySelector("#replay-event").textContent = "No recorded event at this time.";
   document.querySelector("#replay-frame").textContent = "No frame at this time.";
   viewNote.hidden = info.replay === "full";

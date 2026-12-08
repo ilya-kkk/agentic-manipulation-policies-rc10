@@ -18,14 +18,11 @@ SECRET_WORD = ("key", "token", "secret", "authorization", "password", "credentia
 def scrub_text(text):
     if not isinstance(text, str):
         return text
-    parts = []
-    for token in text.split():
-        lowered = token.lower()
-        if lowered.startswith("sk-") or lowered.startswith("bearer") or "api_key" in lowered:
-            parts.append("[redacted]")
-        else:
-            parts.append(token)
-    return " ".join(parts)
+    # Keep meaningful whitespace in recorded prompts and Python snippets.
+    text = re.sub(r"\bbearer\s+\S+", "[redacted]", text, flags=re.IGNORECASE)
+    return re.sub(r"\S+", lambda m: "[redacted]" if
+                  m[0].lower().startswith(("sk-", "bearer")) or "api_key" in m[0].lower()
+                  else m[0], text)
 
 
 def scrub(value, limit=4000):
@@ -35,6 +32,10 @@ def scrub(value, limit=4000):
     if isinstance(value, dict):
         out = {}
         for key, item in list(value.items())[:40]:
+            if (key in {"input_tokens", "output_tokens", "thinking_tokens", "cache_read_tokens"}
+                    and type(item) is int):
+                out[key] = item
+                continue
             if any(word in str(key).lower() for word in SECRET_WORD):
                 continue
             if key in {"blobs", "image", "images_b64"}:
@@ -218,7 +219,8 @@ def episode_meta(path):
         "id": path.name,
         "source": "episode",
         "prompt": scrub(raw.get("instruction") or "", 2000),
-        "model": None,
+        "configuration": raw.get("configuration"),
+        "model": (raw.get("configuration") or {}).get("model_choice"),
         "status": status,
         "session_status": status,
         "started": started,
@@ -237,6 +239,28 @@ class Library:
         self.root = Path(root)
         self.sessions = self.root / "sessions"
         self.episodes = self.root / "episodes"
+
+    def benchmark(self):
+        """Read the offline evaluator's individual attempts, including failed repeats.
+
+        The manifest's model_configuration describes its last batch, which need
+        not match earlier attempts. Never infer a score from process completion.
+        """
+        root = self.root / "evaluation" / "trials"
+        attempts, unreadable = [], 0
+        for path in sorted(root.glob("*/attempt-*.json")):
+            try:
+                row = json.loads(path.read_text())
+                if not isinstance(row, dict):
+                    raise ValueError("invalid trial")
+                fields = ("trial_id", "scene_id", "seed", "model_configuration", "runtime_status",
+                          "termination_reason", "evaluation_result", "failure_categories")
+                attempt = {k: scrub(row.get(k)) for k in fields}
+                attempt["evaluation_result"] = attempt["evaluation_result"] or "not_evaluated"
+                attempts.append({**attempt, "attempt": path.stem})
+            except (OSError, ValueError):
+                unreadable += 1
+        return {"attempts": attempts, "unreadable": unreadable}
 
     def _check(self, session_id):
         if not SESSION_ID.fullmatch(session_id or ""):
@@ -341,7 +365,7 @@ class Library:
             source = "episode"
             replay = "log"
             error = meta["error"]
-            model = None
+            model = meta.get("model")
             ended = meta["ended"]
             elapsed = meta["elapsed_s"]
         duration = self._duration(path, started)
@@ -354,7 +378,9 @@ class Library:
             "evaluation_result": trial["evaluation_result"],
             "trial": trial,
             "agent_report": trial["agent_report"], "runtime_totals": meta.get("runtime_totals"),
-            "configuration": meta.get("configuration"),
+            "configuration": scrub(meta.get("configuration")),
+            "usage": {k: meta.get(k) for k in ("input_tokens", "output_tokens", "thinking_tokens",
+                                                "cache_read_tokens", "cost_usd")},
             "final_episode": meta.get("final_episode"), "limit": meta.get("limit"),
             "motion": motion_spans(path) if replay == "full" else [],
         }

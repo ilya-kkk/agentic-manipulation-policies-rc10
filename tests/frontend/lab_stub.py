@@ -63,6 +63,11 @@ class LabStub:
                     self._json(200, {"ok": True})
                 elif path == "/tasks/active":
                     self._json(200, {"task": None})
+                elif path == "/run-options":
+                    self._json(200, {"default_model": "qwen3.8-flash", "models": {
+                        "qwen3.8-flash": {"levels": ["low", "xhigh"], "default": "xhigh"},
+                        "gemini-4-argon": {"levels": ["low", "medium", "high"], "default": "high"},
+                    }})
                 elif path == "/api/dashboard/telemetry":
                     cameras = {
                         name: {"fps": 0.0, "fresh": False, "width": 1, "height": 1, "has_depth": False, "age_s": None}
