@@ -14,6 +14,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+# The pinned bwrap sandbox shares named subdirectories, not newly created
+# top-level entries in its synthetic episode cwd.
+EVENT_PATH = "tmp/composite-events.jsonl"
 sys.path.insert(0, str(ROOT))
 from rc10_evals.metrics import container_deviation
 from rc10_evals.reset import confirm_pose_samples
@@ -98,14 +101,16 @@ class Attempt:
         return (int(log.read_text()) if offset is None else
                 [json.loads(line) for line in log.read_text().splitlines() if line])
 
-    def sdk(self, label, program):
+    def sdk(self, label, program, *, live=True):
         base = (ROOT / "tests/test_sdk_patch.py").read_text().split('if __name__ == "__main__":')[0]
-        source = (base + "\nprint('SDK sha256', verify(), flush=True)\nwith episode_kernel(True) as (kernel, version):\n"
+        source = (base + f"\nprint('SDK sha256', verify(), flush=True)\nwith episode_kernel({live!r}) as (kernel, version):\n"
                   + "    print('amp1_basic', version, flush=True)\n"
                   + f"    try:\n        run(kernel, {label!r}, {program!r}, timeout_s=450)\n"
-                  + "    finally:\n        events = kernel.episode_dir / 'composite-events.jsonl'\n"
+                  + f"    finally:\n        events = kernel.episode_dir / {EVENT_PATH!r}\n"
                   + "        if events.is_file():\n            for line in events.read_text().splitlines():\n"
-                  + "                print('FIXTURE_JSON '+line, flush=True)\n")
+                  + "                print('FIXTURE_JSON '+line, flush=True)\n"
+                  + ("    if not events.is_file() or not events.stat().st_size:\n"
+                     "        raise RuntimeError('missing sandbox event journal')\n" if label == "sdk" else ""))
         self.command(label, ["amp-agent", "python", "-"], source, timeout=525)
 
     @contextmanager
@@ -266,7 +271,7 @@ def attempt(directory, case, seed, variant=None):
         row["runtime"] = "failed"
         program = (HERE / "composite_program.py").read_text()
         with fixture.watch(target, offset):
-            fixture.sdk("sdk", program + f"\nEVENT_FILE = 'composite-events.jsonl'\nexercise(ep, {case!r}, {variant!r})\n")
+            fixture.sdk("sdk", program + f"\nEVENT_FILE = {EVENT_PATH!r}\nexercise(ep, {case!r}, {variant!r})\n")
         row["runtime"] = "completed"
     except Exception:
         row["errors"].append(traceback.format_exc())

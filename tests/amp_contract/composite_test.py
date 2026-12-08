@@ -10,6 +10,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
+
 import composite_trials as trials
 
 
@@ -50,9 +52,9 @@ class FixtureTests(unittest.TestCase):
                 return {"ok": True, "last_chunk": {"kind": "execute", "status": "done"},
                         "observation": {**self.observe(), "held": {"state": "HOLDING_CONFIRMED"}}}
 
-            def gripper(self, closed):
+            def gripper(self, closed, duration=1.):
                 prior = self.executed[-1][-1] if self.executed else {"pose": self.observe()["robot"]["tcp_pose"]}
-                self.executed.append([{**prior, "t": 1., "gripper": int(closed)}])
+                self.executed.append([{**prior, "t": duration, "gripper": int(closed)}])
                 return {"ok": True, "last_chunk": {"kind": "gripper", "status": "done"},
                         "observation": {**self.observe(), "held": {"state": "GRASP_CANDIDATE"}}}
 
@@ -68,6 +70,48 @@ class FixtureTests(unittest.TestCase):
             t += rows[0]["t"]
             flattened.append({**rows[0], "t": t})
         self.assertEqual(flattened, b.executed[0])
+
+    def test_split_contact_links_and_issue_localization(self):
+        helpers = types.ModuleType("robolab_harness.geometry")
+        helpers.top_down = lambda pt, yaw: [*pt, 1, 0, 0, 0]
+        helpers.waypoint = lambda t,pose,gripper: {"t": t}
+        with patch.dict(sys.modules, {"robolab_harness.geometry": helpers}):
+            ns = runpy.run_path(str(trials.HERE / "composite_program.py"))
+        grasp, hover = np.array([.5, .2, .4]), np.array([.5, .2, .5])
+        at = lambda p: [*p, 1, 0, 0, 0]
+        rows = [(1., at(hover), 0)]*4
+        from unittest.mock import Mock
+        ep = Mock()
+        issue = {"kind": "collision", "waypoint": 2, "contacts": [
+            {"link": "col:cube", "obstacle": "right_finger_pad", "moveit_depth_m": .003}]}
+        ep.preview.return_value = {"ok": False, "plan_id": None, "issues": [issue]}
+        with contextlib.redirect_stdout(io.StringIO()):
+            ns["negative"](ep, "invalid-closed", {}, rows, at, 0, "cube", grasp, hover)
+            for other in ({"waypoint": 1}, {"kind": "planning_error"}, {"contacts": [
+                    {"link": "left_finger_pad", "obstacle": "other"}]}):
+                ep.preview.return_value["issues"] = [{**issue, **other}]
+                with self.assertRaises(RuntimeError):
+                    ns["negative"](ep, "invalid-closed", {}, rows, at, 0, "cube", grasp, hover)
+
+    def test_selects_path_through_descent_and_retimes_only_timing(self):
+        from unittest.mock import Mock
+        helpers = types.ModuleType("robolab_harness.geometry")
+        helpers.top_down = lambda p, yaw: [*p, yaw]
+        helpers.waypoint = lambda t,p,gripper: {"t": t, "pos": p}
+        with patch.dict(sys.modules, {"robolab_harness.geometry": helpers}):
+            ns = runpy.run_path(str(trials.HERE / "composite_program.py"))
+        ep = Mock()
+        ep.preview.side_effect = [
+            {"ok": False, "issues": [{"kind": "collision"}]},
+            {"ok": False, "issues": [{"kind": "velocity"}], "min_duration": 18.},
+            {"ok": True}]
+        with contextlib.redirect_stdout(io.StringIO()):
+            rows, yaw = ns["approach_rows"](ep, [1]*7, [1,2,3], [1,2,3.1], check_descent=True)
+        self.assertEqual(yaw, 90)
+        self.assertEqual(rows[-1][1][:3], [1,2,3])
+        self.assertAlmostEqual(sum(d for d,_,_ in rows), 19.8)
+        ep.execute.assert_not_called()
+        ep.ik.assert_not_called()
 
     def row(self, case):
         return {"case": case, "runtime": "completed", "errors": [], "target": "cube_red",

@@ -10,6 +10,7 @@ running the integrated software.
 ```bash
 cd /tmp/rc-composite-trials
 python3 tests/amp_contract/composite_test.py                 # offline only
+python3 tests/amp_contract/composite_sdk_offline.py          # installed SDK/bwrap; synthetic routes only
 python3 tests/amp_contract/composite_trials.py --cases AB --seeds 1
 python3 tests/amp_contract/composite_trials.py --cases ABCDEFG --seeds 1
 ```

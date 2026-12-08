@@ -126,7 +126,9 @@ def stop_during(ep, p, phase, start, grasp, bin_xy):
 
 def negative(ep, name, obs, rows, at, yaw, cube_id, grasp, hover):
     """Prove the *specified* contact was rejected, not a prior IK/timing failure."""
-    fingers = {"left_finger", "right_finger"}
+    # MoveIt reports URDF link names: each finger now has distinct rigid
+    # backing and pad bodies. Either is forbidden for these negative paths.
+    fingers = {"left_finger", "right_finger", "left_finger_pad", "right_finger_pad"}
     target = "col:" + cube_id
     axis = np.asarray(at(grasp)[3:])
     # Tool Y (closing axis) from the authored WXYZ quaternion.
@@ -194,6 +196,36 @@ def negative(ep, name, obs, rows, at, yaw, cube_id, grasp, hover):
     raise RuntimeError(f"No localized {name} rejection at the requested contact")
 
 
+def approach_rows(ep, current, grasp, hover, *, check_descent):
+    # A previous seed-1 trace reached the hover diagonally (-45) and rotated
+    # there to 0; all four face-aligned straight-line approaches were refused.
+    # This is an ordering hint only. Use this trial's measurements and preview.
+    pairs = ((-45, 0), (90, 90), (-90, -90), (0, 0), (180, 180),
+             (45, 0), (-135, -90), (135, 90))
+    for approach_yaw, yaw in pairs:
+        approach = [(7., top_down(hover, approach_yaw), 0)]
+        if approach_yaw != yaw:
+            step = 15 if yaw > approach_yaw else -15
+            approach.extend((3., top_down(hover, a), 0) for a in range(approach_yaw+step, yaw+step, step))
+        # A standalone IK seed may reject a usable elbow branch. The Cartesian
+        # validator instead seeds every sample from the preceding actual solution.
+        open_rows = [(1., current, 0), *approach]
+        if check_descent:
+            open_rows.append((4., top_down(grasp, yaw), 0))
+        p = preview(ep, "approach-check", open_rows)
+        if p.get("ok"):
+            return open_rows, yaw
+        issues = p.get("issues") or []
+        seconds = sum(t for t, _, _ in open_rows)
+        minimum = p.get("min_duration")
+        if (minimum is not None and seconds < minimum <= 2*seconds
+                and issues and all(i.get("kind") == "velocity" for i in issues)):
+            scaled = [(d*(1.1*minimum/seconds), pose, cmd) for d,pose,cmd in open_rows]
+            if preview(ep, "approach-retimed", scaled).get("ok"):
+                return scaled, yaw
+    raise RuntimeError("no checked face-aligned path through the observed approach waypoints")
+
+
 def exercise(ep, case, variant=None):
     obs = ep.observe()
     current = list(obs["robot"]["tcp_pose"])
@@ -201,36 +233,22 @@ def exercise(ep, case, variant=None):
     grasp = (cube_lo + cube_hi) / 2
     grasp[2] = max(grasp[2], cube_lo[2] + .016)
     hover = grasp + [0, 0, .10]
-    for approach_yaw, yaw in ((90, 90), (-90, -90), (0, 0), (180, 180),
-                              (-45, 0), (45, 0), (-135, -90), (135, 90)):
-        ik = ep.ik(top_down(grasp, yaw), max=6)
-        if not ik.get("reachable") or not any(
-                s["pos_err_mm"] <= 5 and s["rot_err_deg"] <= 3 for s in ik["solutions"]):
-            continue
-        approach = [(9., top_down(hover, approach_yaw), 0)]
-        if approach_yaw != yaw:
-            step = 15 if yaw > approach_yaw else -15
-            approach.extend((3., top_down(hover, a), 0) for a in range(approach_yaw+step, yaw+step, step))
-        approach_plan = preview(ep, "approach-check", approach)
-        if approach_plan.get("ok"):
-            break
-    else:
-        raise RuntimeError("no checked approach for a face-aligned grasp")
+    open_rows, yaw = approach_rows(ep, current, grasp, hover, check_descent=case not in ("D","E"))
 
     def at(xyz):
         return top_down(xyz, yaw)
 
     lift = grasp + [0, 0, .055]
-    rows = [(1., current, 0), *approach, (4., at(grasp), 0), (1., at(grasp), 1), (4., at(lift), 1)]
+    rows = [*open_rows, (1., at(grasp), 1), (4., at(lift), 1)]
     if case == "E":
         # Deliberately close above the object, then test the measured outcome.
-        p = preview(ep, "miss", [*approach, (1., at(hover), 1)])
+        p = preview(ep, "miss", [*open_rows, (1., at(hover), 1)])
         after = execute(ep, "miss", p)
         if (after.get("held") or {}).get("state") != "CLOSED_EMPTY":
             raise RuntimeError("missed grasp reported a candidate or hold")
         return
     if case == "D":
-        negative(ep, variant, obs, rows, at, yaw, cube_id, grasp, hover)
+        negative(ep, variant, obs, [*open_rows, (4., at(grasp), 0), *rows[-2:]], at, yaw, cube_id, grasp, hover)
         return
     if case in ("C", "F", "G"):
         _, lo, hi = detect(obs, "green", container=True)
@@ -245,11 +263,11 @@ def exercise(ep, case, variant=None):
     if case == "A":
         for i, row in enumerate(rows):
             if i == 0:
-                opened = completed(ep.gripper(False), "gripper")
+                opened = completed(ep.gripper(False, duration=row[0]), "gripper")
                 if opened["robot"]["gripper_gap_m"] < .049:
                     raise RuntimeError("separate open did not reach measured opening")
             elif i == len(rows)-2:
-                after = completed(ep.gripper(True), "gripper")
+                after = completed(ep.gripper(True, duration=row[0]), "gripper")
                 if (after.get("held") or {}).get("state") != "GRASP_CANDIDATE":
                     raise RuntimeError("separate close lacked a measured grasp candidate")
             else:
