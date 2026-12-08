@@ -47,7 +47,7 @@ from .gripper import (
 )
 from .gripper_backend import SimGripperBackend
 from .gripper_model import (
-    DEFAULT_FORCE_N, FINGER_VELOCITY_M_S, HELD_BELOW, STROKE_M, normalized_reading,
+    CLOSED_EMPTY_READING, DEFAULT_FORCE_N, FINGER_VELOCITY_M_S, HELD_BELOW, STROKE_M, normalized_reading,
 )
 from .motion import activity_after_stop, below_resolution_message, classify_motion, confirm_stop, fresh_joint_window
 from .planning_scene import PlanningSceneSynchronizer, UNSET
@@ -2197,7 +2197,7 @@ def embodiment(arm, workspace_box):
         "end_effectors": [{
             "name": "gripper", "arm": "arm", "closing_axis": "y", "approach_axis": "z",
             "gripper": {"kind": "parallel", "model": "pgc_140_50", "stroke_m": STROKE_M,
-                        "max_width_m": STROKE_M, "closed_empty": 1.0, "held_below": HELD_BELOW,
+                        "max_width_m": STROKE_M, "closed_empty": CLOSED_EMPTY_READING, "held_below": HELD_BELOW,
                         "tip_reach_m": {"open": 0.011, "closing": 0.011}},
         }],
         "workspace": {"support": "table", "box": workspace_box},
