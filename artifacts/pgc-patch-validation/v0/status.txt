@@ -1,0 +1,9 @@
+## review/pgc-measured-motion-6bb2807...origin/review/pgc-measured-motion-6bb2807
+ M artifacts/amp-fidelity/collision-live.log
+ M artifacts/amp-fidelity/openrouter-protocol.log
+ M artifacts/amp-fidelity/preflight.json
+ M artifacts/amp-fidelity/ros-live.log
+ M artifacts/amp-fidelity/sdk-live.log
+?? artifacts/amp-fidelity/transfers/bin-transfer-seed-1-20261208-195606/
+?? artifacts/amp-fidelity/transfers/bin-transfer-seed-1-20261208-200818/
+?? artifacts/pgc-patch-validation/

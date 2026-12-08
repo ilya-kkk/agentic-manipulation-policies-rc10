@@ -1,0 +1,38 @@
+{
+  "tested_commit": "018e15d",
+  "branch": "review/pgc-measured-motion-6bb2807",
+  "base": "6bb28078ea5b79e0ce08c8e555ac22bf696be048",
+  "simulator": {
+    "RC10_MODE": "sim",
+    "octomap_resolution_m": 0.025,
+    "camera_cloud_padding_offset_m": 0.0175,
+    "gripper_goal_tolerance_m": {
+      "pgc_finger": 0.001,
+      "pgc_finger_mimic": 0.001
+    }
+  },
+  "gates": {
+    "V0_unit_gripper_motion": "PASS",
+    "V0_unit_gripper": "PASS",
+    "V0_unit_composite": "PASS",
+    "V0_motion_suite": "NOT TESTED",
+    "V1_ready_pose_octomap": "PASS",
+    "V1_five_sdk_cycles": "NOT TESTED",
+    "V1_sdk_live_partial": "FAIL",
+    "V2_empty_close": "FAIL",
+    "V2_ten_cycles": "NOT TESTED",
+    "V3_centered_grasp": "NOT TESTED",
+    "V4_composite_suite": "NOT TESTED",
+    "V5_preflight": "NOT TESTED"
+  },
+  "first_blocker": {
+    "command": "ep.gripper(True)",
+    "http": "409 api/gripper",
+    "controller_status": 6,
+    "error_code": -5,
+    "meaning": "goal tolerance violated",
+    "pgc_finger_m": 9.972946359647934e-05,
+    "pgc_finger_mimic_m": 0.0250000000000127,
+    "asymmetry_m": 0.02490027053641622
+  }
+}
