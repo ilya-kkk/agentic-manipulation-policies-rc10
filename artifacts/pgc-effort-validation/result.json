@@ -1,0 +1,24 @@
+{
+  "tested_commit": "fab08af",
+  "branch": "review/pgc-measured-motion-6bb2807",
+  "stock_libdart_sha256": "cb4f008188d1ea13cba9b43470c9d46cf819e8df0e4fdc818fa1e4f81b396426",
+  "gates": {
+    "T0_unit": "PASS",
+    "T0_effort_fixture": "PASS",
+    "T0_follower": "PASS",
+    "T1_sdk_live": "PASS",
+    "T1_ten_cycles": "NOT TESTED",
+    "T1_five_sdk_cycles": "NOT TESTED",
+    "T2_contact_and_preflight": "NOT TESTED"
+  },
+  "effort_fixture_exit": 0,
+  "sdk_live_exit": 0,
+  "loaded_command_interface": "effort",
+  "gains": {"p": 2000.0, "d": 2.0, "i": 0.0, "u_clamp_max_n": 20.0},
+  "measured": {
+    "pgc_finger_min_m": -2.220855354001863e-13,
+    "pgc_finger_mimic_min_m": 0.0004427456633311005,
+    "peak_speed_m_s": 0.03570000015953517,
+    "peak_pid_output_n": {"pgc_finger": 4.356647587735817, "pgc_finger_mimic": 4.807138016038982}
+  }
+}
