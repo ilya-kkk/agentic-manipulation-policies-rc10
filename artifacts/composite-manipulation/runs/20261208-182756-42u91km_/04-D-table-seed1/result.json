@@ -1,0 +1,64 @@
+{
+  "case": "D",
+  "variant": "table",
+  "seed": 1,
+  "target": "cube_red",
+  "runtime": "not_started",
+  "verdict": "not_evaluated",
+  "errors": [
+    "Traceback (most recent call last):\n  File \"/home/user/Documents/ChatGPT/rc10_amp/tests/amp_contract/composite_trials.py\", line 259, in attempt\n    fixture.sdk(\"reset-robot\", RESET)\n  File \"/home/user/Documents/ChatGPT/rc10_amp/tests/amp_contract/composite_trials.py\", line 109, in sdk\n    self.command(label, [\"amp-agent\", \"python\", \"-\"], source, timeout=525)\n  File \"/home/user/Documents/ChatGPT/rc10_amp/tests/amp_contract/composite_trials.py\", line 78, in command\n    subprocess.run(args, cwd=ROOT, input=source, text=True, stdout=out,\n  File \"/usr/lib/python3.12/subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['docker', 'compose', '-p', 'rc10_amp', 'exec', '-T', 'amp-agent', 'python', '-']' returned non-zero exit status 1.\n"
+  ],
+  "final": {
+    "outcome": {
+      "object_position_m": [
+        0.59,
+        -0.23,
+        0.31999919155517154
+      ],
+      "object_orientation_xyzw": [
+        5.447671655533661e-18,
+        1.086813060863727e-18,
+        -1.5502516127427228e-18,
+        1.0
+      ],
+      "tcp_position_m": [
+        0.5901455095916535,
+        -0.2302650147826632,
+        0.3206569701376003
+      ],
+      "finger_gap_m": 0.05147153971369329
+    },
+    "settled_samples": 11,
+    "settled_s": 0.6
+  },
+  "robot_after": {
+    "q": [
+      -0.6360222642019752,
+      -0.37408186986505565,
+      1.4770132272346286,
+      -2.8612975564713956,
+      1.5708060709930833,
+      -0.6360050346103606
+    ],
+    "ready_q": [
+      0.0,
+      -0.45,
+      0.75,
+      0.0,
+      0.4,
+      0.0
+    ],
+    "fingers": [
+      0.024911798624386493,
+      0.024859741121710043
+    ],
+    "tcp": [
+      0.5901455095916535,
+      -0.2302650147826632,
+      0.3206569701376003
+    ],
+    "ready_open": false
+  },
+  "goals": null,
+  "elapsed_seconds": 15.546
+}

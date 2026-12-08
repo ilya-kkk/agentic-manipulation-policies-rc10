@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "<stdin>", line 385, in <module>
+  File "<stdin>", line 94, in run
+RuntimeError: sensor-driven transfer failed: Traceback (most recent call last):
+  File "<cell 1>", line 239, in <module>
+    print(json.dumps(transfer(ep, globals().get("target_color", "red"))), flush=True)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<cell 1>", line 24, in transfer
+    ep.home()
+  File "/tmp/rc10-sdk-contract-zcpg89dh/sdk/robolab_harness/_trace.py", line 188, in wrapper
+    result = fn(*args, **kw)
+             ^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-zcpg89dh/sdk/robolab_harness/client.py", line 731, in home
+    r = self._post("api/home", {"duration": float(duration)})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-zcpg89dh/sdk/robolab_harness/client.py", line 379, in _post
+    reply = self._request("POST", path, body, **kw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-zcpg89dh/sdk/robolab_harness/client.py", line 362, in _request
+    raise cls(str(msg), e.code, path, reply) from None
+robolab_harness.client.HarnessError: MoveIt error 99999:  [400 api/home]
+

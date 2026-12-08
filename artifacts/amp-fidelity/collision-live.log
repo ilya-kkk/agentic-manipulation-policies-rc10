@@ -1,1 +1,2 @@
-{"empty": [true, true], "held": [false], "ignore": [true], "contacts": [["fixture_left_wall", "fixture_payload"], ["fixture_right_wall", "fixture_payload"]], "live_scene_unchanged": true, "q": [0.31008206622474765, -0.4500602199099444, 0.7499801139648247, -8.183578513196395e-05, 0.3999432003749418, -8.987468572787902e-05]}
+{"empty": [true, true], "held": [false], "ignore": [true], "contacts": [["fixture_left_wall", "fixture_payload"], ["fixture_right_wall", "fixture_payload"]], "live_scene_unchanged": true, "q": [0.3099025216639507, -0.4499429947255063, 0.7499253830028729, -5.0586268505067186e-05, 0.3999716134046476, 1.7491703988936294e-05]}
+The following exception was never retrieved: cannot use Destroyable because destruction was requested

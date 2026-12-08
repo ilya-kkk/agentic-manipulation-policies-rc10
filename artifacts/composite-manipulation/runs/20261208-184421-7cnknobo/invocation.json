@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "/home/user/Documents/ChatGPT/rc10_amp/tests/amp_contract/composite_trials.py",
+    "--cases",
+    "A",
+    "--seeds",
+    "1",
+    "--output",
+    "/home/user/Documents/ChatGPT/rc10_amp/artifacts/composite-manipulation/runs"
+  ],
+  "fixture_commit": "653e0748211ca8d0d546917e527ce05b8c8fe76d",
+  "compose_project": "rc10_amp"
+}

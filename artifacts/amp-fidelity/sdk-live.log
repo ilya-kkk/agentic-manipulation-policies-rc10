@@ -1,34 +1,26 @@
 amp1_basic version 7, sandbox SDK SHA-256 5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963
 PASS sandbox SDK hash
-{"camera_names": ["j1_mount", "scene", "wrist"], "cloud_points": 9370, "objects": ["obj1", "obj2", "obj3", "obj4"], "perception_notes": ["0 robot points removed", "4 objects from 437204 points in 653 ms", "Apple perception revision 1 freshness ok pin d887c5f2accb258a633cd6d3db308adc677a7a27."]}
+{"camera_names": ["j1_mount", "scene", "wrist"], "cloud_points": 9355, "objects": ["obj1", "obj2", "obj3", "obj4"], "perception_notes": ["0 robot points removed", "4 objects from 437204 points in 740 ms", "Apple perception revision 1 freshness ok pin d887c5f2accb258a633cd6d3db308adc677a7a27."]}
 PASS cameras, Apple perception and isolation
-{"ik": {"ok": true, "reachable": true, "solutions": [{"q": [1.1886002537840201e-17, -6.321890953238291e-15, 5.761070374310649e-14, -3.880731769369379e-13, -1.3865638238269667e-15, -2.677634511205025e-12], "pos_err_mm": 0.0, "rot_err_deg": 0.0, "limit_margin_rad": 3.1415, "singular": true, "dist_from_seed_rad": 0.0}, {"q": [-0.3858759792037125, 0.03814131624780068, -0.03956833979828836, 3.1415, 0.3858267531492574, 3.074515171615898], "pos_err_mm": 273.9404, "rot_err_deg": 1.6969, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.42972}, {"q": [0.3767099900118509, -0.044011725739114174, 0.026354602282346484, -3.1416, -0.3758227530817097, -3.079320419792701], "pos_err_mm": 274.6946, "rot_err_deg": 1.4942, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.43144}, {"q": [-0.21435748587188377, 0.04422022571859713, 0.0353269730567366, 3.1415, 0.21416449923310768, -3.1416], "pos_err_mm": 279.7871, "rot_err_deg": 0.5041, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.4535}]}, "ik_batch": [{"reachable": true, "solutions": [{"q": [1.1886002537840201e-17, -6.321890953238291e-15, 5.761070374310649e-14, -3.880731769369379e-13, -1.3865638238269667e-15, -2.677634511205025e-12], "pos_err_mm": 0.0, "rot_err_deg": 0.0, "limit_margin_rad": 3.1415, "singular": true, "dist_from_seed_rad": 0.0}]}, {"reachable": false, "solutions": [{"q": [0.636252141816983, -1.006302338926542, -0.007911307137437013, -0.8005008507758434, 1.6225150112447397, 1.021952489546928], "pos_err_mm": 2777.3144, "rot_err_deg": 14.4184, "limit_margin_rad": 1.51898, "singular": false, "dist_from_seed_rad": 2.39484}]}], "check": {"ok": true, "q": [1.1886002537840201e-17, -6.321890953238291e-15, 5.761070374310649e-14, -3.880731769369379e-13, -1.3865638238269667e-15, -2.677634511205025e-12], "reachable": true, "in_limits": true, "singular": true, "collision_free": true, "contacts": [], "min_clearance_m": null, "arm_inside": {}}, "held_object": "obj1"}
+{"ik": {"ok": true, "reachable": true, "solutions": [{"q": [1.4371750317599627e-17, -6.3167806802910525e-15, 5.757900248923559e-14, -3.881475910357763e-13, -1.1697298945428541e-15, -2.799128470936156e-12], "pos_err_mm": 0.0, "rot_err_deg": 0.0, "limit_margin_rad": 3.1415, "singular": true, "dist_from_seed_rad": 0.0}, {"q": [-0.38587597977270627, 0.03814131646454831, -0.03956833950856864, 3.1415, 0.38582675371689734, 3.0745151716958667], "pos_err_mm": 273.9404, "rot_err_deg": 1.6969, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.42972}, {"q": [0.37670998331126604, -0.04401172251641183, 0.026354607496113985, -3.1416, -0.3758227463745743, -3.0793204177211946], "pos_err_mm": 274.6946, "rot_err_deg": 1.4942, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.43144}, {"q": [-0.2143574858717805, 0.044220225718877765, 0.03532697305718791, 3.1415, 0.21416449923301495, -3.1416], "pos_err_mm": 279.7871, "rot_err_deg": 0.5041, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.4535}]}, "ik_batch": [{"reachable": true, "solutions": [{"q": [1.4371750317599627e-17, -6.3167806802910525e-15, 5.757900248923559e-14, -3.881475910357763e-13, -1.1697298945428541e-15, -2.799128470936156e-12], "pos_err_mm": 0.0, "rot_err_deg": 0.0, "limit_margin_rad": 3.1415, "singular": true, "dist_from_seed_rad": 0.0}]}, {"reachable": false, "solutions": [{"q": [0.636252141816983, -1.006302338926542, -0.007911307137437013, -0.8005008507758434, 1.6225150112447397, 1.021952489546928], "pos_err_mm": 2777.3144, "rot_err_deg": 14.4184, "limit_margin_rad": 1.51898, "singular": false, "dist_from_seed_rad": 2.39484}]}], "check": {"ok": true, "q": [1.4371750317599627e-17, -6.3167806802910525e-15, 5.757900248923559e-14, -3.881475910357763e-13, -1.1697298945428541e-15, -2.799128470936156e-12], "reachable": true, "in_limits": true, "singular": true, "collision_free": true, "contacts": [], "min_clearance_m": null, "arm_inside": {}}, "held_object": "obj1"}
 PASS IK and collision checks
-FINGER after home [0.02499999999936671, 0.02500000000001269]
-FINGER after execute [0.024999999999380733, 0.0250000000000124]
-FINGER after move back [0.024999999999366883, 0.02500000000001269]
-{"chosen_plan": "8422834f362d", "other_plan": "ebad6a65c5ec", "matched_arm_samples": 21, "q_before": [8.206622474770887e-05, -0.4500602199047384, 0.7499801139481002, -8.183575362043031e-05, 0.399943200393299, -8.98746852472113e-05], "q_after_preview": [8.206622474825418e-05, -0.4500602199064456, 0.749980113950934, -8.183575362884429e-05, 0.3999432003948625, -8.987468527925505e-05], "q_after_execute": [8.200482854324737e-05, -0.46111186869113974, 0.7096204997327005, -0.029390304633516273, 0.39994312628713774, -8.932816063398847e-05], "tcp_before": [0.87121773923895, -0.07713960489736153, 1.0631800307814365, 0.651263117892031, 0.4926054864081317, 0.2754613612845155, -0.507264452207564], "tcp_after_execute": [0.8712177611188481, -0.07713960489725706, 1.0751608600104074, 0.6512631178817492, 0.4926054863986666, 0.2754613613084326, -0.5072644522169685]}
-PASS exact preview selection and measured arm motion
-FINGER before gripper [0.024999999999366883, 0.02500000000001269]
-{"open_gap_m": 0.05169999999875581, "closed_gap_m": 0.0019490699735989735, "open_fingers_m": [0.024999999998743118, 0.02500000000001269], "closed_fingers_m": [0.00011396877283602273, 0.00013510120076295096]}
 Traceback (most recent call last):
-  File "<stdin>", line 373, in <module>
-  File "<stdin>", line 367, in main
-  File "<stdin>", line 88, in run
-RuntimeError: gripper, hold, composed motion and home failed: Traceback (most recent call last):
-  File "<cell 5>", line 13, in <module>
-    holding = ep.hold(0.35)["observation"]["robot"]
-              ^^^^^^^^^^^^^
-  File "/tmp/rc10-sdk-contract-tqzfzt0j/sdk/robolab_harness/_trace.py", line 188, in wrapper
+  File "<stdin>", line 384, in <module>
+  File "<stdin>", line 378, in main
+  File "<stdin>", line 94, in run
+RuntimeError: exact preview selection and measured arm motion failed: Traceback (most recent call last):
+  File "<cell 4>", line 3, in <module>
+    ep.hold(0.5)
+  File "/tmp/rc10-sdk-contract-t0xpaa2d/sdk/robolab_harness/_trace.py", line 188, in wrapper
     result = fn(*args, **kw)
              ^^^^^^^^^^^^^^^
-  File "/tmp/rc10-sdk-contract-tqzfzt0j/sdk/robolab_harness/client.py", line 726, in hold
+  File "/tmp/rc10-sdk-contract-t0xpaa2d/sdk/robolab_harness/client.py", line 726, in hold
     r = self._post("api/hold", {"duration": float(seconds)})
         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/tmp/rc10-sdk-contract-tqzfzt0j/sdk/robolab_harness/client.py", line 379, in _post
+  File "/tmp/rc10-sdk-contract-t0xpaa2d/sdk/robolab_harness/client.py", line 379, in _post
     reply = self._request("POST", path, body, **kw)
             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/tmp/rc10-sdk-contract-tqzfzt0j/sdk/robolab_harness/client.py", line 362, in _request
+  File "/tmp/rc10-sdk-contract-t0xpaa2d/sdk/robolab_harness/client.py", line 362, in _request
     raise cls(str(msg), e.code, path, reply) from None
-robolab_harness.client.HarnessError: Collision on planned trajectory: left_finger-right_finger [400 api/hold]
+robolab_harness.client.HarnessError: Collision on planned trajectory: <octomap>-link_3 (arm, waypoint 0, t=0.000s) [400 api/hold]
 

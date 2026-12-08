@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "<stdin>", line 374, in <module>
+  File "<stdin>", line 88, in run
+RuntimeError: sensor-driven transfer failed: Traceback (most recent call last):
+  File "<cell 1>", line 222, in <module>
+    print(json.dumps(transfer(ep, globals().get("target_color", "red"))), flush=True)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<cell 1>", line 20, in transfer
+    opened = ep.observe()
+             ^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-bff32kig/sdk/robolab_harness/client.py", line 444, in observe
+    obs = self._get("api/agent/observation")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-bff32kig/sdk/robolab_harness/client.py", line 371, in _get
+    return self._request("GET", path, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-bff32kig/sdk/robolab_harness/client.py", line 362, in _request
+    raise cls(str(msg), e.code, path, reply) from None
+robolab_harness.client.HarnessError: Apple perception failed: ValueError: fresh RGB-D unavailable: "world" passed to lookupTransform argument target_frame does not exist.  [400 api/agent/observation]
+

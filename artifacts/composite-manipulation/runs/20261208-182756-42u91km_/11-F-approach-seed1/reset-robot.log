@@ -1,0 +1,22 @@
+SDK sha256 5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963
+amp1_basic 7
+Traceback (most recent call last):
+  File "<stdin>", line 388, in <module>
+  File "<stdin>", line 94, in run
+RuntimeError: reset-robot failed: Traceback (most recent call last):
+  File "<cell 1>", line 9, in <module>
+    result = cmd(*args)
+             ^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-resaf4rj/sdk/robolab_harness/_trace.py", line 188, in wrapper
+    result = fn(*args, **kw)
+             ^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-resaf4rj/sdk/robolab_harness/client.py", line 721, in gripper
+    r = self._post("api/gripper", {"closed": bool(closed), "duration": float(duration)})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-resaf4rj/sdk/robolab_harness/client.py", line 379, in _post
+    reply = self._request("POST", path, body, **kw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-resaf4rj/sdk/robolab_harness/client.py", line 362, in _request
+    raise cls(str(msg), e.code, path, reply) from None
+robolab_harness.client.HarnessError: MoveIt error 99999:  [400 api/gripper]
+

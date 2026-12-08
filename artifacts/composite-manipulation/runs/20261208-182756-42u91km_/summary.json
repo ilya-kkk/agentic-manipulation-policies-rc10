@@ -1,0 +1,121 @@
+[
+  {
+    "case": "A",
+    "variant": null,
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "B",
+    "variant": null,
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "C",
+    "variant": null,
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "D",
+    "variant": "table",
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "D",
+    "variant": "housing",
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "D",
+    "variant": "neighbor",
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "D",
+    "variant": "carried-wall",
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "D",
+    "variant": "forget",
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "D",
+    "variant": "invalid-closed",
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "E",
+    "variant": null,
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "F",
+    "variant": "approach",
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "F",
+    "variant": "close",
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "F",
+    "variant": "postgrasp",
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "F",
+    "variant": "transfer",
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "G",
+    "variant": null,
+    "seed": 1,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "G",
+    "variant": null,
+    "seed": 4,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  },
+  {
+    "case": "G",
+    "variant": null,
+    "seed": 5,
+    "runtime": "not_started",
+    "verdict": "not_evaluated"
+  }
+]

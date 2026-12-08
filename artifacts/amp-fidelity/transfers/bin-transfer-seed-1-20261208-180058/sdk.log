@@ -1,0 +1,45 @@
+AMP_TRANSFER {"stage": "detections", "cube": "obj2", "cube_aabb": [[0.5691849708309049, -0.25204417331603873, 0.30049577355384827], [0.6111453910792929, -0.20843453265147274, 0.3408181369304657]], "bin": "obj1", "bin_center": [0.6398266879485153, 0.27969006716955086, 0.33565951883792877]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 90, "position": [0.590165180955099, -0.23023935298375575, 0.42065695524215696], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.792", "status": "FAIL", "waypoint": 0, "phase": "kinematics", "t": 5.5440000000000005}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": -90, "position": [0.590165180955099, -0.23023935298375575, 0.42065695524215696], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "joint jump at waypoint 0, fraction 0.306", "status": "FAIL", "waypoint": 0, "phase": "kinematics", "t": 2.142}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 0, "position": [0.590165180955099, -0.23023935298375575, 0.42065695524215696], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.833", "status": "FAIL", "waypoint": 0, "phase": "kinematics", "t": 5.8309999999999995}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 180, "position": [0.590165180955099, -0.23023935298375575, 0.42065695524215696], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "joint jump at waypoint 0, fraction 0.319", "status": "FAIL", "waypoint": 0, "phase": "kinematics", "t": 2.233}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 45, "position": [0.590165180955099, -0.23023935298375575, 0.42065695524215696], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.819", "status": "FAIL", "waypoint": 0, "phase": "kinematics", "t": 5.733}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": -45, "position": [0.590165180955099, -0.23023935298375575, 0.42065695524215696], "ok": true, "plan_id": "23082d87c011", "issues": []}
+AMP_TRANSFER {"stage": "approach", "plan_id": "23082d87c011", "tcp": [0.5901653424771752, -0.230239264953487, 0.420657324593912, 5.647148812619008e-07, -0.38268298324791344, 0.9238797185413071, -4.3988415382674447e-07], "fingers": [0.025000000000001098, 0.024999999930871698], "held": {"object": null, "candidate": null, "state": "UNKNOWN", "reason": "UNKNOWN"}, "revision": 4}
+AMP_TRANSFER {"stage": "preview", "move": "align", "yaw": -30, "position": [0.5901653424771752, -0.230239264953487, 0.420657324593912], "ok": true, "plan_id": "97389c5193fb", "issues": []}
+AMP_TRANSFER {"stage": "align", "plan_id": "97389c5193fb", "tcp": [0.5901653424785427, -0.2302392649544306, 0.42065732458760347, 4.111201591002159e-13, -0.499999999999964, 0.8660254037844595, -6.825636948279408e-13], "fingers": [0.02500000000000115, 0.02499999992575595], "held": {"object": null, "candidate": null, "state": "UNKNOWN", "reason": "UNKNOWN"}, "revision": 5}
+AMP_TRANSFER {"stage": "preview", "move": "align", "yaw": -15, "position": [0.5901653424785427, -0.2302392649544306, 0.42065732458760347], "ok": true, "plan_id": "8e61814e2f52", "issues": []}
+AMP_TRANSFER {"stage": "align", "plan_id": "8e61814e2f52", "tcp": [0.5901653424798892, -0.230239264954846, 0.42065732458128474, 2.848389851182021e-13, -0.6087134906537134, 0.7933901223837939, -8.23666064246979e-13], "fingers": [0.025000000000001132, 0.024999999923104112], "held": {"object": null, "candidate": null, "state": "UNKNOWN", "reason": "UNKNOWN"}, "revision": 6}
+AMP_TRANSFER {"stage": "preview", "move": "align", "yaw": 0, "position": [0.5901653424798892, -0.230239264954846, 0.42065732458128474], "ok": true, "plan_id": "80c9416bf445", "issues": []}
+Traceback (most recent call last):
+  File "<stdin>", line 374, in <module>
+  File "<stdin>", line 88, in run
+RuntimeError: sensor-driven transfer failed: Traceback (most recent call last):
+  File "<cell 1>", line 222, in <module>
+    print(json.dumps(transfer(ep, globals().get("target_color", "red"))), flush=True)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<cell 1>", line 132, in transfer
+    if not any(turn(face) for face in faces):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<cell 1>", line 132, in <genexpr>
+    if not any(turn(face) for face in faces):
+               ^^^^^^^^^^
+  File "<cell 1>", line 127, in turn
+    obs = dispatch(aligned, "align")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<cell 1>", line 81, in dispatch
+    reply = ep.execute(preview)
+            ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-b4xj18l4/sdk/robolab_harness/_trace.py", line 188, in wrapper
+    result = fn(*args, **kw)
+             ^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-b4xj18l4/sdk/robolab_harness/client.py", line 691, in execute
+    r = self._post("api/plan/execute", {"plan_id": plan_id})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-b4xj18l4/sdk/robolab_harness/client.py", line 379, in _post
+    reply = self._request("POST", path, body, **kw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-b4xj18l4/sdk/robolab_harness/client.py", line 362, in _request
+    raise cls(str(msg), e.code, path, reply) from None
+robolab_harness.client.HarnessError: Scene changed since planning: octomap; arm stopped at tcp [0.590, -0.230, 0.421] [409 api/plan/execute]
+
