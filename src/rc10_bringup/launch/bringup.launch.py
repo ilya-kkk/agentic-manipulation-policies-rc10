@@ -29,7 +29,7 @@ def setup(context):
         tcp_xyz = '0 0 0.1235'
         semantic = config / 'rc10.srdf'
         execution = config / 'moveit_controllers.yaml'
-        controllers = config / 'controllers.yaml'
+        controllers = config / ('controllers_pgc_effort.yaml' if sim else 'controllers.yaml')
     else:
         raise RuntimeError(f'unknown tool {tool}')
     perception = Path(share('rc10_perception')) / 'config'
@@ -37,7 +37,8 @@ def setup(context):
     builder = (MoveItConfigsBuilder('rc10', package_name='rc10_moveit_config')
                .robot_description(file_path=urdf, mappings={
                    'mode': mode, 'tool_file': str(tool_file), 'tcp_xyz': tcp_xyz,
-                   'controllers_file': str(controllers)})
+                   'controllers_file': str(controllers),
+                   'pgc_drive': 'effort' if sim and tool == 'pgc' else 'position'})
                .robot_description_semantic(file_path=str(semantic))
                .planning_pipelines(pipelines=['ompl', 'pilz_industrial_motion_planner'])
                .trajectory_execution(file_path=str(execution))

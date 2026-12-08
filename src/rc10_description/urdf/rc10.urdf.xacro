@@ -1,5 +1,8 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rc10">
   <xacro:arg name="mode" default="mock"/>
+  <!-- Explicitly paired with the controller configuration by bringup.
+       Standalone/mock expansion retains the position interface. -->
+  <xacro:arg name="pgc_drive" default="position"/>
   <xacro:arg name="tcp_xyz" default="0 0 0.1235"/>
   <xacro:arg name="tcp_rpy" default="0 0 0"/>
   <xacro:arg name="tool_file" default="$(find rc10_description)/urdf/gripper.xacro"/>
@@ -16,6 +19,7 @@
     <joint name="${name}"><command_interface name="position"/><state_interface name="position"><param name="initial_value">${initial}</param></state_interface><state_interface name="velocity"/></joint>
   </xacro:macro>
   <xacro:property name="mode" value="$(arg mode)"/>
+  <xacro:property name="pgc_drive" value="$(arg pgc_drive)"/>
   <xacro:include filename="$(find rc10_description)/urdf/cameras.xacro"/>
   <ros2_control name="RC10" type="system">
     <hardware><plugin>${'gz_ros2_control/GazeboSimSystem' if mode=='sim' else 'mock_components/GenericSystem'}</plugin></hardware>

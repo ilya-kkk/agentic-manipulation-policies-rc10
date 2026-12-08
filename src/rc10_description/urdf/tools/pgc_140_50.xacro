@@ -106,7 +106,9 @@
   </gazebo>
   <xacro:macro name="tool_control_joints">
     <joint name="pgc_finger">
-      <command_interface name="position"/>
+      <!-- Effort-only simulation avoids DART's velocity-servo hard-stop path.
+           Never expose effort on the mock or a hardware configuration. -->
+      <command_interface name="${'effort' if mode == 'sim' and pgc_drive == 'effort' else 'position'}"/>
       <state_interface name="position">
         <param name="initial_value">0.025</param>
       </state_interface>
@@ -114,7 +116,9 @@
       <state_interface name="effort"/>
     </joint>
     <joint name="pgc_finger_mimic">
-      <command_interface name="position"/>
+      <!-- Effort-only simulation avoids DART's velocity-servo hard-stop path.
+           Never expose effort on the mock or a hardware configuration. -->
+      <command_interface name="${'effort' if mode == 'sim' and pgc_drive == 'effort' else 'position'}"/>
       <state_interface name="position">
         <param name="initial_value">0.025</param>
       </state_interface>

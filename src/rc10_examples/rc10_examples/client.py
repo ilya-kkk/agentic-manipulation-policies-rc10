@@ -375,6 +375,10 @@ class RC10(Node):
             state = self.get_robot_state()
             js = state.joint_state
             gripper_path = set(path.joint_names) == set(COMMAND_JOINTS)
+            # The effort-only JTC adds trajectory effort to its PID output.
+            # Do not let a position trajectory supply unbounded feedforward.
+            if gripper_path and any(value != 0.0 for point in path.points for value in point.effort):
+                raise ValueError('Gripper position trajectory must not supply effort feedforward')
             start_tolerance = .001 if gripper_path else .01
             def check_start(sample):
                 if not path.points or any(

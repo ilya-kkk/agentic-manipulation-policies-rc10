@@ -51,7 +51,9 @@ class ModelTest(unittest.TestCase):
             self.assertEqual(float(physical.find("limit").attrib["effort"]), 140.0)
             controlled = next(joint for joint in tool.findall(f".//joint[@name='{name}']")
                               if joint.find("command_interface") is not None)
-            self.assertEqual(controlled.find("command_interface").attrib["name"], "position")
+            interface = controlled.find("command_interface").attrib["name"]
+            self.assertEqual(interface,
+                             "${'effort' if mode == 'sim' and pgc_drive == 'effort' else 'position'}")
         self.assertNotIn("libpgc_coupling", (ROOT / "src/rc10_description/urdf/tools/pgc_140_50.xacro").read_text())
 
         srdf = ET.parse(ROOT / "src/rc10_moveit_config/config/rc10.srdf")
@@ -72,6 +74,28 @@ class ModelTest(unittest.TestCase):
             for item in srdf.findall(".//disable_collisions")
         }
         self.assertIn(frozenset(("left_finger_pad", "right_finger_pad")), disabled)
+
+    def test_effort_candidate_changes_only_simulated_gripper_control(self):
+        config = ROOT / "src/rc10_moveit_config/config"
+        position = yaml.safe_load((config / "controllers.yaml").read_text())
+        effort = yaml.safe_load((config / "controllers_pgc_effort.yaml").read_text())
+        self.assertEqual(position["arm_controller"], effort["arm_controller"])
+        self.assertEqual(position["controller_manager"], effort["controller_manager"])
+        mock = position["gripper_controller"]["ros__parameters"]
+        sim = effort["gripper_controller"]["ros__parameters"]
+        self.assertEqual(mock["command_interfaces"], ["position"])
+        self.assertEqual(sim["command_interfaces"], ["effort"])
+        for key in ("joints", "state_interfaces", "constraints"):
+            self.assertEqual(mock[key], sim[key])
+        self.assertEqual(set(sim["gains"]), set(FINGER_JOINTS))
+        for gains in sim["gains"].values():
+            self.assertEqual(gains["i"], 0.0)
+            self.assertEqual(gains["ff_velocity_scale"], 0.0)
+            self.assertEqual(gains["u_clamp_min"], -20.0)
+            self.assertEqual(gains["u_clamp_max"], 20.0)
+        launch = (ROOT / "src/rc10_bringup/launch/bringup.launch.py").read_text()
+        self.assertIn("'controllers_pgc_effort.yaml' if sim else 'controllers.yaml'", launch)
+        self.assertIn("'pgc_drive': 'effort' if sim and tool == 'pgc' else 'position'", launch)
 
     def test_linear_apple_gap_reconstructs_both_physical_stops(self):
         gap, _ = jaw_gap((0., 0.))
