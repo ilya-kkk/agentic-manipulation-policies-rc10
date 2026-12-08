@@ -1,12 +1,34 @@
 """Execute technical acceptance on the separate one-simulator Compose project."""
 import json
 import subprocess
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 from physical_trials import PROJECT, ROOT, attempt, compose, evaluator
 from rc10_evals.scene import trials
 
 ARTIFACTS = ROOT / "artifacts/amp-fidelity"
+
+
+def wait_capture_tf():
+    """Test the deployed bridge's listener; a successful second DDS reader is not evidence."""
+    deadline = time.monotonic() + 35  # same discovery budget as ros_live
+    while True:
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:8710/health?capture_tf=1", timeout=5) as res:
+                status = json.load(res)
+            if status.get("ok") and status.get("missing_tf") == {}:
+                return
+            reason = f"bridge did not report capture-time TF status: {status}"
+        except urllib.error.HTTPError as error:
+            reason = error.read().decode(errors="replace")
+        except (OSError, ValueError) as error:
+            reason = str(error)
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"bridge capture-time TF unavailable: {reason}")
+        time.sleep(0.5)
 
 
 def failure_reason(path):
@@ -49,6 +71,14 @@ def main():
             ["docker", "inspect", "--format", "{{.Image}}", container], text=True, timeout=8).strip()
     if images != runtime["docker_images"]:
         raise RuntimeError("current service images differ from the deployment manifest")
+    try:
+        wait_capture_tf()
+    except TimeoutError as error:
+        report = json.loads(destination.read_text())
+        report["checks"]["sensor_transport"] = "FAIL"
+        report["reasons"]["sensor_transport"] = str(error)
+        destination.write_text(json.dumps(report, indent=2) + "\n")
+        raise
     initial = evaluator(seed=1)
     if not initial["reset"]["confirmed"]:
         raise RuntimeError(f"{PROJECT} scene not ready: {initial['reset']['reason']}")

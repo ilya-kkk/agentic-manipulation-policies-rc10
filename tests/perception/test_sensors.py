@@ -133,3 +133,23 @@ def test_matching_uses_capture_history_instead_of_latest_arrivals():
     assert selected["j1_mount"][2] == "near mount"
     assert select_capture_group(history, 1_010_000_000) is None
     assert select_capture_group(history, 0, after_seq=12) is None
+
+
+def test_capture_tf_readiness_requires_each_selected_stamp():
+    from amp_ros_bridge.sensors import capture_tf_status
+
+    history = {name: [(1000 + i, i, None)] for i, name in enumerate(CAMERA_IDS)}
+    looked_up = {}
+
+    def lookup(name, stamp):
+        looked_up[name] = stamp
+        return (name != "scene", "world frame not discovered")
+
+    status = capture_tf_status(history, 0, lookup)
+    assert looked_up == {name: rows[0][0] for name, rows in history.items()}
+    assert status == {"ok": False, "missing_tf": {
+        "scene": {"stamp_ns": 1002, "reason": "world frame not discovered"}}}
+    assert capture_tf_status(history, 0, lambda *_: (True, ""))["ok"]
+    looked_up.clear()
+    assert not capture_tf_status(history, 1000, lookup)["ok"]
+    assert not looked_up

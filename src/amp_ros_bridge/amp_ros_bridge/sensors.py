@@ -90,6 +90,19 @@ def select_capture_group(histories, after_ns, after_seq=None):
     return None
 
 
+def capture_tf_status(histories, after_ns, can_transform):
+    """Probe the bridge's own TF reader at the stamps observe() would select."""
+    group = select_capture_group(histories, after_ns)
+    if group is None:
+        return {"ok": False, "reason": "waiting for synchronized RGB-D"}
+    pending = {}
+    for name, (stamp_ns, _, _) in group.items():
+        available, reason = can_transform(name, stamp_ns)
+        if not available:
+            pending[name] = {"stamp_ns": stamp_ns, "reason": reason}
+    return {"ok": not pending, "missing_tf": pending}
+
+
 def _invalid(camera_id, frame_seq, reason):
     empty = np.zeros((0, 0, 3), np.uint8)
     empty.setflags(write=False)

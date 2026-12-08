@@ -557,6 +557,19 @@ class Bridge:
             return CaptureGroup(seq, tuple(items), "ok")
         raise ValueError(f"fresh RGB-D unavailable: {reason}")
 
+    def capture_tf_status(self):
+        from .sensors import capture_tf_status
+        with self.frame_lock:
+            history = {name: tuple(rows) for name, rows in self.pair_history.items()}
+            after_ns = self.capture_after_ns
+
+        def available(name, stamp_ns):
+            return self.tf.can_transform("world", CAMERAS[name][1],
+                                         rclpy.time.Time(nanoseconds=stamp_ns),
+                                         return_debug_tuple=True)[:2]
+
+        return capture_tf_status(history, after_ns, available)
+
     def _invalidate_perception(self, reason):
         with self.perception_lock, self.frame_lock:
             if self.joint_history:
@@ -2378,6 +2391,10 @@ class Handler(BaseHTTPRequestHandler):
     def _get(self, parts, query):
         b = self.bridge
         if parts == ["health"]:
+            if "capture_tf" in query:
+                status = b.capture_tf_status()
+                self._json(200 if status["ok"] else 503, status)
+                return
             runtime = b.runtime_identity
             if "identity" in query:
                 runtime = {**runtime, "mounted_sha256": source_digest(Path("/ws"))}
