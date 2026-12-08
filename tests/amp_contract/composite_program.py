@@ -36,6 +36,11 @@ def detect(obs, color, container=False):
     if not found:
         raise RuntimeError(f"No measured {color} {'bin' if container else 'cube'}")
     _, oid, lo, hi = max(found, key=lambda x: (x[0], x[1]))
+    if not container:
+        raw = ep.object_points(oid)
+        points = np.asarray(raw[0] if isinstance(raw, tuple) else raw, dtype=float)[:, :3]
+        if len(points) >= 100:
+            lo, hi = np.percentile(points, [2, 98], axis=0)
     event("geometry", id=oid, lo=lo, hi=hi)
     return oid, lo, hi
 

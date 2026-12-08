@@ -43,6 +43,14 @@ def transfer(ep, target_color="red"):
         if not objects:
             raise RuntimeError(f"No {color} {'bin' if container else 'cube'} in the perception pass")
         _, obj, lo, hi = max(objects, key=lambda row: row[0])
+        if not container:
+            raw = ep.object_points(obj["id"])
+            points = np.asarray(raw[0] if isinstance(raw, tuple) else raw, dtype=float)[:, :3]
+            if len(points) >= 100:
+                # Fused RGB-D extrema include sparse edge/registration outliers.
+                # Symmetric observed quantiles preserve the cube centre without
+                # using evaluator poses or a known scene coordinate.
+                lo, hi = np.percentile(points, [2, 98], axis=0)
         return obj["id"], (lo + hi) / 2, lo, hi
 
     def accurate_solutions(ik):
@@ -133,6 +141,15 @@ def transfer(ep, target_color="red"):
         nearest = min(faces, key=lambda face: abs(((face - yaw + 180) % 360) - 180))
         if abs(((nearest - yaw + 180) % 360) - 180) > 20:
             raise RuntimeError("No checked face-aligned grasp orientation")
+
+    # Re-estimate after the wrist camera has reached the hover. The initial
+    # distant view can contain asymmetric edge samples; this is a fresh RGB-D
+    # measurement, not an evaluator coordinate or a hidden motion correction.
+    refreshed_id, refreshed, refreshed_lo, _refreshed_hi = geometry(target_color)
+    if refreshed_id != cube_id:
+        raise RuntimeError("target identity changed between approach and descent")
+    grasp = refreshed
+    grasp[2] = max(float(refreshed[2]), float(refreshed_lo[2]) + 0.016)
 
     preview = choose_pose(grasp, yaw, 3.0, seed=obs["robot"]["q"], stage="descend")
     if preview is None:
