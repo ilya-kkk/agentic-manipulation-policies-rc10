@@ -195,7 +195,7 @@ def trial_view(meta, runtime_status, session_id):
         "evaluation_result": evaluation,
         "measurements": clean(meta.get("measurements")),
         "failure_categories": clean(meta.get("failure_categories")),
-        "artifact_refs": clean(meta.get("artifact_refs")),
+        "artifact_refs": clean(meta.get("artifact_refs") or meta.get("artifact_references")),
     }
 
 
@@ -253,7 +253,7 @@ class Library:
                 row = json.loads(path.read_text())
                 if not isinstance(row, dict):
                     raise ValueError("invalid trial")
-                fields = ("trial_id", "scene_id", "seed", "model_configuration", "runtime_status",
+                fields = ("trial_id", "session_id", "scene_id", "seed", "model_configuration", "runtime_status",
                           "termination_reason", "evaluation_result", "failure_categories")
                 attempt = {k: scrub(row.get(k)) for k in fields}
                 attempt["evaluation_result"] = attempt["evaluation_result"] or "not_evaluated"

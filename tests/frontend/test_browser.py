@@ -202,6 +202,19 @@ def main():
             assert sent.value.post_data_json == {"instruction": "move the red cube", "model": "qwen3.8-flash",
                                                  "reasoning": "low", "run_mode": "free_prompt"}
             notes.append("repeat-draft-and-explicit-submit-to-stub")
+            page.click("#show-history")
+            page.locator(".session").filter(has_text="20261207-145959").click()
+            page.wait_for_function("() => document.querySelector('#repeat-draft').textContent.includes('same benchmark')")
+            page.click("#repeat-draft")
+            assert page.input_value("#run-mode") == "benchmark"
+            assert page.input_value("#seed-pick") == "4"
+            assert page.locator("#prompt").get_attribute("readonly") is not None
+            assert page.input_value("#prompt") == "Fixed transfer task"
+            with page.expect_request(lambda r: r.method == "POST" and r.url.endswith("/api/tasks")) as scored:
+                page.click("#run")
+            assert scored.value.post_data_json == {"seed": 4, "model": "qwen3.8-flash",
+                                                   "reasoning": "low", "run_mode": "benchmark"}
+            notes.append("benchmark-seed-reuse-and-fixed-task-submit-to-stub")
             browser.close()
         print(json.dumps({"browser": "PASS", "checks": notes, "url": url}))
         return 0

@@ -26,6 +26,13 @@ def write_fixtures(root: Path):
     from rc10_evals.runner import run_batch
     for model in ("scripted-sdk", "offline-repeat"):
         run_batch(root / "evaluation" / "trials", model, journal_dir=root / "missing")
+    bench = root / "sessions" / "20261207-145959"
+    bench.mkdir(parents=True)
+    (bench / "metadata.json").write_text(json.dumps({
+        "prompt": "Fixed transfer task", "session_status": "failed", "seed": 4,
+        "configuration": {"run_mode": "benchmark", "model_choice": "qwen3.8-flash",
+                          "reasoning_level": "low", "benchmark": {"seed": 4, "policy": "fixture"}}
+    }))
     session = root / "sessions" / "20261207-150000"
     cameras = session / "cameras" / "wrist"
     cameras.mkdir(parents=True)

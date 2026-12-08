@@ -30,6 +30,7 @@ class SessionRecorder:
     def __init__(self, bridge):
         self.bridge = bridge
         self.poses = {}
+        self.pose_samples = {}  # One immutable-by-convention sample per callback.
         self.session_id = None
         self.root = None
         self.t0 = None
@@ -49,10 +50,13 @@ class SessionRecorder:
 
     def _pose(self, name, msg):
         position, orientation = msg.pose.position, msg.pose.orientation
-        self.poses[name] = [
+        pose = [
             position.x, position.y, position.z,
             orientation.x, orientation.y, orientation.z, orientation.w,
         ]
+        self.poses[name] = pose
+        stamp = msg.header.stamp
+        self.pose_samples[name] = (stamp.sec + stamp.nanosec * 1e-9, time.monotonic(), pose)
 
     def active(self):
         return self.session_id
@@ -194,11 +198,16 @@ class SessionRecorder:
         now = time.time() - self.t0
         msg = bridge.joints
         joints = {} if msg is None else {name: float(pos) for name, pos in zip(msg.name, msg.position)}
+        samples = dict(self.pose_samples)
+        tcp, tcp_stamp = bridge._tcp_sample()
         self._append("state", {
             "t": round(now, 3),
             "joints": joints,
-            "tcp": bridge._tcp_xyzq(),
-            "objects": dict(self.poses),
+            "tcp": tcp, "tcp_stamp": tcp_stamp,
+            "joint_stamp": None if msg is None else msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9,
+            "objects": {k: v[2] for k, v in samples.items()},
+            "object_stamps": {k: v[0] for k, v in samples.items()},
+            "object_ages_s": {k: time.monotonic() - v[1] for k, v in samples.items()},
             "activity": bridge.activity,
             "perception_revision": (bridge._spatial_session.lease.revision
                                     if bridge._spatial_session is not None else None),

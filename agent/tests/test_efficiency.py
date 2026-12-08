@@ -6,16 +6,50 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from amp.agents.loop import Agent
 from rc10_amp import control
-from rc10_amp.__main__ import CHOICES, LEVELS, run_configuration
+from rc10_amp.__main__ import CHOICES, LEVELS, begin_run, run_configuration
 from rc10_amp.openrouter import OpenRouterClient
 from rc10_amp.tool_context import TOOL_TEXT_CHARS, bounded_messages
 
 
 class WireTests(unittest.TestCase):
+    def test_api_chooses_canonical_benchmark_prompt_and_validates_slot(self):
+        body = {"run_mode": "benchmark", "instruction": "untrusted override", "seed": 1}
+        handler = SimpleNamespace(path="/tasks", _read=lambda: body, _json=Mock())
+        slot = {"instruction": "fixed task", "seed": 1}
+        with patch.object(control, "bridge_json", return_value={"available": True, "slots": [slot]}), \
+                patch.object(control, "start_task", return_value=(Mock(), None)) as launch:
+            control.Handler.do_POST(handler)
+            launch.assert_called_once_with("fixed task", None, None, slot)
+            body["seed"] = True
+            control.Handler.do_POST(handler)
+            self.assertEqual(handler._json.call_args.args[0], 400)
+            self.assertEqual(launch.call_count, 1)
+
+    def test_scored_launch_has_separate_reset_budget_and_no_truth(self):
+        bench = {"seed": 1, "session_id": "20261208-120001"}
+        calls = []
+        def fake(_, path, data, **kw):
+            calls.append((path, data))
+            return {"ok": True, "token": str(len(calls))}
+        begun = begin_run("fixed task", {"wall_s": 600}, bench, fake)
+        self.assertEqual([path for path, _ in calls], ["/_benchmark/reserve", "/_episode/begin",
+                         "/_benchmark/prepare", "/s/2/_episode/finish", "/_episode/begin", "/_benchmark/start"])
+        self.assertEqual(begun["token"], "5")
+        self.assertEqual(calls[4][1]["instruction"], "fixed task")
+        calls.clear()
+        def refuse(m, path, body, **kw):
+            if path == "/_benchmark/prepare":
+                raise RuntimeError("reset refused")
+            return fake(m, path, body)
+        with self.assertRaisesRegex(RuntimeError, "reset refused"):
+            begin_run("fixed task", {"wall_s": 600}, bench, refuse)
+        self.assertEqual(calls[-1][0], "/s/2/_episode/finish")
+        self.assertFalse(any(c.get("instruction") == "fixed task" for _, c in calls))
+
     def test_effort_for_every_offered_pair(self):
         for model in CHOICES:
             for level in (*LEVELS[model], None):

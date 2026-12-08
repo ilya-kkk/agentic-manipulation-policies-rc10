@@ -184,13 +184,41 @@ class Proxy(BaseHTTPRequestHandler):
     do_GET = do_POST = do_HEAD = _forward
 
 
-def bridge_call(method, path, body=None):
+def bridge_call(method, path, body=None, timeout=60):
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(BRIDGE + path, data=data, method=method,
                                  headers={"Content-Type": "application/json"} if data else {})
     req.add_header("Authorization", "Bearer " + Path(os.environ.get("RC10_CONTROL_KEY_FILE", "/run/rc10-control/key")).read_text().strip())
-    with urllib.request.urlopen(req, timeout=60) as response:
+    with urllib.request.urlopen(req, timeout=timeout) as response:
         return json.load(response)
+
+
+def begin_run(instruction, config, benchmark=None, call=bridge_call):
+    """Setup has its own lifecycle, outside the scored motion/time budget."""
+    if benchmark:
+        ticket = {"seed": benchmark["seed"], "session_id": benchmark["session_id"]}
+        if not call("POST", "/_benchmark/reserve", {**ticket, "wall_s": config["wall_s"]}).get("ok"):
+            raise RuntimeError("benchmark not reserved")
+        setup = call("POST", "/_episode/begin", {"instruction": "Benchmark reset", "episode_timeout_s": 180,
+                     "benchmark_session_id": benchmark["session_id"]})
+        try:
+            answer = call("POST", "/_benchmark/prepare", {**ticket, "wall_s": config["wall_s"],
+                          "episode_token": setup["token"]}, timeout=180)
+            if not answer.get("ok"):
+                raise RuntimeError("benchmark reset not confirmed")
+        finally:
+            call("POST", f"/s/{setup['token']}/_episode/finish", {})
+    begun = call("POST", "/_episode/begin", {"instruction": instruction, "episode_timeout_s": config["wall_s"],
+                 **({"benchmark_session_id": benchmark["session_id"]} if benchmark else {})})
+    if benchmark:
+        try:
+            answer = call("POST", "/_benchmark/start", {**ticket, "episode_token": begun["token"]})
+            if not answer.get("ok"):
+                raise RuntimeError("benchmark start not confirmed")
+        except Exception:
+            call("POST", f"/s/{begun['token']}/_episode/finish", {})
+            raise
+    return begun
 
 
 def follow(directory):
@@ -248,8 +276,10 @@ def main(argv=None):
     server.policy = policy
     server.episode_token = secrets.token_urlsafe(32)
     gateway = f"http://127.0.0.1:{server.server_port}"
-    begun = bridge_call("POST", "/_episode/begin", {"instruction": args.task,
-                        "episode_timeout_s": float(os.environ.get("AMP_MAX_TASK_SECONDS", "600"))})
+    benchmark = json.loads(os.environ.pop("RC10_BENCHMARK_TICKET", "null"))
+    if benchmark:
+        config.update(run_mode="benchmark", benchmark=benchmark)
+    begun = begin_run(args.task, config, benchmark)
     server.worker_token = begun["token"]
     threading.Thread(target=server.serve_forever, daemon=True).start()
     stamp = time.strftime("%Y%m%d-%H%M%S")

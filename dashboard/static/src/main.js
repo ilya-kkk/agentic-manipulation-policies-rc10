@@ -10,7 +10,7 @@ const LABELS = {
   cancelling: "Cancelling", cancelled: "Cancelled", stop_unconfirmed: "Stop unconfirmed",
   finishing: "Finishing", finished: "Finished",
 };
-const RUNNING = new Set(["starting", "observing", "thinking", "planning", "executing", "cancelling"]);
+const RUNNING = new Set(["starting", "observing", "thinking", "planning", "executing", "cancelling", "evaluating"]);
 const EPISODE_LABELS = {
   ready: "Episode ready", running: "Episode running", cancelling: "Episode cancelling",
   cancelled: "Episode cancelled", stop_unconfirmed: "Episode stop unconfirmed",
@@ -520,7 +520,24 @@ async function restore(restorePrompt = true) {
     return;
   }
   showTask(body.task);
-  if (restorePrompt) promptEl.value = body.task.instruction || "";
+  if (restorePrompt) {
+    await optionsReady;
+    const config = body.task.configuration;
+    if (config?.run_mode === "benchmark" && !modePick.options[1].disabled) {
+      modePick.value = "benchmark";
+      seedPick.value = String(config.benchmark.seed);
+      updateRunMode();
+    } else {
+      modePick.value = "free_prompt";
+      freeDraft = body.task.instruction || "";
+      updateRunMode();
+    }
+    if (runOptions?.models?.[config?.model_choice]) {
+      modelPick.value = config.model_choice;
+      updateEfforts();
+      effortPick.value = config.reasoning_level;
+    }
+  }
   connectEvents(body.task.id);
 }
 
@@ -589,7 +606,20 @@ for (const fig of document.querySelectorAll("#cams figure")) {
 
 const modelPick = document.querySelector("#model-pick");
 const effortPick = document.querySelector("#reasoning-pick");
+const modePick = document.querySelector("#run-mode");
+const seedPick = document.querySelector("#seed-pick");
 let runOptions = null;
+let freeDraft = "";
+function updateRunMode() {
+  const scored = modePick.value === "benchmark";
+  if (scored && !promptEl.readOnly) freeDraft = promptEl.value;
+  seedPick.hidden = !scored;
+  promptEl.readOnly = scored;
+  promptEl.value = scored ? runOptions.benchmark.slots.find(s => s.seed === Number(seedPick.value)).instruction : freeDraft;
+  runBtn.textContent = scored ? "Reset & run" : "Run";
+}
+modePick.onchange = updateRunMode;
+seedPick.onchange = updateRunMode;
 function updateEfforts() {
   const key = modelPick.value || runOptions?.default_model;
   const spec = runOptions?.models?.[key];
@@ -603,6 +633,10 @@ modelPick.onchange = updateEfforts;
 const optionsReady = fetch("/api/run-options").then(async res => {
   if (res.ok) {
     runOptions = await res.json();
+    if (runOptions.benchmark?.available && runOptions.benchmark.slots?.length) {
+      for (const slot of runOptions.benchmark.slots) seedPick.add(new Option(`${slot.scene_id} · seed ${slot.seed}`, slot.seed));
+      modePick.options[1].disabled = false;
+    }
     if (runOptions.default_model) modelPick.options[0].text = `Default: ${runOptions.default_model}`;
     updateEfforts();
   }
@@ -617,7 +651,8 @@ document.querySelector("#ask").addEventListener("submit", async (ev) => {
   const res = await fetch("/api/tasks", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ instruction, model: model || null, reasoning: effortPick.value || null, run_mode: "free_prompt" }),
+    body: JSON.stringify({ ...(modePick.value === "benchmark" ? {seed: Number(seedPick.value)} : {instruction}),
+      model: model || null, reasoning: effortPick.value || null, run_mode: modePick.value }),
   });
   const body = await res.json();
   if (!res.ok) {
@@ -810,6 +845,12 @@ document.querySelector("#benchmark").ontoggle = async ev => {
     for (const a of attempts) {
       const li = document.createElement("li");
       li.textContent = `${a.trial_id} · seed ${a.seed} · ${a.attempt} · ${a.model_configuration} · runtime ${a.runtime_status} · ${a.evaluation_result} · ${a.termination_reason || "unknown"}`;
+      if (/^\d{8}-\d{6}$/.test(a.session_id || "")) {
+        const open = document.createElement("button");
+        open.textContent = "Review / repeat";
+        open.onclick = () => openReplay(a.session_id);
+        li.append(" ", open);
+      }
       list.appendChild(li);
     }
     if (!attempts.length) list.textContent = "No recorded attempts in artifacts/evaluation/trials.";
@@ -1013,13 +1054,23 @@ async function openReplay(id) {
     configuration: config || "Not recorded", usage: info.usage, totals: info.runtime_totals
   }, null, 2);
   await optionsReady;
-  const canRepeat = info.source === "session" && config?.run_mode === "free_prompt" &&
+  const bench = config?.run_mode === "benchmark";
+  const sameSlot = bench && runOptions?.benchmark?.available &&
+    runOptions.benchmark.slots?.some(s => s.seed === config.benchmark?.seed && s.policy === config.benchmark?.policy);
+  const canRepeat = info.source === "session" && (config?.run_mode === "free_prompt" || sameSlot) &&
     runOptions?.models?.[config.model_choice]?.levels.includes(config.reasoning_level);
-  draft.textContent = canRepeat ? "Reuse prompt, model and reasoning" : "Copy displayed prompt only";
-  draft.disabled = !info.prompt;
+  draft.textContent = bench ? "Prepare same benchmark, seed and model" :
+    canRepeat ? "Reuse prompt, model and reasoning" : "Copy displayed prompt only";
+  draft.disabled = !info.prompt || (bench && !canRepeat);
+  document.querySelector("#repeat-note").textContent = bench ?
+    "Draft only. Reset & run restores the measured seeded start and launches a new scored attempt." :
+    "Draft only. The live scene and runtime are not restored.";
   draft.onclick = () => {
     showLive(false);
-    promptEl.value = info.prompt;
+    modePick.value = bench ? "benchmark" : "free_prompt";
+    if (bench) seedPick.value = String(config.benchmark.seed);
+    else freeDraft = info.prompt;
+    updateRunMode();
     modelPick.value = canRepeat ? config.model_choice : "";
     updateEfforts();
     if (canRepeat) effortPick.value = config.reasoning_level;

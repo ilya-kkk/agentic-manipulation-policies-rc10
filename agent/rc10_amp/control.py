@@ -155,6 +155,7 @@ class Task:
         self.final_episode = None
         self.totals = {}
         self.configuration = None
+        self.trial = {}
 
     def add(self, kind, source, status, summary, detail=None):
         global SEQ
@@ -185,6 +186,7 @@ class Task:
             "termination_reason": self.termination_reason, "evaluation_result": "not_evaluated",
             "agent_report": redact(self.report) if isinstance(self.report, str) else self.report, "limit": self.limit,
             "final_episode": self.final_episode, "runtime_totals": self.totals,
+            **self.trial,
         }
 
 
@@ -366,7 +368,6 @@ def watch(task):
                 task._files.add("flush")
                 time.sleep(0.4)
                 continue
-            task.ended = time.time()
             if task.cancel:
                 task.status = "cancelled"
                 task.termination_reason = "cancelled_by_user"
@@ -375,9 +376,16 @@ def watch(task):
             else:
                 task.status = "failed"
                 task.error = task.error or f"exit {code}"
+            if task.configuration.get("run_mode") == "benchmark":
+                runtime_status, task.status = task.status, "evaluating"
+                try:
+                    finish_benchmark(task, runtime_status)
+                finally:
+                    task.status = runtime_status
+            bridge_json("/api/dashboard/record/stop", {"id": task.id}, timeout=8)
+            task.ended = time.time()
             task.add("supervisor.exit", "supervisor", task.status, f"process exit {code}")
             write_session(task)
-            bridge_json("/api/dashboard/record/stop", {"id": task.id}, timeout=8)
             return
         time.sleep(0.2)
 
@@ -417,7 +425,25 @@ def read_stdout(task):
     stream.close()
 
 
-def start_task(instruction, model, reasoning=None):
+def finish_benchmark(task, runtime_status=None):
+    config = task.configuration
+    args = {"session_id": task.id, "seed": config["benchmark"]["seed"],
+            "runtime_status": runtime_status or task.status, "termination_reason": task.termination_reason,
+            "model_configuration": f"{config['model']['served']} / {config['reasoning_level']}"}
+    for _ in range(2):  # Idempotent by session; a lost acknowledgement is safe.
+        reply = bridge_json("/_benchmark/finish", args, timeout=30)
+        if "trial" in reply:
+            row = reply["trial"]
+            task.trial = {key: row[key] for key in ("trial_id", "scene_id", "seed", "evaluation_result",
+                          "model_configuration", "measurements", "failure_categories", "artifact_references")}
+            if task.termination_reason == "unknown":
+                task.termination_reason = row["termination_reason"]
+            return
+    task.trial.update(evaluation_result="not_evaluated", failure_categories=["evaluator_unavailable"])
+    task.add("benchmark.error", "supervisor", "error", "Independent evaluator did not return a verdict")
+
+
+def start_task(instruction, model, reasoning=None, benchmark=None):
     global ACTIVE
     requested = os.environ.get("AMP_MODEL", DEFAULT_MODEL) if model is None else model
     level = os.environ.get("AMP_REASONING") if reasoning is None and model is None else reasoning
@@ -429,23 +455,46 @@ def start_task(instruction, model, reasoning=None):
             readiness = require_preflight(ART, BRIDGE)
         except RuntimeError as error:
             return None, str(error)
-        task_id = time.strftime("%Y%m%d-%H%M%S")
+        stamp = int(time.time())
+        while True:
+            task_id = time.strftime("%Y%m%d-%H%M%S", time.localtime(stamp))
+            if task_id not in TASKS and not (SESSIONS / task_id).exists():
+                break
+            stamp += 1
         task = Task(task_id, instruction, requested)
         task.configuration = {**readiness, **config}
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
         env["AMP_MODEL"] = requested
         env["AMP_REASONING"] = config["reasoning_level"]
+        env.pop("RC10_BENCHMARK_TICKET", None)
+        if benchmark:
+            ticket = {k: benchmark[k] for k in ("trial_id", "scene_id", "seed", "policy", "evaluator_sha256")}
+            ticket["session_id"] = task_id
+            task.configuration.update(run_mode="benchmark", benchmark=ticket)
+            task.trial.update({k: ticket[k] for k in ("trial_id", "scene_id", "seed")})
+            env["RC10_BENCHMARK_TICKET"] = json.dumps(ticket)
         task.add("supervisor.start", "supervisor", "info", "starting agent", {"model": model or env.get("AMP_MODEL")})
         write_session(task)
-        arm_record(task.id, "start")
-        proc = __import__("subprocess").Popen(
-            [os.environ.get("AMP_PYTHON", "python"), "-m", "rc10_amp", "--task", instruction],
-            stdout=__import__("subprocess").PIPE,
-            stderr=__import__("subprocess").STDOUT,
-            env=env,
-            start_new_session=True,
-        )
+        try:
+            if benchmark:
+                ack = bridge_json("/api/dashboard/record/start", {"id": task.id}, timeout=10)
+                if not ack.get("ok"):
+                    raise RuntimeError("benchmark recorder unavailable")
+            else:
+                arm_record(task.id, "start")
+            proc = __import__("subprocess").Popen(
+                [os.environ.get("AMP_PYTHON", "python"), "-m", "rc10_amp", "--task", instruction],
+                stdout=__import__("subprocess").PIPE, stderr=__import__("subprocess").STDOUT,
+                env=env, start_new_session=True)
+        except (OSError, RuntimeError) as exc:
+            task.status, task.ended, task.error = "failed", time.time(), str(exc)
+            task.termination_reason = "launch_failed"
+            if benchmark:
+                finish_benchmark(task)
+            bridge_json("/api/dashboard/record/stop", {"id": task.id})
+            write_session(task)
+            return None, str(exc)
         task.proc = proc
         TASKS[task_id] = task
         ACTIVE = task
@@ -458,7 +507,7 @@ def cancel_task(task_id):
     task = TASKS.get(task_id)
     if task is None:
         return None
-    if task.ended is not None:
+    if task.ended is not None or (task.proc is not None and task.proc.poll() is not None):
         return task
     task.cancel = True
     task.status = "cancelling"
@@ -502,6 +551,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True})
         elif parts == ["run-options"]:
             self._json(200, {
+                "benchmark": bridge_json("/_benchmark/catalog", {}, timeout=2),
                 "default_model": os.environ.get("AMP_MODEL", DEFAULT_MODEL),
                 "default_reasoning": os.environ.get("AMP_REASONING"),
                 "models": {key: {"levels": LEVELS[key], "served": spec["served"],
@@ -554,17 +604,30 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["tasks"]:
             instruction = str(body.get("instruction") or "").strip()
             model = body.get("model")
+            benchmark = None
+            mode = body.get("run_mode", "free_prompt")
+            if mode == "benchmark":
+                catalog = bridge_json("/_benchmark/catalog", {}, timeout=2)
+                if not catalog.get("available"):
+                    self._json(409, {"message": "benchmark simulator/evaluator unavailable"})
+                    return
+                seed = body.get("seed")
+                benchmark = next((s for s in catalog["slots"] if type(seed) is int and s["seed"] == seed), None)
+                if not benchmark:
+                    self._json(400, {"message": "unknown benchmark seed"})
+                    return
+                instruction = benchmark["instruction"]  # Never take benchmark text from the browser.
+            elif mode != "free_prompt":
+                self._json(400, {"message": "unknown run mode"})
+                return
             if not instruction:
                 self._json(400, {"message": "instruction is empty"})
                 return
             if len(instruction) > 4000:
                 self._json(400, {"message": "instruction is too long"})
                 return
-            if body.get("run_mode", "free_prompt") != "free_prompt":
-                self._json(400, {"message": "only free-prompt runs can be launched here"})
-                return
             try:
-                task, err = start_task(instruction, model, body.get("reasoning"))
+                task, err = start_task(instruction, model, body.get("reasoning"), benchmark)
             except ValueError as exc:
                 self._json(400, {"message": str(exc)})
                 return

@@ -20,12 +20,14 @@ RUNTIME_FAILED = "failed"
 
 NOT_IN_CONTAINER = "not_in_container"
 STILL_HELD = "still_held"
+TRANSFER_PHASES_NOT_OBSERVED = "transfer_phases_not_observed"
 SCENE_NOT_RESET = "scene_not_reset"
 RUNTIME_INCOMPLETE_CATEGORY = "runtime_incomplete"
 NOT_EVALUATED = "not_evaluated"
 FAILURE_CATEGORIES = (
     NOT_IN_CONTAINER,
     STILL_HELD,
+    TRANSFER_PHASES_NOT_OBSERVED,
     SCENE_NOT_RESET,
     RUNTIME_INCOMPLETE_CATEGORY,
     NOT_EVALUATED,

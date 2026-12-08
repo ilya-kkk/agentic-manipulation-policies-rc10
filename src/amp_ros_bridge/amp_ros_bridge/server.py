@@ -1004,13 +1004,17 @@ class Bridge:
         return self._png.get((kind, name)), self._png_token.get((kind, name))
 
     def _tcp_xyzq(self):
+        return self._tcp_sample()[0]
+
+    def _tcp_sample(self):
         try:
             got = self.tf.lookup_transform("world", "tcp", rclpy.time.Time(),
                                            timeout=rclpy.duration.Duration(seconds=0.05))
         except Exception:
-            return None
+            return None, None
         t, r = got.transform.translation, got.transform.rotation
-        return [t.x, t.y, t.z, r.x, r.y, r.z, r.w]
+        stamp = got.header.stamp
+        return [t.x, t.y, t.z, r.x, r.y, r.z, r.w], stamp.sec + stamp.nanosec * 1e-9
 
     def _link_pose(self, frame):
         try:
@@ -2323,6 +2327,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         serialized = parts in (["api", "plan", "preview"], ["api", "plan", "execute"],
                                ["api", "gripper"], ["api", "home"], ["api", "hold"],
+                               ["_benchmark", "reserve"], ["_benchmark", "prepare"], ["_benchmark", "start"],
                                ["_episode", "begin"], ["_episode", "finish"])
         self._hold_motion = False
         if serialized and not self.bridge.motion_lock.acquire(blocking=False):
@@ -2423,6 +2428,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post(self, parts, body):
         b = self.bridge
+        # authorized() does not admit this prefix through episode credentials.
+        if parts[:1] == ["_benchmark"] and len(parts) == 2:
+            from rc10_evals.live_benchmark import dispatch
+            self._json(200, dispatch(b, parts[1], body))
+            return
         if parts == ["api", "dashboard", "record", "start"]:
             self._json(200, b.recorder.start(str(body.get("id") or "")))
             return
@@ -2432,6 +2442,9 @@ class Handler(BaseHTTPRequestHandler):
         if b.mode == "over" and parts not in (["_episode", "begin"], ["_episode", "finish"], ["api", "stop"]):
             raise RuntimeError("the episode is over")
         if parts == ["_episode", "begin"]:
+            reservation = getattr(b, "_benchmark_attempt", None)
+            if body.get("benchmark_session_id") != getattr(reservation, "session", None):
+                raise RuntimeError("benchmark reservation mismatch")
             token = secrets.token_urlsafe(32)
             timeout = body.get("episode_timeout_s")
             b.episodes.open(token, timeout_s=timeout)
@@ -2439,6 +2452,8 @@ class Handler(BaseHTTPRequestHandler):
             b.instruction = str(body.get("instruction") or "")
             b.mode = "ready"
             b.episode_token = token
+            if reservation is not None:
+                reservation.lifecycle_token = token
             b.agent_objects.clear()
             b.objects.clear()
             b.exclusions.clear()

@@ -44,7 +44,7 @@
       </div>
       <div id="history-list" hidden>
         <details id="benchmark"><summary>Benchmark · recorded rc10_evals attempts</summary>
-          <p>Read-only. Repeated attempts are shown separately. Free prompts do not reset a seeded scene or produce a benchmark score.</p>
+          <p>Repeated attempts are shown separately. Select Benchmark in Live to run a fixed seed; free prompts do not reset a scene or receive a benchmark score.</p>
           <ul id="benchmark-attempts"></ul>
         </details>
         <p id="history-note">Предыдущие запуски. Старые эпизоды без записи камер открываются как лог.</p>
@@ -52,7 +52,9 @@
       </div>
       <form id="ask">
         <div class="run-settings">
-        <span>Free prompt · live scene</span>
+        <select id="run-mode" aria-label="Run mode"><option value="free_prompt">Free prompt · live scene</option>
+          <option value="benchmark" disabled>Benchmark · seeded reset</option></select>
+        <select id="seed-pick" aria-label="Benchmark seed" hidden></select>
         <select id="model-pick" aria-label="Model">
           <option value="" selected>Server default</option>
           <option value="gemini-4-argon">gemini-4-argon</option>
@@ -90,7 +92,7 @@
         <details id="reproduce"><summary>Reproducibility</summary>
           <pre id="run-config"></pre>
           <button type="button" id="repeat-draft">Prepare another free prompt</button>
-          <span>Draft only. The live scene and runtime are not restored.</span>
+          <span id="repeat-note">Draft only. Free prompts do not restore the scene.</span>
         </details>
       </div>
     </section>
