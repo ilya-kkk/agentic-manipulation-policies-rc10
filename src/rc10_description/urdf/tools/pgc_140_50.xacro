@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="pgc_140_50">
-  <!-- DH Robotics PGC-140-50. One actuated prismatic joint. The second joint is
-       pulled along by a force-limited coupling because Harmonic does not
-       implement the SDF mimic constraint.
+  <!-- DH Robotics PGC-140-50. One actuated prismatic joint. A force-limited
+       equal-and-opposite linkage couples the second joint because Harmonic
+       does not implement the SDF mimic constraint.
        Each side travels 0.025 m. The fingertip gap is not that number: it runs
        from 1.7 mm closed to 51.7 mm open. See meshes/pgc_140_50/PROVENANCE.txt.
        Upstream velocity=1 and the copied 372 g mass are not used. -->
@@ -51,9 +51,11 @@
         <geometry><box size="0.01150 0.02940 0.03378"/></geometry>
       </collision>
     </link>
-    <!-- Same distal collision solid, at exactly the same transform as before.
-         Its independent MoveIt link scopes the pad/target ACM entry. Gazebo
-         lumps fixed joints, retaining the physical finger's mass and shape. -->
+    <!-- The mirrored rotations map this box's local x thickness onto tool y.
+         With the joint origins its inner face is tool y=0 for both pads at
+         q=0, and tool y=+/-0.025 m at full opening. Its independent MoveIt
+         link scopes the pad/target ACM entry. Gazebo lumps fixed joints,
+         retaining the physical finger's mass and shape. -->
     <link name="${link}_pad">
       <collision>
         <origin xyz="-0.00425 -0.01320 0.02929"/>
@@ -77,7 +79,9 @@
     <child link="left_finger"/>
     <axis xyz="-1 0 0"/>
     <limit lower="0" upper="0.025" effort="140" velocity="0.0357"/>
-    <dynamics damping="5" friction="0.5"/>
+    <!-- DART integrates this damping implicitly. Both sides use the same
+         numerical/physical damping because the linkage force is reciprocal. -->
+    <dynamics damping="85" friction="0.5"/>
   </joint>
   <joint name="pgc_finger_mimic" type="prismatic">
     <origin xyz="-0.0132 -0.0015 0.093" rpy="0 0 1.5708"/>
@@ -85,9 +89,8 @@
     <child link="right_finger"/>
     <axis xyz="-1 0 0"/>
     <limit lower="0" upper="0.025" effort="140" velocity="0.0357"/>
-    <!-- Preserve the follower's 5 + 80 N s/m damping, but integrate both
-         terms implicitly in the joint solver. At h=2 ms and m=38.566 g,
-         an explicit -80*v contributes a 4.15*v velocity change per step. -->
+    <!-- The reciprocal 40 N/mm linkage needs symmetric implicit damping.
+         At h=2 ms and m=38.566 g, explicit damping would be unstable. -->
     <dynamics damping="85" friction="0.5"/>
   </joint>
 

@@ -10,9 +10,22 @@ world = ET.parse(root / "src/rc10_simulation/worlds/workcell.sdf")
 dt = world.findtext(".//physics/max_step_size")
 mass = description.find(".//link[@name='${link}']/inertial/mass").attrib["value"]
 joint = description.find(".//joint[@name='pgc_finger_mimic']")
+leader = description.find(".//joint[@name='pgc_finger']")
 dyn = joint.find("dynamics").attrib
 limits = joint.find("limit").attrib
-for label, damping, legacy in [("previous", "5", "1"), ("current", dyn["damping"], "0")]:
-    print(label, flush=True)
-    subprocess.run([sys.argv[1], dt, mass, damping, dyn["friction"], limits["upper"],
-                    limits["velocity"], limits["effort"], legacy], check=True)
+if leader.find("dynamics").attrib["damping"] != dyn["damping"]:
+    raise RuntimeError("reciprocal coupling requires symmetric implicit joint damping")
+
+# The mirrored +/-90 degree joint rotations map the pad's local x thickness
+# onto tool y. Both inner faces are at tool y=0 when q=0.
+pad_link = description.find(".//link[@name='${link}_pad']")
+pad = pad_link.find("collision")
+center_x = float(pad.find("origin").attrib["xyz"].split()[0])
+size_x = float(pad.find("geometry/box").attrib["size"].split()[0])
+joint_y = float(leader.find("origin").attrib["xyz"].split()[1])
+inner_tool_y = joint_y - center_x - size_x / 2
+if abs(inner_tool_y) > 1e-12:
+    raise RuntimeError(f"unexpected closed pad inner face: {inner_tool_y}")
+
+subprocess.run([sys.argv[1], dt, mass, dyn["damping"], dyn["friction"], limits["upper"],
+                limits["velocity"], limits["effort"]], check=True)

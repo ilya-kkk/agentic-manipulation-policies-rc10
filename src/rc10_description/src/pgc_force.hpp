@@ -4,10 +4,20 @@
 
 namespace rc10
 {
-// The follower's damper is part of the joint dynamics, integrated by DART.
-// The actuator remains a finite-stiffness coupling (40 N/mm), not a pose setter.
-inline double PgcDriveForce(double leaderPosition, double followerPosition)
+struct PgcCouplingForces
 {
-  return std::clamp(40000.0 * (leaderPosition - followerPosition), -140.0, 140.0);
+  double leader;
+  double follower;
+};
+
+// A mechanical linkage stores energy from the relative jaw displacement. Its
+// force is internal: each jaw receives the opposite generalized force. The
+// 40 N/mm stiffness and 140 N cap model compliance and the catalog grip limit;
+// neither position is overwritten when a pad is blocked.
+inline PgcCouplingForces PgcSpringForces(double leaderPosition, double followerPosition)
+{
+  const double follower = std::clamp(
+      40000.0 * (leaderPosition - followerPosition), -140.0, 140.0);
+  return {-follower, follower};
 }
 }
