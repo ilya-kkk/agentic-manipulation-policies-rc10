@@ -56,7 +56,11 @@ void check(const moveit::core::RobotModelConstPtr& model, const Check::Request& 
     if (request.scene.is_diff || request.configurations.empty() || request.configurations.size() > 256)
       throw std::invalid_argument("expected a full planning scene and 1..256 configurations");
     planning_scene::PlanningScene scene(model);
-    scene.setPlanningSceneMsg(request.scene);
+    if (!scene.setPlanningSceneMsg(request.scene))
+      throw std::invalid_argument("failed to import full collision snapshot");
+    if (!request.scene.world.octomap.octomap.data.empty() &&
+        !scene.getWorld()->hasObject(planning_scene::PlanningScene::OCTOMAP_NS))
+      throw std::invalid_argument("failed to import snapshot octomap");
     apply_hypothesis(scene, request);
 
     for (const auto& configuration : request.configurations)

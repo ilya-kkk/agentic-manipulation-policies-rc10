@@ -122,9 +122,9 @@ class CollisionAt(ValueError):
 class PredictedScene:
     """Private full MoveIt scene. The only permitted new contacts are two finger/target pairs."""
 
-    def __init__(self, robot):
+    def __init__(self, robot, *, captured=None):
         self.robot = robot
-        self.scene = read_scene(robot)
+        self.scene = read_scene(robot) if captured is None else deepcopy(captured)
         self.held = None
         items = self.scene.robot_state.attached_collision_objects
         if items:

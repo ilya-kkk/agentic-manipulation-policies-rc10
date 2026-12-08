@@ -32,7 +32,7 @@ from sensor_msgs.msg import CameraInfo, Image, JointState
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from rc10_examples.client import (
-    ARM, COMMAND_JOINTS, FINGER_OPEN, FINGERS, MASTER_JOINT, MotionResult, Plan, RC10, box,
+    ARM, COMMAND_JOINTS, FINGER_OPEN, FINGERS, MASTER_JOINT, OCTOMAP_INDEX, MotionResult, Plan, RC10, box,
 )
 
 from . import ik as agent_ik
@@ -1792,6 +1792,7 @@ class Bridge:
                     trajectory = deserialize_message(phase[1].payload, RobotTrajectory).joint_trajectory
                     final = {**positions, **dict(zip(trajectory.joint_names, trajectory.points[-1].positions))}
                     requested_z = self.geometry.query(final, ARM)["tcp_pose"][2] - tcp_before[2]
+                    contact = None
                     if len(phase) > 2:
                         expected, candidate, verify = phase[2:]
                         if candidate:
@@ -1800,26 +1801,8 @@ class Bridge:
                                 raise ValueError("missing measured candidate before verification lift")
                         elif self.attached_id != expected:
                             raise ValueError("measured attachment changed before transport")
-                        # Recheck both possible outcomes for a candidate. The original, live
-                        # MoveIt validation still checks the body left in the world.
-                        live_key = self.robot._scene_key()
-                        local = PredictedScene(self.robot)
-                        if local.held != self.attached_id:
-                            raise ValueError("live MoveIt attachment changed before dispatch")
-                        if candidate:
-                            local.attach(expected, self._tcp_matrix(tcp_before))
-                        stamps, rows = controller_samples(deserialize_message(phase[1].payload, RobotTrajectory), ARM)
-                        initial = [positions[n] for n in ARM]
-                        fingers = [positions[n] for n in FINGERS]
-                        local.validate([0., *stamps], [[*r, *fingers] for r in [initial, *rows]])
-                        if candidate:
-                            # Unlike the attached hypothesis, this also checks
-                            # the exact spline against a target left behind.
-                            PredictedScene(self.robot).validate([0., *stamps], [
-                                [*r, *fingers] for r in [initial, *rows]])
-                        if self.robot._scene_key() != live_key:
-                            raise ValueError("scene changed during contact revalidation")
-                    sent = self._dispatch(phase[1], epoch, live_key if len(phase) > 2 else None)
+                        contact = (expected, candidate)
+                    sent = self._dispatch(phase[1], epoch, contact)
                     self._after_arm_phase(operation, tcp_before, requested_z)
                     if len(phase) > 2 and (verify or (expected and not candidate)) and self.attached_id != expected:
                         raise ValueError("lift or transport did not retain the confirmed object")
@@ -1858,7 +1841,52 @@ class Bridge:
         return {"ok": True, "plan_id": plan_id, "reused": False, "revalidated": revalidated,
                 "dispatched": dispatched, "message": self.last["message"], "observation": self.observe()}
 
-    def _dispatch(self, plan, epoch, contact_scene=None):
+    def _execute_checked(self, plan, epoch, contact=None):
+        def verify(scene, trajectory, state):
+            local = PredictedScene(self.robot, captured=scene)
+            measured = dict(zip(state.joint_state.name, state.joint_state.position))
+            names = list(trajectory.joint_trajectory.joint_names)
+            first = trajectory.joint_trajectory.points[0]
+            if ((first.time_from_start.sec or first.time_from_start.nanosec)
+                    and (first.velocities or first.accelerations)):
+                # The controller constructs this leading spline from its own
+                # unrecorded derivative state. A straight-line check is not proof.
+                raise ValueError("cannot validate derivative spline before first controller knot")
+            if set(names) == set(ARM) and len(names) == len(ARM):
+                stamps, samples = controller_samples(trajectory, ARM)
+                rows = [[*r, *(measured[n] for n in FINGERS)] for r in samples]
+            elif names == [MASTER_JOINT]:
+                stamps, samples = controller_samples(trajectory, names)
+                rows = [[*(measured[n] for n in ARM), *([r[0]] * len(FINGERS))] for r in samples]
+            else:
+                raise ValueError("unsupported controller joints in saved trajectory")
+            rows.insert(0, [measured[n] for n in [*ARM, *FINGERS]])
+            stamps = [0., *stamps]
+            def guard():
+                if self.motion_epoch != epoch:
+                    raise RuntimeError("cancelled")
+                if local.held != self.attached_id:
+                    raise ValueError("live MoveIt attachment changed before dispatch")
+                if contact is not None:
+                    expected, candidate = contact
+                    if candidate:
+                        manager = self._grippers_for()
+                        if manager.state != GRASP_CANDIDATE or "col:" + str(manager.target_id) != expected:
+                            raise ValueError("missing measured candidate before verification lift")
+                    elif local.held != expected:
+                        raise ValueError("measured attachment changed before transport")
+            guard()
+            local.validate(stamps, rows)
+            if contact and contact[1]:
+                carried = local.fork()
+                tcp = self.geometry.query(measured, ARM)["tcp_pose"]
+                carried.attach(contact[0], self._tcp_matrix(tcp))
+                carried.validate(stamps, rows)
+            guard()
+
+        return self.robot._execute_plan(plan, validate_snapshot=verify)
+
+    def _dispatch(self, plan, epoch, contact=None):
         """Run the checked joint trajectory.
 
         The start snapshot is taken before validation and is the preview's start,
@@ -1872,10 +1900,8 @@ class Bridge:
         if drift:
             name, amount = drift
             raise ValueError(f"Robot state changed since planning: {name} {amount:+.5f}")
-        self.robot.validate_path(trajectory, state)
         current = self.robot._scene_key()
-        if contact_scene is not None and current != contact_scene:
-            raise ValueError("scene changed since measured contact revalidation")
+        self.robot.validate_path(trajectory, state)
         revalidated = current != plan.scene
         if self.motion_epoch != epoch:
             raise RuntimeError("cancelled")
@@ -1883,16 +1909,20 @@ class Bridge:
         # Finger opening after a grasp is measured, not the value assumed while planning.
         # The arm joints stay the ones this phase was built from.
         start = tuple((name, value if name in ARM else measured.get(name, value)) for name, value in plan.start)
-        rebound = Plan(plan.payload, plan.created, start, current, time.monotonic() + 120.0)
+        # A previous composite phase may have deliberately changed attachments
+        # or pad permissions. Bind those to the measured phase boundary, but
+        # never bless a replacement octomap just by rebinding this record.
+        phase_scene = (*current[:OCTOMAP_INDEX], plan.scene[OCTOMAP_INDEX], *current[OCTOMAP_INDEX+1:])
+        rebound = Plan(plan.payload, plan.created, start, phase_scene, time.monotonic() + 120.0)
         self._charge_plan(rebound)
         self.robot.pending = rebound
         if self.motion_epoch != epoch:
             self.robot.pending = None
             raise RuntimeError("cancelled")
-        self.robot.execute_plan(rebound)
+        map_revalidated = self._execute_checked(rebound, epoch, contact)
         path = trajectory.joint_trajectory
         return {
-            "kind": "arm", "revalidated": revalidated, "names": list(path.joint_names),
+            "kind": "arm", "revalidated": revalidated or bool(map_revalidated), "names": list(path.joint_names),
             "positions": [[float(v) for v in pt.positions] for pt in path.points],
             "times": [pt.time_from_start.sec + pt.time_from_start.nanosec * 1e-9 for pt in path.points],
         }
@@ -1988,7 +2018,7 @@ class Bridge:
                 raise RuntimeError("cancelled")
             self.gripper_command = float(closed)
             started = time.monotonic()
-            self.robot.execute_plan(plan)
+            self._execute_checked(plan, epoch)
             self._settle_window(effective_duration, started, operation, epoch)
             rows = self._finger_samples(time.monotonic())
             self._invalidate_perception("gripper moved")
@@ -2132,7 +2162,7 @@ class Bridge:
             _, positions = self.q()
             tcp_before = self.geometry.query(positions, ARM)["tcp_pose"]
             started = time.monotonic()
-            self.robot.execute_plan(plan)
+            map_revalidated = self._execute_checked(plan, epoch)
             self._settle_window(effective_duration, started, operation, epoch)
             self._after_arm_phase(operation, tcp_before, 0.0)
             self._invalidate_perception("home moved arm")
@@ -2143,7 +2173,8 @@ class Bridge:
                 self.activity = "idle"
         self.last = {"kind": "home", "status": "done", "n_steps": 1, "message": "ready pose"}
         return {"ok": True, "message": "ready pose", "observation": self.observe(),
-                "duration": effective_duration, "trajectory_duration": trajectory_duration}
+                "duration": effective_duration, "trajectory_duration": trajectory_duration,
+                "revalidated": bool(map_revalidated)}
 
     def stop(self):
         """Agent stop. Ends the current operation and leaves the episode open once motion is still."""

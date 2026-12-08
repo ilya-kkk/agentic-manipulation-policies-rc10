@@ -2,7 +2,7 @@
 import math
 import hashlib
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import Event, RLock, Thread
 
 import rclpy
@@ -12,7 +12,7 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.serialization import serialize_message, deserialize_message
 from control_msgs.action import FollowJointTrajectory
-from moveit_msgs.msg import (CollisionObject, Constraints, JointConstraint, PlanningScene,
+from moveit_msgs.msg import (CollisionObject, Constraints, JointConstraint, PlanningScene, PlanningSceneComponents,
                              RobotState, RobotTrajectory, AttachedCollisionObject)
 from moveit_msgs.srv import (ApplyPlanningScene, GetMotionPlan, GetPlanningScene, GetPositionFK, GetPositionIK,
                              GetStateValidity)
@@ -27,6 +27,8 @@ MIMIC_JOINT = 'pgc_finger_mimic'
 FINGERS = (MASTER_JOINT, MIMIC_JOINT)
 COMMAND_JOINTS = (MASTER_JOINT,)
 FINGER_OPEN = 0.025
+SCENE_COMPONENTS = ('world', 'attached', 'allowed', 'padding', 'scale', 'octomap', 'frames')
+OCTOMAP_INDEX = SCENE_COMPONENTS.index('octomap')
 
 
 from .goals import (
@@ -233,7 +235,20 @@ class RC10(Node):
         """Geometry identity, excluding message stamps and measured robot joints."""
         req = GetPlanningScene.Request()
         req.components.components = 4 | 16 | 32 | 64 | 128 | 256
-        scene = self.call(GetPlanningScene,'/get_planning_scene',req).scene
+        return self.scene_identity(self.call(GetPlanningScene,'/get_planning_scene',req).scene)
+
+    def capture_collision_scene(self):
+        mask = PlanningSceneComponents
+        components = mask(components=(mask.SCENE_SETTINGS | mask.ROBOT_STATE | mask.ROBOT_STATE_ATTACHED_OBJECTS
+                                      | mask.WORLD_OBJECT_GEOMETRY | mask.OCTOMAP | mask.TRANSFORMS
+                                      | mask.ALLOWED_COLLISION_MATRIX | mask.LINK_PADDING_AND_SCALING))
+        scene = self.call(GetPlanningScene, '/get_planning_scene', GetPlanningScene.Request(components=components)).scene
+        if scene.is_diff:
+            raise ValueError("incomplete collision snapshot")
+        return scene
+
+    @staticmethod
+    def scene_identity(scene):
 
         def fields(value):
             # CDR alignment bytes are not canonical. Equal ROS messages can
@@ -336,12 +351,12 @@ class RC10(Node):
     def _deadline(self, plan):
         return plan.created + 30. if plan.expires is None else plan.expires
 
-    def _require_fresh(self, plan, joint_state):
-        current = self._scene_key()
+    def _require_fresh(self, plan, joint_state, *, current=None, before_snapshot=False):
+        current = self._scene_key() if current is None else current
         if current != plan.scene:
-            names = ('world', 'attached', 'allowed', 'padding', 'scale', 'octomap', 'frames')
-            changed = [names[i] for i, (left, right) in enumerate(zip(current, plan.scene)) if left != right]
-            raise ValueError('Scene changed since planning: ' + ','.join(changed))
+            changed = [name for name, left, right in zip(SCENE_COMPONENTS, current, plan.scene) if left != right]
+            if not (before_snapshot and len(current) == len(plan.scene) == len(SCENE_COMPONENTS) and changed == ['octomap']):
+                raise ValueError('Scene changed since planning: ' + ','.join(changed))
         if not self._same_start(plan.start, joint_state):
             positions = dict(zip(joint_state.name, joint_state.position))
             drift = {name: positions[name] - value for name, value in plan.start if name in positions}
@@ -349,6 +364,15 @@ class RC10(Node):
             raise ValueError(f'Robot state changed since planning: {worst} {drift[worst]:+.5f}')
 
     def execute_plan(self, plan):
+        return self._execute_plan(plan)
+
+    def _execute_plan(self, plan, *, validate_snapshot=None):
+        """Only an internally supplied full-path validator enables an octomap recapture.
+
+        Accept a new map *before* validating a frozen scene. Never re-key the
+        saved payload upon a post-validation change; that attempt is refused.
+        Callers without a snapshot validator retain the original strict gate.
+        """
         with self.guard:
             if plan is not self.pending or plan is None or time.monotonic() > self._deadline(plan):
                 raise ValueError('Unknown, consumed or expired plan')
@@ -360,17 +384,33 @@ class RC10(Node):
             if not path.points or any(abs(js.position[js.name.index(n)]-p)>.01 for n,p in
                                       zip(path.joint_names,path.points[0].positions)):
                 raise ValueError('Start state has changed')
-            self._require_fresh(plan, js)
+            self._require_fresh(plan, js, before_snapshot=validate_snapshot is not None)
             self.validate_path(trajectory, state)
-            if time.monotonic() > self._deadline(plan):
-                raise ValueError('Plan expired before dispatch')
-            self._require_fresh(plan, self.get_robot_state().joint_state)
             action = self.actions['arm' if set(path.joint_names)==set(ARM) else 'gripper']
             ensure_controller(action)
+            checked = plan
+            if validate_snapshot is not None:
+                # The identity comes from the same complete ROS reply as the
+                # geometry, not an earlier/later read of the planning scene.
+                scene = self.capture_collision_scene()
+                key = self.scene_identity(scene)
+                state = self.get_robot_state()
+                self._require_fresh(plan, state.joint_state, current=key, before_snapshot=True)
+                occupancy = scene.world.octomap.octomap
+                if key != plan.scene and (not len(occupancy.data) or occupancy.id != 'OcTree'
+                                          or not math.isfinite(occupancy.resolution) or occupancy.resolution <= 0):
+                    raise ValueError('missing or unsupported replacement octomap')
+                validate_snapshot(scene, deserialize_message(plan.payload, RobotTrajectory), state)
+                checked = replace(plan, scene=key)
+            self._require_fresh(checked, self.get_robot_state().joint_state)
+            if time.monotonic() > self._deadline(plan):
+                raise ValueError('Plan expired before dispatch')
             self._record_goal(path)
             goal = FollowJointTrajectory.Goal(trajectory=path)
         # follow() waits. Holding guard across that wait would block cancel().
         self._goals.follow(lambda: action.send_goal_async(goal))
+        if validate_snapshot is not None:
+            return checked.scene != plan.scene
 
     def _record_goal(self, path):
         """Append the trajectory actually handed to the controller."""

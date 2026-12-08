@@ -69,9 +69,9 @@ def main():
             b.motion_epoch = 0
             b._charge_plan = Mock()
             b.robot.validate_path = Mock()
-            b.robot.execute_plan = Mock()
+            b.robot._execute_plan = Mock()
             b._dispatch(cached, 0)
-            assert b.robot.execute_plan.call_args.args[0].payload == cached.payload
+            assert b.robot._execute_plan.call_args.args[0].payload == cached.payload
             b.robot.validate_path.side_effect = ValueError("fixture changed")
             try:
                 b._dispatch(cached, 0)
@@ -79,7 +79,7 @@ def main():
                 assert "fixture changed" in str(exc)
             else:
                 raise AssertionError("trajectory dispatched despite failed revalidation")
-            assert b.robot.execute_plan.call_count == 1
+            assert b.robot._execute_plan.call_count == 1
 
             support = next(o for o in world.world.collision_objects if o.id == "table")
             support.id = "unidentified_support"  # preserve geometry, withhold known support identity
