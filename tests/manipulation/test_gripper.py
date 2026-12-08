@@ -199,6 +199,19 @@ class GripperTest(unittest.TestCase):
         self.assertTrue(view["attachment"]["confirmed"])
         self.assertEqual(scene.snapshot().attached_objects[0].semantic_id, "cube")
 
+    def test_release_at_support_requires_both_observed_faces_clear(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.0)
+        context = Context()
+        self._confirm(manager, context)
+        lifted = (CUBE[0], CUBE[1], CUBE[2] + .08)
+        manager.begin_open(context)
+        off_center = (lifted[0], lifted[1] + .005, lifted[2])
+        manager.ingest(context, sample(lifted, (.025, .025), obj=off_center, when=10))
+        self.assertTrue(manager.attachment["confirmed"])
+        manager.ingest(context, sample(lifted, (.025, .025), obj=lifted, when=11))
+        self.assertEqual(manager.state, RELEASED)
+        self.assertIsNone(manager.attachment)
+
     def test_grasp_loss_when_the_object_stops_following_the_tcp(self):
         scene = scene_with_cube()
         manager = GripperManager(scene, clock=lambda: 0.0)

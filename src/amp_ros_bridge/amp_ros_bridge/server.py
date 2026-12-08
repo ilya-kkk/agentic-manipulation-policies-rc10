@@ -8,6 +8,7 @@ The RC10 free_space extension uses the MoveIt planner. Preview does not actuate.
 import io
 import json
 import os
+import re
 import threading
 import traceback
 import time
@@ -36,9 +37,10 @@ from rc10_examples.client import (
 
 from . import ik as agent_ik
 from .cartesian import gripper_bit, gripper_changes, gripper_track, motion_slices, point_derivatives, request_key, sample_path, slice_samples
-from .collision_snapshot import check_configurations
+from .collision_snapshot import CollisionAt, PredictedScene, check_configurations
+from .composite import PhaseTimingError, select_target, timing_violation, verification_boundary
 from .episode import EpisodeManager, LifecycleError, arm_drift
-from .collision import between_fingers, finger_opening
+from .collision import finger_opening
 from .gripper import (
     CLOSED_EMPTY, GRASP_CANDIDATE, GRASP_LOST, GRIP_WINDOW, HOLDING_CONFIRMED,
     LIFT_CLEAR_M, OPEN_JOINT_SUM_M, GripperManager, GripperSample,
@@ -792,7 +794,8 @@ class Bridge:
                     same_pose = (np.allclose(actual_position, expected_position, atol=0.005, rtol=0) and
                                  (actual_rotation.inv() * expected_rotation).magnitude() < 0.02 and
                                  actual.object.header.frame_id == expected.header.frame_id)
-                    if (actual.link_name == "tcp" and attached_id not in world and
+                    if (actual.link_name == "tcp" and set(actual.touch_links) - {"tcp"} == set(changes[0].touch_links)
+                            and attached_id not in world and
                             same_size and same_pose):
                         return
                 if (attached_id is None and previous not in attached_now and
@@ -808,7 +811,7 @@ class Bridge:
                 # return success=false after the attachment is in the scene.
                 apply_verified((),
                                (AttachedCollisionObject(link_name="tcp", object=obj,
-                                touch_links=["tcp", "tool0", "left_finger", "right_finger"]),), desired)
+                                touch_links=["left_finger", "right_finger"]),), desired)
                 self._seen_collision.discard(desired)
             else:
                 previous = self.attached_id
@@ -1300,11 +1303,6 @@ class Bridge:
         plan = Plan(serialize_message(trajectory), time.monotonic(), tuple(positions.items()), scene)
         return plan, trajectory
 
-    def _validate_arm(self, trajectory, gripper_value):
-        """Check the arm path with the finger opening that applies during that slice."""
-        state = self.robot.state(dict.fromkeys(FINGERS, OPEN * (1 - gripper_value)))
-        self.robot.validate_path(trajectory, state, step=.01)
-
     def _path_report(self, times, qs):
         _, positions = self.q()
         samples = []
@@ -1320,6 +1318,128 @@ class Bridge:
         times = [pt.time_from_start.sec + pt.time_from_start.nanosec * 1e-9 for pt in path.points]
         return times, rows
 
+    def _contact_rows(self):
+        if not self.perceived:
+            return []
+        return [self._grasp_object(o) for o in self.visible_objects()
+                if o.get("source") == "perception" and o.get("aabb") and o.get("kind") != "bin"
+                and len(o.get("points", ())) and not o.get("forgotten")]
+
+    def _predict_cartesian(self, times, qs, positions, scene_key, schedule, stage_groups, scale):
+        """Check each slice on one private scene; the saved phases contain conditions, not permissions."""
+        predicted = PredictedScene(self.robot)
+        if predicted.held != self.attached_id:
+            raise ValueError("measured attachment disagrees with MoveIt")
+        observed = self._contact_rows()
+        working = dict(positions)
+        fingers = [working[n] for n in FINGERS]
+        # Use FK of the dispatchable joint samples, not the desired TCP (IK has a tolerance).
+        def tcp_at(i):
+            tf = self.geometry.transforms({**working, **dict(zip(ARM, qs[i]))})["tcp"]
+            q = Rotation.from_matrix(tf[:3, :3]).as_quat()
+            return [*tf[:3, 3], q[3], *q[:3]]
+        candidate = None
+        unlifted = None
+        grasp_measurement = None
+        if self._grippers and self._grippers.state == GRASP_CANDIDATE:
+            candidate = "col:" + self._grippers.target_id
+            unlifted = predicted.fork()
+            predicted.attach(candidate, self._tcp_matrix(tcp_at(0)))
+        phases = []
+        t = times[0]
+        index = 0
+        released = None
+        for phase, group in zip(schedule, stage_groups):
+            if phase[0] == "arm":
+                start = index
+                index = int(np.argmin(np.abs(np.asarray(times) - phase[2])))
+                t = times[index]
+                stops = [index]
+                probe_end = None
+                if candidate:
+                    group[0].update(status="FAIL", held=candidate, role="verification_lift")
+                    poses = [tcp_at(i) for i in range(start, index+1)]
+                    offset = verification_boundary(poses)
+                    if offset is not None:
+                        probe_end = start + offset
+                        if probe_end < index:
+                            stops.insert(0, probe_end)
+                    elif poses[-1][2] - poses[0][2] >= LIFT_CLEAR_M:
+                        probe_end = index
+                    elif np.max(np.abs(qs[index] - qs[start])) > .001:
+                        raise ValueError("unconfirmed grasp: verification lift is too short")
+                for stage in group:
+                    first = int(np.argmin(np.abs(np.asarray(times) - stage["start_t"])))
+                    last = int(np.argmin(np.abs(np.asarray(times) - stage["end_t"])))
+                    probing = candidate and (probe_end is None or first < probe_end)
+                    role = "verification_lift" if probing else (
+                        "carry" if predicted.held else ("retreat" if released else "approach"))
+                    stage.update(status="FAIL", held=predicted.held, fingers_m=list(fingers), role=role)
+                    projected = np.column_stack((qs[first:last+1], np.tile(fingers, (last-first+1, 1))))
+                    predicted.validate(times[first:last+1], projected)
+                    if probing:
+                        # The target may stay behind. Dispatch also checks this stationary world.
+                        end = min(last, probe_end if probe_end is not None else index)
+                        unlifted.validate(times[first:end+1], projected[:end-first+1])
+                        stage["verification_t"] = None if probe_end is None else times[probe_end]
+                    stage["status"] = "PASS"
+                for end in stops:
+                    piece = slice_samples(times, qs, times[start], times[end])
+                    if piece is None:
+                        continue
+                    detail = timing_violation(times[start:end+1], qs[start:end+1], self.velocity*scale,
+                                              self.acceleration*scale, ARM)
+                    if detail and detail["duration_scale"] > 1 + .001/(times[end]-times[start]):
+                        raise PhaseTimingError(detail)
+                    plan, _ = self._arm_plan(*piece, working, scene_key)
+                    phases.append(("arm", plan, predicted.held, bool(candidate), end == probe_end))
+                    working.update(zip(ARM, qs[end]))
+                    start = end
+                    if end == probe_end:
+                        candidate = None
+            else:
+                stage = group[0]
+                stage.update(status="FAIL", held=predicted.held, fingers_m=list(fingers))
+                close = bool(phase[1])
+                tcp_pose = tcp_at(index)
+                tcp = self._tcp_matrix(tcp_pose)
+                oid, stop = select_target(observed, tcp_pose, fingers, predicted.world_ids()) if close else (predicted.held, OPEN)
+                stage["target"] = oid
+                stage["role"] = ("candidate_close" if oid else "empty_close") if close else "release"
+                stage["predicted_fingers_m"] = [stop, stop]
+                stage["target_finger_pairs"] = [] if oid is None else [
+                    [oid, link] for link in ("left_finger", "right_finger")]
+                if close and oid:
+                    measured = next(r for r in observed if "col:" + r["id"] == oid)
+                    predicted.require_measured_box(oid, measured["centroid"])
+                    predicted.finger_contact(oid, True)
+                    grasp_measurement = (tcp, measured)
+                release_candidate = not close and candidate is not None
+                # Check the whole controller jaw stroke, not just its predicted stall.
+                destination = 0. if close else OPEN
+                predicted.validate([t, t], [[*qs[index], *fingers], [*qs[index], destination, destination]], step=.001)
+                if close and oid:
+                    unlifted = predicted.fork()
+                    predicted.attach(oid, tcp)
+                    candidate = oid
+                if not close and oid:
+                    predicted.release(tcp)
+                    released = oid
+                    candidate = None
+                    observed = [r for r in observed if "col:" + r["id"] != oid]
+                    if grasp_measurement is not None:
+                        grasp_tcp, row = grasp_measurement
+                        transform = tcp @ np.linalg.inv(grasp_tcp)
+                        observed.append({**row, "centroid": (transform @ [*row["centroid"], 1.])[:3],
+                                         "size": np.abs(transform[:3, :3]) @ row["size"]})
+                        grasp_measurement = None
+                fingers = [stop, stop]
+                predicted.validate([t], [[*qs[index], *fingers]])
+                working.update(zip(FINGERS, fingers))
+                phases.append(("gripper", int(close), oid, release_candidate))
+                stage.update(status="PASS", predicted_held_after=predicted.held)
+        return phases
+
     def preview(self, waypoints, interp="minjerk", speed_scale=None, motion_mode="cartesian"):
         if self.mode == "over":
             raise RuntimeError("the episode is over")
@@ -1331,6 +1451,13 @@ class Bridge:
         positions = dict(zip(state.joint_state.name, state.joint_state.position))
         q_now = [positions[n] for n in ARM]
         self.activity = "planning"
+        stages = []
+        timing = {"status": "NOT CHECKED"}
+        kinematics = {"status": "NOT CHECKED"}
+        diagnostics = {"kinematics": kinematics, "timing": timing, "stages": stages,
+                       "contact_model": "local MoveIt prediction; grasp and release require measured evidence"}
+        def locate(t):
+            return next((i for i, w in enumerate(waypoints) if w["t"] >= t - 1e-8), len(waypoints)-1)
         try:
             if not waypoints:
                 raise ValueError("empty waypoints")
@@ -1344,38 +1471,56 @@ class Bridge:
             scene = self.robot._scene_key()
             planned = None
             if motion_mode == "cartesian":
+                schedule = motion_slices([0., waypoints[-1]["t"]], cmd, waypoints)
+                end = 0.
+                stage_groups = []
+                for phase in schedule:
+                    start = end
+                    group = []
+                    if phase[0] == "arm":
+                        end = phase[2]
+                        for i, wp in enumerate(waypoints):
+                            stamp = float(wp["t"])
+                            if start < stamp <= end:
+                                group.append({"phase": "arm", "start_t": start, "end_t": stamp,
+                                              "waypoint": i, "status": "NOT CHECKED"})
+                                start = stamp
+                    else:
+                        group.append({"phase": "close" if phase[1] else "open", "start_t": start,
+                                      "end_t": end, "waypoint": locate(end), "status": "NOT CHECKED"})
+                    stage_groups.append(group)
+                    stages.extend(group)
+                kinematics["status"] = "FAIL"
                 times, qs, planned, minimum = sample_path(
                     self.geometry, positions, ARM, waypoints, interp,
                     self.velocity * scale, self.acceleration * scale)
+                kinematics["status"] = "PASS"
                 if minimum > times[-1] + .001:
+                    timing.update(status="FAIL", **timing_violation(times, qs, self.velocity*scale,
+                                  self.acceleration*scale, ARM))
+                    timing["waypoint"] = locate(timing["t"])
                     refused = self._refuse("velocity", "path exceeds joint speed or acceleration limits", q_now)
-                    return {**refused, "min_duration": minimum}
-                phases = []
-                working = dict(positions)
-                for phase in motion_slices(times, cmd, waypoints):
-                    if phase[0] == "gripper":
-                        phases.append(phase)
-                        for name in FINGERS:
-                            working[name] = 0.0 if phase[1] else OPEN
-                        continue
-                    piece = slice_samples(times, qs, phase[1], phase[2])
-                    if piece is None:
-                        continue
-                    plan, trajectory = self._arm_plan(*piece, working, scene)
-                    self._validate_arm(trajectory, phase[3])
-                    phases.append(("arm", plan))
-                    for name, value in zip(ARM, piece[1][-1]):
-                        working[name] = float(value)
+                    refused["issues"][0].update(timing)
+                    return {**refused, "min_duration": minimum, "diagnostics": diagnostics}
+                timing["status"] = "PASS"
+                phases = self._predict_cartesian(times, qs, positions, scene, schedule, stage_groups, scale)
                 display_source = (times, qs)
             elif motion_mode == "free_space" and len(waypoints) == 1:
+                if self._grippers and self._grippers.state == GRASP_CANDIDATE:
+                    raise ValueError("use a Cartesian verification lift before free-space transport")
                 plan = self.robot.plan_pose(self.stamped(list(wp["pos"]) + list(wp["quat"])))
                 trajectory = deserialize_message(plan.payload, RobotTrajectory)
-                self._validate_arm(trajectory, cmd)
-                phases = [("arm", plan)]
+                self.robot.validate_path(trajectory, state, step=.01)
+                phases = [("arm", plan, self.attached_id, False, False)]
+                times, qs = self._trajectory_rows(plan)
                 final = gripper_bit(wp.get("gripper", cmd), cmd)
                 if final != cmd:
-                    phases.append(("gripper", final))
-                times, qs = self._trajectory_rows(plan)
+                    end_positions = {**positions, **dict(zip(ARM, qs[-1]))}
+                    stage = {"phase": "close" if final else "open", "waypoint": 0,
+                             "start_t": times[-1], "end_t": times[-1], "status": "NOT CHECKED"}
+                    stages.append(stage)
+                    phases.extend(self._predict_cartesian([times[-1]], np.asarray([qs[-1]]),
+                                  end_positions, scene, [("gripper", final)], [[stage]], scale))
                 minimum = None
                 display_source = None
             else:
@@ -1383,10 +1528,11 @@ class Bridge:
             start_pose = np.asarray(self.geometry.query(positions, ARM)["tcp_pose"], float)
             motion = self._motion_class(start_pose, waypoints, planned)
             if motion == "too_small":
-                return self._refuse(
+                refused = self._refuse(
                     "below_resolution",
                     below_resolution_message(),
                     q_now)
+                return {**refused, "diagnostics": diagnostics}
             grips = bool(gripper_changes(cmd, waypoints))
             departs = motion == "move"
             if not departs:
@@ -1436,7 +1582,7 @@ class Bridge:
             if planned is not None:
                 for target, sample in zip(planned, samples):
                     pose_errors.append(self._pose_error(np.asarray(target, float), sample["q"]))
-            return {"ok": True, "issues": [], "plan_id": plan_id, "duration": times[-1],
+            return {"ok": True, "issues": [], "plan_id": plan_id, "duration": times[-1], "diagnostics": diagnostics,
                     "min_duration": minimum, "t": times, "kind": motion_mode,
                     "tcp_planned": None if planned is None else [list(map(float, row)) for row in planned],
                     "gripper": tracked,
@@ -1448,7 +1594,32 @@ class Bridge:
                     "links": [sample["links"] for sample in samples], "n_steps": len(times),
                     "message": "MoveIt accepted the trajectory. The arm did not move."}
         except Exception as exc:
-            return self._refuse("planning_error", str(exc), q_now)
+            stage = next((s for s in stages if s["status"] == "FAIL"), {})
+            if kinematics["status"] == "FAIL":
+                match = re.search(r"waypoint (\d+)(?:, fraction ([0-9.]+))?", str(exc))
+                if match:
+                    i = int(match[1])
+                    kinematics.update(waypoint=i, phase="kinematics")
+                    if match[2]:
+                        start = float(waypoints[i-1]["t"]) if i else 0.
+                        kinematics["t"] = start + float(match[2]) * (float(waypoints[i]["t"]) - start)
+            if isinstance(exc, PhaseTimingError):
+                timing.update(status="FAIL", **exc.detail, waypoint=locate(exc.detail["t"]))
+                result = self._refuse("velocity", str(exc), q_now)
+                result["issues"][0].update(timing)
+                return {**result, "diagnostics": diagnostics, "min_duration": times[-1]*timing["duration_scale"]}
+            if isinstance(exc, CollisionAt):
+                state = dict(zip([*ARM, *FINGERS], exc.configuration))
+                stage.update(t=exc.stamp, contacts=exc.contacts, q=list(exc.configuration[:len(ARM)]),
+                             fingers_m=list(exc.configuration[len(ARM):]),
+                             tcp=self.geometry.query(state, ARM)["tcp_pose"])
+            message = str(exc)
+            if stage:
+                message += (f" ({stage['phase']}, waypoint {stage['waypoint']}, "
+                            f"t={stage.get('t', stage['end_t']):.3f}s)")
+            result = self._refuse("collision" if isinstance(exc, CollisionAt) else "planning_error", message, q_now)
+            result["issues"][0].update(kinematics if kinematics["status"] == "FAIL" else stage)
+            return {**result, "diagnostics": diagnostics}
         finally:
             self.activity = "idle"
 
@@ -1527,8 +1698,26 @@ class Bridge:
                         time.sleep(0.05)
                     dispatched.append({"kind": "hold", "duration_s": float(phase[1])})
                 elif phase[0] == "gripper":
+                    expected = phase[2] if len(phase) > 2 else UNSET
+                    if not phase[1] and expected is not UNSET:
+                        measured = self.attached_id
+                        manager = self._grippers_for()
+                        if len(phase) > 3 and phase[3] and manager.state == GRASP_CANDIDATE:
+                            measured = "col:" + str(manager.target_id)
+                        if measured != expected:
+                            raise ValueError("release target no longer matches the measured grasp")
                     if gripper_bit(self.gripper_command, 0) != phase[1]:
-                        self.gripper(bool(phase[1]), manage_activity=False)
+                        self.gripper(bool(phase[1]), manage_activity=False, expected=expected)
+                    if expected is not UNSET:
+                        manager = self._grippers_for()
+                        if phase[1] and expected:
+                            if manager.state != GRASP_CANDIDATE or "col:" + str(manager.target_id) != expected:
+                                raise ValueError("predicted close did not produce the measured grasp candidate")
+                        if phase[1] and expected is None and manager.state != CLOSED_EMPTY:
+                            raise ValueError("expected an empty close but measured unexpected finger contact")
+                        if not phase[1] and (self.attached_id or manager.candidate or
+                                             manager.state not in ("OPEN", "RELEASED")):
+                            raise ValueError("release was not confirmed; retreat was not dispatched")
                     dispatched.append({"kind": "gripper", "closed": bool(phase[1])})
                 else:
                     _, positions = self.q()
@@ -1536,8 +1725,32 @@ class Bridge:
                     trajectory = deserialize_message(phase[1].payload, RobotTrajectory).joint_trajectory
                     final = {**positions, **dict(zip(trajectory.joint_names, trajectory.points[-1].positions))}
                     requested_z = self.geometry.query(final, ARM)["tcp_pose"][2] - tcp_before[2]
-                    sent = self._dispatch(phase[1], epoch)
+                    if len(phase) > 2:
+                        expected, candidate, verify = phase[2:]
+                        if candidate:
+                            manager = self._grippers_for()
+                            if manager.state != GRASP_CANDIDATE or "col:" + str(manager.target_id) != expected:
+                                raise ValueError("missing measured candidate before verification lift")
+                        elif self.attached_id != expected:
+                            raise ValueError("measured attachment changed before transport")
+                        # Recheck both possible outcomes for a candidate. The original, live
+                        # MoveIt validation still checks the body left in the world.
+                        live_key = self.robot._scene_key()
+                        local = PredictedScene(self.robot)
+                        if local.held != self.attached_id:
+                            raise ValueError("live MoveIt attachment changed before dispatch")
+                        if candidate:
+                            local.attach(expected, self._tcp_matrix(tcp_before))
+                        stamps, rows = self._trajectory_rows(phase[1])
+                        initial = [positions[n] for n in ARM]
+                        fingers = [positions[n] for n in FINGERS]
+                        local.validate([0., *stamps], [[*r, *fingers] for r in [initial, *rows]])
+                        if self.robot._scene_key() != live_key:
+                            raise ValueError("scene changed during contact revalidation")
+                    sent = self._dispatch(phase[1], epoch, live_key if len(phase) > 2 else None)
                     self._after_arm_phase(operation, tcp_before, requested_z)
+                    if len(phase) > 2 and (verify or (expected and not candidate)) and self.attached_id != expected:
+                        raise ValueError("lift or transport did not retain the confirmed object")
                     revalidated = revalidated or sent["revalidated"]
                     dispatched.append(sent)
                 self._phase_gate(f"after-{index}-{phase[0]}")
@@ -1568,7 +1781,7 @@ class Bridge:
         return {"ok": True, "plan_id": plan_id, "reused": False, "revalidated": revalidated,
                 "dispatched": dispatched, "message": self.last["message"], "observation": self.observe()}
 
-    def _dispatch(self, plan, epoch):
+    def _dispatch(self, plan, epoch, contact_scene=None):
         """Run the checked joint trajectory.
 
         The start snapshot is taken before validation and is the preview's start,
@@ -1584,6 +1797,8 @@ class Bridge:
             raise ValueError(f"Robot state changed since planning: {name} {amount:+.5f}")
         self.robot.validate_path(trajectory, state)
         current = self.robot._scene_key()
+        if contact_scene is not None and current != contact_scene:
+            raise ValueError("scene changed since measured contact revalidation")
         revalidated = current != plan.scene
         if self.motion_epoch != epoch:
             raise RuntimeError("cancelled")
@@ -1648,7 +1863,7 @@ class Bridge:
         self.motion_seconds += seconds
         self.motions += 1
 
-    def gripper(self, closed, manage_activity=True, duration=None):
+    def gripper(self, closed, manage_activity=True, duration=None, expected=UNSET):
         try:
             operation = self.episodes.operation("gripper")
         except LifecycleError as exc:
@@ -1672,9 +1887,13 @@ class Bridge:
                 self._grasp_reference = None
                 self._grasp_readings.clear()
                 selected = self._grasp_target()
+                selected_id = None if selected is None else "col:" + selected["id"]
+                if expected is not UNSET and selected_id != expected:
+                    raise ValueError("measured close target does not match preview")
                 if selected is not None:
                     session = self._spatial()
                     oid = selected["id"]
+                    PredictedScene(self.robot).require_measured_box(selected_id, self._grasp_object(selected)["centroid"])
                     signature = session.pick_signature(oid)
                     self._finger_permissions(oid)
                     self._grasp_reference = (selected, signature, set(session.state.perception.objects))
@@ -1709,6 +1928,12 @@ class Bridge:
                 # is used for a candidate, and cannot confirm the lift.
                 objects = [*objects, candidate]
             self._record_grasp_samples(operation, rows, objects)
+            if not closed and isinstance(expected, str) and not any(
+                    "col:" + obj["id"] == expected and obj.get("source") == "perception"
+                    and len(obj.get("points", ())) for obj in objects):
+                # The last measured box may be kept conservatively in the world,
+                # but an estimated release location is not evidence for a retreat.
+                raise ValueError("released object not observed; retreat was not dispatched")
             pos = rows[-1]["position"]
             effort = rows[-1].get("effort") or {}
             self.gripper_backend.observe(
@@ -1738,16 +1963,8 @@ class Bridge:
         _, pos = self.q()
         tcp = self.geometry.query(pos, ARM)["tcp_pose"]
         fingers = tuple(pos[n] for n in FINGERS)
-        candidates = []
-        for obj in self.visible_objects():
-            if obj.get("source") != "perception" or not obj.get("aabb") or obj.get("kind") == "bin":
-                continue
-            row = self._grasp_object(obj)
-            if f"col:{row['id']}" in self._seen_collision and between_fingers(
-                    tcp, fingers, row["centroid"], row["size"]):
-                candidates.append(obj)
-        return min(candidates, key=lambda o: np.linalg.norm(np.subtract(o["centroid"], tcp[:3])),
-                   default=None)
+        oid, _ = select_target(self._contact_rows(), tcp, fingers, self._seen_collision)
+        return next((o for o in self.visible_objects() if "col:" + o["id"] == oid), None)
 
     def _after_arm_phase(self, operation, tcp_before, requested_z):
         manager = self._grippers

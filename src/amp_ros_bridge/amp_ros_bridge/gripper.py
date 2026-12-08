@@ -21,7 +21,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .collision import between_fingers, finger_opening, pose_parts
-from .gripper_model import HELD_BELOW, OPEN_JOINT_SUM_M, normalized_reading
+from .gripper_model import GAP_CLOSED, HELD_BELOW, OPEN_JOINT_SUM_M, normalized_reading
 from .planning_scene import INTEGRATED, Box, MotionBlocked, OperationCancelled, SceneError
 
 GRIP_WINDOW = 5
@@ -323,6 +323,15 @@ class GripperManager:
         opened = (self.joint_sum or 0) >= OPEN_JOINT_SUM_M
         obj = self._find(sample, self.target_id) if self.target_id else None
         still = obj is not None and between_fingers(sample.tcp_pose, sample.fingers, obj["centroid"], obj["size"])
+        if opened and still:
+            # A released object on its support can remain centered between the open
+            # fingers. Require observed clearance on BOTH pad faces, not a command.
+            origin, rotation = pose_parts(sample.tcp_pose)
+            center = (rotation.T @ (np.asarray(obj["centroid"]) - origin))[1]
+            width = np.abs(rotation[:, 1]) @ obj["size"]
+            left = GAP_CLOSED/2 + sample.fingers[0] - (center + width/2)
+            right = GAP_CLOSED/2 + sample.fingers[1] + (center - width/2)
+            still = min(left, right) < .003
         self._last_between = still
         if not opened or still or not (self.attachment or self.candidate):
             if opened and not still and not (self.attachment or self.candidate):
