@@ -1860,9 +1860,9 @@ class Bridge:
             if set(names) == set(ARM) and len(names) == len(ARM):
                 stamps, samples = controller_samples(trajectory, ARM)
                 rows = [[*r, *(measured[n] for n in FINGERS)] for r in samples]
-            elif names == [MASTER_JOINT]:
-                stamps, samples = controller_samples(trajectory, names)
-                rows = [[*(measured[n] for n in ARM), *([r[0]] * len(FINGERS))] for r in samples]
+            elif set(names) == set(COMMAND_JOINTS) and len(names) == len(COMMAND_JOINTS):
+                stamps, samples = controller_samples(trajectory, FINGERS)
+                rows = [[*(measured[n] for n in ARM), *r] for r in samples]
             else:
                 raise ValueError("unsupported controller joints in saved trajectory")
             rows.insert(0, [measured[n] for n in [*ARM, *FINGERS]])
@@ -2038,7 +2038,7 @@ class Bridge:
                 contact_target if closed and selected is not None else (0.0 if closed else OPEN))
             self.gripper_backend.set_force(DEFAULT_FORCE_N)
             self.gripper_backend.set_speed(FINGER_VELOCITY_M_S)
-            plan = self.robot.plan_joints({MASTER_JOINT: target})
+            plan = self.robot.plan_joints(dict.fromkeys(COMMAND_JOINTS, target))
             trajectory_duration = self._trajectory_duration(plan)
             effective_duration = max(duration or 0.0, trajectory_duration)
             self._budget(effective_duration)

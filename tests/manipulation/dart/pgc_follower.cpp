@@ -11,8 +11,6 @@
 #include <dart/dynamics/Skeleton.hpp>
 #include <dart/simulation/World.hpp>
 
-#include "pgc_force.hpp"
-
 int main(int argc, char **argv)
 {
   // Extracted from the production description by run.py.
@@ -58,26 +56,26 @@ int main(int argc, char **argv)
   auto step = [&](Rig &rig, double target) {
     const double ql = rig.leader->getPosition(0);
     const double qr = rig.follower->getPosition(0);
-    const double motor = std::clamp(40000.0 * (target - ql), -effort, effort);
-    const auto spring = rc10::PgcSpringForces(ql, qr);
-    if (std::abs(spring.leader + spring.follower) > 1e-12 ||
-        std::abs(spring.leader) > effort || std::abs(spring.follower) > effort)
-      throw std::runtime_error("coupling is not an internal bounded force");
-    rig.leader->setForce(0, motor + spring.leader);
-    rig.follower->setForce(0, spring.follower);
+    const double leftMotor = std::clamp(40000.0 * (target - ql), -effort, effort);
+    const double rightMotor = std::clamp(40000.0 * (target - qr), -effort, effort);
+    if (std::abs(leftMotor) > effort || std::abs(rightMotor) > effort)
+      throw std::runtime_error("jaw drive exceeds catalog effort");
+    rig.leader->setForce(0, leftMotor);
+    rig.follower->setForce(0, rightMotor);
     rig.world->step();
   };
 
-  // Free motion: the linkage must synchronize both jaws through close/open.
+  // Empty close: both controller joints receive the same target and must reach
+  // their physical closed stops instead of spending effort on each other.
   auto free = makeRig();
   double maxSymmetry = 0;
-  for (const double target : {0.0, travel}) {
-    for (double t = 0; t < 2; t += dt) {
-      step(free, target);
-      maxSymmetry = std::max(maxSymmetry, std::abs(
-          free.leader->getPosition(0) - free.follower->getPosition(0)));
-    }
+  for (double t = 0; t < 2; t += dt) {
+    step(free, 0);
+    maxSymmetry = std::max(maxSymmetry, std::abs(
+        free.leader->getPosition(0) - free.follower->getPosition(0)));
   }
+  const double emptyLeft = free.leader->getPosition(0);
+  const double emptyRight = free.follower->getPosition(0);
 
   // A centered rigid object blocks both inner pad faces at the same travel.
   auto centered = makeRig();
@@ -88,9 +86,9 @@ int main(int argc, char **argv)
   const double centeredError = std::abs(
       centered.leader->getPosition(0) - centered.follower->getPosition(0));
 
-  // An immovable off-center object blocks the follower first. The spring
-  // reaction must stop the actuator within effort/stiffness; it must not pull
-  // the follower through the object or teleport the leader to its close target.
+  // An immovable off-center object blocks the pads at different positions.
+  // Each measured jaw must stop at its own contact; no controller-side mimic,
+  // attachment, or position overwrite may erase that physical asymmetry.
   auto offCenter = makeRig();
   const double firstFace = 0.022;
   offCenter.follower->setPositionLowerLimit(0, firstFace);
@@ -98,23 +96,19 @@ int main(int argc, char **argv)
   for (double t = 0; t < 2; t += dt) step(offCenter, 0);
   const double ql = offCenter.leader->getPosition(0);
   const double qr = offCenter.follower->getPosition(0);
-  const double mismatch = qr - ql;
-  const auto loaded = rc10::PgcSpringForces(ql, qr);
-  const double maxElasticDeflection = effort / 40000.0;
   for (double t = 0; t < 2; t += dt) step(offCenter, travel);
   const bool released = offCenter.leader->getPosition(0) > travel - 0.001 &&
                         offCenter.follower->getPosition(0) > travel - 0.001;
 
-  std::cout << "free_max_symmetry_error_m=" << maxSymmetry
+  std::cout << "empty_positions_m=" << emptyLeft << "," << emptyRight
+            << " free_max_symmetry_error_m=" << maxSymmetry
             << " centered_error_m=" << centeredError
             << " off_center_positions_m=" << ql << "," << qr
-            << " off_center_deflection_m=" << mismatch
-            << " off_center_reaction_n=" << loaded.leader
             << " released=" << released << '\n';
-  return maxSymmetry < .001 && centeredError < .001 &&
+  return std::abs(emptyLeft) < .001 && std::abs(emptyRight) < .001 && maxSymmetry < .001 &&
+      centeredError < .001 &&
       std::abs(centered.leader->getPosition(0) - centeredFace) < .001 &&
       std::abs(centered.follower->getPosition(0) - centeredFace) < .001 &&
-      ql > centeredFace + .003 && std::abs(qr - firstFace) < .001 &&
-      mismatch <= maxElasticDeflection + .0002 &&
-      loaded.leader > 0.9 * effort && released ? 0 : 1;
+      std::abs(ql - centeredFace) < .001 &&
+      std::abs(qr - firstFace) < .001 && released ? 0 : 1;
 }

@@ -3,6 +3,9 @@ import ast
 import sys
 import unittest
 from pathlib import Path
+from xml.etree import ElementTree as ET
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src" / "amp_ros_bridge"))
@@ -38,6 +41,37 @@ class ModelTest(unittest.TestCase):
         self.assertAlmostEqual(total, 0.050)
         self.assertAlmostEqual(gap, MAX_JAW_GAP)
         self.assertAlmostEqual(MAX_JAW_GAP - GAP_CLOSED, 0.050)
+
+    def test_both_physical_joints_are_commanded_and_planned(self):
+        names = list(FINGER_JOINTS)
+        tool = ET.parse(ROOT / "src/rc10_description/urdf/tools/pgc_140_50.xacro")
+        for name in names:
+            physical = next(joint for joint in tool.findall(f".//joint[@name='{name}']")
+                            if joint.find("limit") is not None)
+            self.assertEqual(float(physical.find("limit").attrib["effort"]), 140.0)
+            controlled = next(joint for joint in tool.findall(f".//joint[@name='{name}']")
+                              if joint.find("command_interface") is not None)
+            self.assertEqual(controlled.find("command_interface").attrib["name"], "position")
+        self.assertNotIn("libpgc_coupling", (ROOT / "src/rc10_description/urdf/tools/pgc_140_50.xacro").read_text())
+
+        srdf = ET.parse(ROOT / "src/rc10_moveit_config/config/rc10.srdf")
+        gripper = next(group for group in srdf.findall(".//group") if group.attrib["name"] == "gripper")
+        self.assertEqual([joint.attrib["name"] for joint in gripper.findall("joint")], names)
+        self.assertFalse(srdf.findall(".//passive_joint"))
+
+        controllers = yaml.safe_load(
+            (ROOT / "src/rc10_moveit_config/config/controllers.yaml").read_text())
+        self.assertEqual(controllers["gripper_controller"]["ros__parameters"]["joints"], names)
+        moveit = yaml.safe_load(
+            (ROOT / "src/rc10_moveit_config/config/moveit_controllers.yaml").read_text())
+        self.assertEqual(
+            moveit["moveit_simple_controller_manager"]["gripper_controller"]["joints"], names)
+
+        disabled = {
+            frozenset((item.attrib["link1"], item.attrib["link2"]))
+            for item in srdf.findall(".//disable_collisions")
+        }
+        self.assertIn(frozenset(("left_finger_pad", "right_finger_pad")), disabled)
 
     def test_linear_apple_gap_reconstructs_both_physical_stops(self):
         gap, _ = jaw_gap((0., 0.))

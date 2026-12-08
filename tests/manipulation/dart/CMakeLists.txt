@@ -4,7 +4,6 @@ find_package(DART 6 REQUIRED)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_executable(pgc_follower pgc_follower.cpp)
 target_compile_features(pgc_follower PRIVATE cxx_std_17)
-target_include_directories(pgc_follower PRIVATE ../../../src/rc10_description/src)
 target_link_libraries(pgc_follower PRIVATE dart)
 enable_testing()
 add_test(NAME pgc_follower COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run.py

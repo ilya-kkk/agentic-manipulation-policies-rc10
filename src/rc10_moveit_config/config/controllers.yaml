@@ -41,6 +41,7 @@ gripper_controller:
   ros__parameters:
     joints:
     - pgc_finger
+    - pgc_finger_mimic
     command_interfaces:
     - position
     state_interfaces:
@@ -51,4 +52,6 @@ gripper_controller:
       goal_time: 2.0
       stopped_velocity_tolerance: 0.01
       pgc_finger:
+        goal: 0.025
+      pgc_finger_mimic:
         goal: 0.025

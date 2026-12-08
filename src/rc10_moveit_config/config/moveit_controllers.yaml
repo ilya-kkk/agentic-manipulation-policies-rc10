@@ -20,3 +20,4 @@ moveit_simple_controller_manager:
     default: true
     joints:
     - pgc_finger
+    - pgc_finger_mimic

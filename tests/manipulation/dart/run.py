@@ -14,7 +14,12 @@ leader = description.find(".//joint[@name='pgc_finger']")
 dyn = joint.find("dynamics").attrib
 limits = joint.find("limit").attrib
 if leader.find("dynamics").attrib["damping"] != dyn["damping"]:
-    raise RuntimeError("reciprocal coupling requires symmetric implicit joint damping")
+    raise RuntimeError("dual-jaw controller requires symmetric joint damping")
+leader_limits = leader.find("limit").attrib
+if any(leader_limits[key] != limits[key] for key in ("lower", "upper", "effort", "velocity")):
+    raise RuntimeError("physical jaw limits must match")
+if float(limits["effort"]) != 140.0:
+    raise RuntimeError("jaw effort no longer matches the 140 N catalog limit")
 
 # The mirrored +/-90 degree joint rotations map the pad's local x thickness
 # onto tool y. Both inner faces are at tool y=0 when q=0.

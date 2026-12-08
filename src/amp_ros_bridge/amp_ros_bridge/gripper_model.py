@@ -3,7 +3,7 @@
 MASTER_JOINT = "pgc_finger"
 MIMIC_JOINT = "pgc_finger_mimic"
 FINGER_JOINTS = (MASTER_JOINT, MIMIC_JOINT)
-COMMAND_JOINTS = (MASTER_JOINT,)
+COMMAND_JOINTS = FINGER_JOINTS
 FINGER_LINKS = ("left_finger", "right_finger")
 PAD_LINKS = tuple(link + "_pad" for link in FINGER_LINKS)
 

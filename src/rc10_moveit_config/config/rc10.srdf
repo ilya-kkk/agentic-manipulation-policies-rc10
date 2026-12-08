@@ -4,8 +4,8 @@
   </group>
   <group name="gripper">
     <joint name="pgc_finger" />
+    <joint name="pgc_finger_mimic" />
   </group>
-  <passive_joint name="pgc_finger_mimic" />
   <end_effector name="parallel_gripper" parent_link="tcp" group="gripper" parent_group="arm" />
   <group_state name="home" group="arm">
     <joint name="joint_1" value="0" />

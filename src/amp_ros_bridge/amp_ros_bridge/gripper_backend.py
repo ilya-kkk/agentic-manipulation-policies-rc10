@@ -1,9 +1,9 @@
 """Internal gripper contract. The agent API does not grow a pick tool from this.
 
-`SimGripperBackend` remembers force, speed, and the master-joint command. Gazebo
-still closes through the position trajectory of `pgc_finger`; the mimic joint is
-not given its own command. `set_force` does not raise the URDF effort limit above
-the catalog maximum, and it does not pretend a contact happened.
+`SimGripperBackend` remembers force, speed, and the common jaw command. Gazebo
+closes both physical joints to that target through one two-joint trajectory.
+`set_force` does not raise either URDF effort limit above the catalog maximum,
+and it does not pretend a contact happened.
 """
 
 from __future__ import annotations

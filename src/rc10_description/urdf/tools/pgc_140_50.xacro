@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="pgc_140_50">
-  <!-- DH Robotics PGC-140-50. One actuated prismatic joint. A force-limited
-       equal-and-opposite linkage couples the second joint because Harmonic
-       does not implement the SDF mimic constraint.
+  <!-- DH Robotics PGC-140-50. Gazebo controls both physical prismatic joints
+       to the same target because Harmonic does not implement an SDF mimic
+       constraint. Their measured states remain independent under contact.
        Each side travels 0.025 m. The fingertip gap is not that number: it runs
        from 1.7 mm closed to 51.7 mm open. See meshes/pgc_140_50/PROVENANCE.txt.
        Upstream velocity=1 and the copied 372 g mass are not used. -->
@@ -79,9 +79,7 @@
     <child link="left_finger"/>
     <axis xyz="-1 0 0"/>
     <limit lower="0" upper="0.025" effort="140" velocity="0.0357"/>
-    <!-- DART integrates this damping implicitly. Both sides use the same
-         numerical/physical damping because the linkage force is reciprocal. -->
-    <dynamics damping="85" friction="0.5"/>
+    <dynamics damping="5" friction="0.5"/>
   </joint>
   <joint name="pgc_finger_mimic" type="prismatic">
     <origin xyz="-0.0132 -0.0015 0.093" rpy="0 0 1.5708"/>
@@ -89,9 +87,7 @@
     <child link="right_finger"/>
     <axis xyz="-1 0 0"/>
     <limit lower="0" upper="0.025" effort="140" velocity="0.0357"/>
-    <!-- The reciprocal 40 N/mm linkage needs symmetric implicit damping.
-         At h=2 ms and m=38.566 g, explicit damping would be unstable. -->
-    <dynamics damping="85" friction="0.5"/>
+    <dynamics damping="5" friction="0.5"/>
   </joint>
 
   <gazebo reference="left_finger">
@@ -102,10 +98,6 @@
     <mu1>1.0</mu1><mu2>1.0</mu2>
     <kp>1000000.0</kp><kd>100.0</kd>
   </gazebo>
-  <gazebo>
-    <plugin filename="libpgc_coupling.so" name="rc10::PgcCoupling"/>
-  </gazebo>
-
   <xacro:macro name="tool_control_joints">
     <joint name="pgc_finger">
       <command_interface name="position"/>
@@ -116,6 +108,7 @@
       <state_interface name="effort"/>
     </joint>
     <joint name="pgc_finger_mimic">
+      <command_interface name="position"/>
       <state_interface name="position">
         <param name="initial_value">0.025</param>
       </state_interface>

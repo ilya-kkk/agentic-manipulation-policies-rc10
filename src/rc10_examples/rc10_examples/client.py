@@ -25,7 +25,7 @@ ARM = tuple(f'joint_{i}' for i in range(1, 7))
 MASTER_JOINT = 'pgc_finger'
 MIMIC_JOINT = 'pgc_finger_mimic'
 FINGERS = (MASTER_JOINT, MIMIC_JOINT)
-COMMAND_JOINTS = (MASTER_JOINT,)
+COMMAND_JOINTS = FINGERS
 FINGER_OPEN = 0.025
 SCENE_COMPONENTS = ('world', 'attached', 'allowed', 'padding', 'scale', 'octomap', 'frames')
 OCTOMAP_INDEX = SCENE_COMPONENTS.index('octomap')
@@ -218,14 +218,11 @@ class RC10(Node):
         if names == set(ARM):
             group = 'arm'
         elif names == set(COMMAND_JOINTS):
-            group = 'gripper'
-        elif names == set(FINGERS):
             if abs(float(joints[MASTER_JOINT]) - float(joints[MIMIC_JOINT])) > 1e-9:
-                raise ValueError('pgc_finger_mimic follows pgc_finger and cannot be commanded separately')
-            joints = {MASTER_JOINT: float(joints[MASTER_JOINT])}
+                raise ValueError('both physical PGC joints require the same command target')
             group = 'gripper'
         else:
-            raise ValueError('Provide all six arm joints or the gripper master joint')
+            raise ValueError('Provide all six arm joints or both physical gripper joints')
         if not all(math.isfinite(v) for v in joints.values()):
             raise ValueError('Non-finite target')
         goals = [JointConstraint(joint_name=k, position=float(v), tolerance_above=.0001,
@@ -333,7 +330,6 @@ class RC10(Node):
             for k in range(1, steps+1):
                 for i,a,b in zip(indices,previous,pt.positions):
                     js.position[i] = a + (b-a)*k/steps
-                self._couple_mimic(js, path.joint_names)
                 result = self.validity(state)
                 if not result.valid:
                     pairs = ', '.join(f'{c.contact_body_1}-{c.contact_body_2}' for c in result.contacts[:3])
@@ -341,13 +337,6 @@ class RC10(Node):
                 count += 1
             previous = list(pt.positions)
         return count
-
-    @staticmethod
-    def _couple_mimic(js, commanded):
-        """Planning collision uses the mimic relation. Measured joint states are not rewritten."""
-        if MASTER_JOINT not in commanded or MIMIC_JOINT in commanded or MIMIC_JOINT not in js.name:
-            return
-        js.position[js.name.index(MIMIC_JOINT)] = js.position[js.name.index(MASTER_JOINT)]
 
     def _deadline(self, plan):
         return plan.created + 30. if plan.expires is None else plan.expires
@@ -453,10 +442,10 @@ class RC10(Node):
         return self._goals.cancel()
 
     def open_gripper(self):
-        self.execute_plan(self.plan_joints({MASTER_JOINT: FINGER_OPEN}))
+        self.execute_plan(self.plan_joints(dict.fromkeys(FINGERS, FINGER_OPEN)))
 
     def close_gripper(self, position=.0):
-        self.execute_plan(self.plan_joints({MASTER_JOINT: position}))
+        self.execute_plan(self.plan_joints(dict.fromkeys(FINGERS, position)))
 
     def apply(self, objects=(), attached=()):
         diff = PlanningScene(is_diff=True)
