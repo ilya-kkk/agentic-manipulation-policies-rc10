@@ -22,8 +22,10 @@ The session configuration records requested model, wire effort, prompt digest,
 streaming, context policy, limits, and identity from technical preflight.
 History → Reproducibility shows these settings and recorded usage. Reuse
 prepares an editable free-prompt draft; it does not call a model until Run.
-It does not restore the simulator, freeze a provider route, reuse a seed or
-copy server limits. Older records can still supply the displayed prompt.
+It does not restore the simulator or freeze a provider route. Saved turn,
+wall-time and USD limits are copied when recorded; higher limits than the
+current deployment allows are refused rather than silently lowered. Older
+records can still supply the displayed prompt.
 
 Live → Benchmark selects one of the five fixed bin-transfer seeds. **Reset &
 run** launches one model episode after technical preflight and verified reset.
@@ -47,9 +49,13 @@ fail. Thresholds define this benchmark; they are not a physical certification.
 
 History → Benchmark shows individual `artifacts/evaluation/trials/*/attempt-*.json`
 files, including failures, unscored attempts and repeats. Review / repeat prepares
-the saved seed, model and reasoning; it does not run until **Reset & run**.
-Runtime versions and limits can change between attempts. A free prompt does not
+the saved seed, model, reasoning and recorded limits; it does not run until
+**Reset & run**. Runtime versions can change between attempts. A free prompt does not
 reset the simulator and has no independent verdict.
+
+The explicit **Comparable · archived Qwen run** draft pins the Russian prompt,
+Alibaba route, xhigh and 50 / 600 / $3 settings. See
+[archived replay measurements and budget diagnosis](experiments/archived-26.md).
 
 Offline replay of the archived `20261208-115758` session's 26 recorded request
 histories (episode `20261208-115759`) reduced repeated tool-result text from

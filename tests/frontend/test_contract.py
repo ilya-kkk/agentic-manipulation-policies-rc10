@@ -31,7 +31,8 @@ def write_fixtures(root: Path):
     (bench / "metadata.json").write_text(json.dumps({
         "prompt": "Fixed transfer task", "session_status": "failed", "seed": 4,
         "configuration": {"run_mode": "benchmark", "model_choice": "qwen3.8-flash",
-                          "reasoning_level": "low", "benchmark": {"seed": 4, "policy": "fixture"}}
+                          "reasoning_level": "low", "turn_limit": 17, "wall_s": 300, "budget_usd": 1,
+                          "benchmark": {"seed": 4, "policy": "fixture"}}
     }))
     session = root / "sessions" / "20261207-150000"
     cameras = session / "cameras" / "wrist"

@@ -53,7 +53,8 @@
       <form id="ask">
         <div class="run-settings">
         <select id="run-mode" aria-label="Run mode"><option value="free_prompt">Free prompt · live scene</option>
-          <option value="benchmark" disabled>Benchmark · seeded reset</option></select>
+          <option value="benchmark" disabled>Benchmark · seeded reset</option>
+          <option value="comparable" disabled>Comparable · archived Qwen run</option></select>
         <select id="seed-pick" aria-label="Benchmark seed" hidden></select>
         <select id="model-pick" aria-label="Model">
           <option value="" selected>Server default</option>
@@ -62,6 +63,7 @@
           <option value="qwen3.8-flash">qwen3.8-flash</option>
         </select>
         <select id="reasoning-pick" aria-label="Reasoning effort"><option value="">Default reasoning</option></select>
+        <small id="effective-settings" aria-live="polite">Loading run limits…</small>
         </div>
         <textarea id="prompt" rows="2" placeholder="Напиши, что сделать рукой, и нажми Run"></textarea>
         <button type="submit" id="run">Run</button>

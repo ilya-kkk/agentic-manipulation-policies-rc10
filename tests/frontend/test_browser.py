@@ -200,6 +200,7 @@ def main():
             with page.expect_request(lambda r: r.method == "POST" and r.url.endswith("/api/tasks")) as sent:
                 page.click("#run")
             assert sent.value.post_data_json == {"instruction": "move the red cube", "model": "qwen3.8-flash",
+                                                 "limits": {"turn_limit": 30, "wall_s": 450, "budget_usd": 2},
                                                  "reasoning": "low", "run_mode": "free_prompt"}
             notes.append("repeat-draft-and-explicit-submit-to-stub")
             page.click("#show-history")
@@ -210,11 +211,25 @@ def main():
             assert page.input_value("#seed-pick") == "4"
             assert page.locator("#prompt").get_attribute("readonly") is not None
             assert page.input_value("#prompt") == "Fixed transfer task"
+            assert "17 turns · 300 s · $1" in page.inner_text("#effective-settings")
             with page.expect_request(lambda r: r.method == "POST" and r.url.endswith("/api/tasks")) as scored:
                 page.click("#run")
             assert scored.value.post_data_json == {"seed": 4, "model": "qwen3.8-flash",
+                                                   "limits": {"turn_limit": 17, "wall_s": 300, "budget_usd": 1},
                                                    "reasoning": "low", "run_mode": "benchmark"}
             notes.append("benchmark-seed-reuse-and-fixed-task-submit-to-stub")
+            before = len(stub.paths("POST"))
+            page.select_option("#run-mode", "comparable")
+            assert page.input_value("#prompt") == "положи красный куб в зеленый ящик"
+            assert page.input_value("#model-pick") == "qwen3.8-flash" and page.input_value("#reasoning-pick") == "xhigh"
+            assert "amp1_basic · Alibaba only · 50 turns · 600 s · $3" in page.inner_text("#effective-settings")
+            assert len(stub.paths("POST")) == before
+            with page.expect_request(lambda r: r.method == "POST" and r.url.endswith("/api/tasks")) as archive_run:
+                page.click("#run")
+            assert archive_run.value.post_data_json == {"seed": 1, "experiment": "red-cube-20261208",
+                "model": "qwen3.8-flash", "reasoning": "xhigh", "run_mode": "benchmark",
+                "limits": {"turn_limit": 50, "wall_s": 600, "budget_usd": 3}}
+            notes.append("archived-russian-draft-no-autorun-and-exact-limits")
             browser.close()
         print(json.dumps({"browser": "PASS", "checks": notes, "url": url}))
         return 0

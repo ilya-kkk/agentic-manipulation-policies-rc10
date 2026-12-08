@@ -1,0 +1,14 @@
+{
+  "id": "red-cube-20261208",
+  "archive": "logs/20261208-115758-agent-logs.zip",
+  "instruction": "положи красный куб в зеленый ящик",
+  "model": "qwen3.8-flash",
+  "served_model": "qwen/qwen3.8-flash",
+  "reasoning": "xhigh",
+  "provider": {"only": ["alibaba"], "allow_fallbacks": false},
+  "harness": "amp1_basic",
+  "stream": true,
+  "limits": {"turn_limit": 50, "wall_s": 600, "budget_usd": 3},
+  "seed": 1,
+  "run_mode": "benchmark"
+}

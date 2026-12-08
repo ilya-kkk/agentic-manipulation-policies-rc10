@@ -524,7 +524,7 @@ async function restore(restorePrompt = true) {
     await optionsReady;
     const config = body.task.configuration;
     if (config?.run_mode === "benchmark" && !modePick.options[1].disabled) {
-      modePick.value = "benchmark";
+      modePick.value = config.experiment === runOptions.comparable?.id && config.experiment ? "comparable" : "benchmark";
       seedPick.value = String(config.benchmark.seed);
       updateRunMode();
     } else {
@@ -537,6 +537,7 @@ async function restore(restorePrompt = true) {
       updateEfforts();
       effortPick.value = config.reasoning_level;
     }
+    showLimits(config);
   }
   connectEvents(body.task.id);
 }
@@ -610,15 +611,34 @@ const modePick = document.querySelector("#run-mode");
 const seedPick = document.querySelector("#seed-pick");
 let runOptions = null;
 let freeDraft = "";
+let draftLimits = null;
+function showLimits(config) {
+  const recipe = modePick.value === "comparable" && runOptions?.comparable;
+  const saved = config && ["turn_limit", "wall_s", "budget_usd"].every(k => Number.isFinite(config[k])) ?
+    {turn_limit: config.turn_limit, wall_s: config.wall_s, budget_usd: config.budget_usd} : null;
+  draftLimits = recipe?.limits || saved || runOptions?.limits || null;
+  const summary = document.querySelector("#effective-settings");
+  summary.textContent = draftLimits ? `amp1_basic · ${recipe ? "Alibaba only" : "provider auto"} · ${draftLimits.turn_limit} turns · ${draftLimits.wall_s} s · $${draftLimits.budget_usd}` : "Server limits unavailable";
+  if (recipe) summary.textContent += ` · seed ${recipe.seed} · draft until Reset & run`;
+  if (recipe && !runOptions?.benchmark?.available) summary.textContent += " · benchmark evaluator unavailable";
+}
 function updateRunMode() {
-  const scored = modePick.value === "benchmark";
+  const comparable = modePick.value === "comparable";
+  const scored = comparable || modePick.value === "benchmark";
+  const recipe = runOptions?.comparable;
   if (scored && !promptEl.readOnly) freeDraft = promptEl.value;
-  seedPick.hidden = !scored;
+  seedPick.hidden = !scored || comparable;
+  modelPick.disabled = effortPick.disabled = comparable;
+  if (comparable) {
+    modelPick.value = recipe.model;
+    updateEfforts();
+    effortPick.value = recipe.reasoning;
+  }
   promptEl.readOnly = scored;
-  promptEl.value = scored ? runOptions.benchmark.slots.find(s => s.seed === Number(seedPick.value)).instruction : freeDraft;
+  promptEl.value = comparable ? recipe.instruction : scored ? runOptions.benchmark.slots.find(s => s.seed === Number(seedPick.value)).instruction : freeDraft;
   runBtn.textContent = scored ? "Reset & run" : "Run";
 }
-modePick.onchange = updateRunMode;
+modePick.onchange = () => { updateRunMode(); showLimits(); };
 seedPick.onchange = updateRunMode;
 function updateEfforts() {
   const key = modelPick.value || runOptions?.default_model;
@@ -633,12 +653,14 @@ modelPick.onchange = updateEfforts;
 const optionsReady = fetch("/api/run-options").then(async res => {
   if (res.ok) {
     runOptions = await res.json();
+    modePick.options[2].disabled = !runOptions.comparable;
     if (runOptions.benchmark?.available && runOptions.benchmark.slots?.length) {
       for (const slot of runOptions.benchmark.slots) seedPick.add(new Option(`${slot.scene_id} · seed ${slot.seed}`, slot.seed));
       modePick.options[1].disabled = false;
     }
     if (runOptions.default_model) modelPick.options[0].text = `Default: ${runOptions.default_model}`;
     updateEfforts();
+    showLimits();
   }
 }).catch(() => {}); // Older supervisors still support their own defaults.
 
@@ -648,11 +670,14 @@ document.querySelector("#ask").addEventListener("submit", async (ev) => {
   if (!instruction || runBtn.disabled) return;
   runBtn.disabled = true;
   const model = document.querySelector("#model-pick").value;
+  const recipe = modePick.value === "comparable" && runOptions?.comparable;
   const res = await fetch("/api/tasks", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...(modePick.value === "benchmark" ? {seed: Number(seedPick.value)} : {instruction}),
-      model: model || null, reasoning: effortPick.value || null, run_mode: modePick.value }),
+    body: JSON.stringify({ ...(recipe ? {experiment: recipe.id, seed: recipe.seed} :
+      modePick.value === "benchmark" ? {seed: Number(seedPick.value)} : {instruction}),
+      ...(draftLimits ? {limits: draftLimits} : {}), model: model || null, reasoning: effortPick.value || null,
+      run_mode: recipe ? "benchmark" : modePick.value }),
   });
   const body = await res.json();
   if (!res.ok) {
@@ -844,7 +869,7 @@ document.querySelector("#benchmark").ontoggle = async ev => {
     list.replaceChildren();
     for (const a of attempts) {
       const li = document.createElement("li");
-      li.textContent = `${a.trial_id} · seed ${a.seed} · ${a.attempt} · ${a.model_configuration} · runtime ${a.runtime_status} · ${a.evaluation_result} · ${a.termination_reason || "unknown"}`;
+      li.textContent = `${a.trial_id} · seed ${a.seed}${a.experiment ? ` · ${a.experiment}` : ""} · ${a.attempt} · ${a.model_configuration} · runtime ${a.runtime_status} · ${a.evaluation_result} · ${a.termination_reason || "unknown"}`;
       if (/^\d{8}-\d{6}$/.test(a.session_id || "")) {
         const open = document.createElement("button");
         open.textContent = "Review / repeat";
@@ -1057,7 +1082,8 @@ async function openReplay(id) {
   const bench = config?.run_mode === "benchmark";
   const sameSlot = bench && runOptions?.benchmark?.available &&
     runOptions.benchmark.slots?.some(s => s.seed === config.benchmark?.seed && s.policy === config.benchmark?.policy);
-  const canRepeat = info.source === "session" && (config?.run_mode === "free_prompt" || sameSlot) &&
+  const canRepeat = info.source === "session" && (!config?.experiment || config.experiment === runOptions?.comparable?.id) &&
+    (config?.run_mode === "free_prompt" || sameSlot) &&
     runOptions?.models?.[config.model_choice]?.levels.includes(config.reasoning_level);
   draft.textContent = bench ? "Prepare same benchmark, seed and model" :
     canRepeat ? "Reuse prompt, model and reasoning" : "Copy displayed prompt only";
@@ -1067,13 +1093,14 @@ async function openReplay(id) {
     "Draft only. The live scene and runtime are not restored.";
   draft.onclick = () => {
     showLive(false);
-    modePick.value = bench ? "benchmark" : "free_prompt";
+    modePick.value = bench ? (config.experiment && config.experiment === runOptions?.comparable?.id ? "comparable" : "benchmark") : "free_prompt";
     if (bench) seedPick.value = String(config.benchmark.seed);
     else freeDraft = info.prompt;
     updateRunMode();
     modelPick.value = canRepeat ? config.model_choice : "";
     updateEfforts();
     if (canRepeat) effortPick.value = config.reasoning_level;
+    showLimits(canRepeat ? config : null);
     promptEl.focus();
   };
   document.querySelector("#replay-event").textContent = "No recorded event at this time.";

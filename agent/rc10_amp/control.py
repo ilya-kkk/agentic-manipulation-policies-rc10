@@ -6,6 +6,7 @@ tails the AMP trace that entry already writes. Cancel stops the process and asks
 bridge to cancel the active FollowJointTrajectory goal.
 """
 import json
+import math
 import os
 import signal
 import threading
@@ -18,7 +19,7 @@ from urllib.parse import parse_qs, urlparse
 
 from rc10_amp.readiness import require_preflight
 from rc10_amp.security.redact import redact
-from rc10_amp.__main__ import CHOICES, DEFAULT_MODEL, LEVELS, default_reasoning, run_configuration
+from rc10_amp.__main__ import CHOICES, COMPARABLE, DEFAULT_MODEL, LEVELS, default_reasoning, run_configuration
 
 BRIDGE = os.environ.get("BRIDGE_URL", "http://127.0.0.1:8710").rstrip("/")
 ART = Path(os.environ.get("AMP_ARTIFACTS", "/artifacts"))
@@ -443,11 +444,35 @@ def finish_benchmark(task, runtime_status=None):
     task.add("benchmark.error", "supervisor", "error", "Independent evaluator did not return a verdict")
 
 
-def start_task(instruction, model, reasoning=None, benchmark=None):
+LIMIT_ENV = {"turn_limit": "AMP_MAX_ITERATIONS", "wall_s": "AMP_MAX_TASK_SECONDS", "budget_usd": "AMP_MAX_COST_USD"}
+
+
+def select_limits(config, limits):
+    if limits is None:
+        return
+    if not isinstance(limits, dict) or set(limits) != set(LIMIT_ENV):
+        raise ValueError("specify turn_limit, wall_s and budget_usd together")
+    for k, value in limits.items():
+        cap = float(os.environ.get(LIMIT_ENV[k], max(config[k], COMPARABLE["limits"][k])))
+        if (type(value) not in (int, float) or not 0 < value <= cap or not math.isfinite(value)
+                or (k == "turn_limit" and type(value) is not int)):
+            raise ValueError(f"{k} must be positive and within server limit {cap:g}")
+    config.update(limits)
+
+
+def start_task(instruction, model, reasoning=None, benchmark=None, limits=None):
     global ACTIVE
     requested = os.environ.get("AMP_MODEL", DEFAULT_MODEL) if model is None else model
     level = os.environ.get("AMP_REASONING") if reasoning is None and model is None else reasoning
     config = run_configuration(requested, level, instruction)
+    if benchmark and benchmark.get("experiment"):
+        if (benchmark["experiment"] != COMPARABLE["id"] or requested != COMPARABLE["model"]
+                or config["reasoning_level"] != COMPARABLE["reasoning"] or instruction != COMPARABLE["instruction"]
+                or benchmark["seed"] != COMPARABLE["seed"] or limits not in (None, COMPARABLE["limits"])):
+            raise ValueError("settings do not match the saved comparable experiment")
+        limits = COMPARABLE["limits"]
+        config.update(experiment=COMPARABLE["id"], provider=COMPARABLE["provider"], stream=COMPARABLE["stream"])
+    select_limits(config, limits)
     with LOCK:
         if ACTIVE is not None and ACTIVE.ended is None:
             return None, "a task is already running"
@@ -467,10 +492,14 @@ def start_task(instruction, model, reasoning=None, benchmark=None):
         env["PYTHONUNBUFFERED"] = "1"
         env["AMP_MODEL"] = requested
         env["AMP_REASONING"] = config["reasoning_level"]
+        env.update({v: str(config[k]) for k, v in LIMIT_ENV.items()})
+        env["OPENROUTER_STREAM"] = "1" if config["stream"] else "0"
         env.pop("RC10_BENCHMARK_TICKET", None)
         if benchmark:
             ticket = {k: benchmark[k] for k in ("trial_id", "scene_id", "seed", "policy", "evaluator_sha256")}
             ticket["session_id"] = task_id
+            if config.get("experiment"):
+                ticket["experiment"] = config["experiment"]
             task.configuration.update(run_mode="benchmark", benchmark=ticket)
             task.trial.update({k: ticket[k] for k in ("trial_id", "scene_id", "seed")})
             env["RC10_BENCHMARK_TICKET"] = json.dumps(ticket)
@@ -550,7 +579,9 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["health"]:
             self._json(200, {"ok": True})
         elif parts == ["run-options"]:
+            defaults = run_configuration(DEFAULT_MODEL, None, "")
             self._json(200, {
+                "limits": {k: defaults[k] for k in LIMIT_ENV}, "comparable": COMPARABLE,
                 "benchmark": bridge_json("/_benchmark/catalog", {}, timeout=2),
                 "default_model": os.environ.get("AMP_MODEL", DEFAULT_MODEL),
                 "default_reasoning": os.environ.get("AMP_REASONING"),
@@ -606,6 +637,10 @@ class Handler(BaseHTTPRequestHandler):
             model = body.get("model")
             benchmark = None
             mode = body.get("run_mode", "free_prompt")
+            experiment = body.get("experiment")
+            if experiment is not None and (mode != "benchmark" or experiment != COMPARABLE["id"]):
+                self._json(400, {"message": "unknown experiment for this mode"})
+                return
             if mode == "benchmark":
                 catalog = bridge_json("/_benchmark/catalog", {}, timeout=2)
                 if not catalog.get("available"):
@@ -617,6 +652,12 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(400, {"message": "unknown benchmark seed"})
                     return
                 instruction = benchmark["instruction"]  # Never take benchmark text from the browser.
+                if experiment:
+                    if seed != COMPARABLE["seed"]:
+                        self._json(400, {"message": "comparable experiment uses the nominal red-cube slot"})
+                        return
+                    benchmark = {**benchmark, "experiment": experiment}
+                    instruction = COMPARABLE["instruction"]
             elif mode != "free_prompt":
                 self._json(400, {"message": "unknown run mode"})
                 return
@@ -627,7 +668,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"message": "instruction is too long"})
                 return
             try:
-                task, err = start_task(instruction, model, body.get("reasoning"), benchmark)
+                task, err = start_task(instruction, model, body.get("reasoning"), benchmark,
+                                       **({"limits": body["limits"]} if "limits" in body else {}))
             except ValueError as exc:
                 self._json(400, {"message": str(exc)})
                 return

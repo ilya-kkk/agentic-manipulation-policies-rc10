@@ -44,6 +44,7 @@ CHOICES = {
     },
 }
 DEFAULT_MODEL = "qwen3.8-flash"
+COMPARABLE = json.loads(Path(__file__).with_name("comparable.json").read_text())
 # Conservative RC10 wire allowlists (not a promise that an OpenRouter route
 # will honor every request). Keep the existing higher-reasoning defaults.
 LEVELS = {"gemini-4-argon": ("low", "medium", "high"),
@@ -107,6 +108,10 @@ def run_configuration(model, level, instruction):
 
 BRIDGE_NOTES = (Path(__file__).resolve().parent / "bridge_prompt.md").read_text().strip()
 BRIDGE_MARK = "# RC10 bridge"
+
+
+def wire_options(config):
+    return {**config["model"]["effort"], **({"provider": config["provider"]} if config.get("provider") else {})}
 
 
 def append_bridge_notes(body):
@@ -197,6 +202,8 @@ def begin_run(instruction, config, benchmark=None, call=bridge_call):
     """Setup has its own lifecycle, outside the scored motion/time budget."""
     if benchmark:
         ticket = {"seed": benchmark["seed"], "session_id": benchmark["session_id"]}
+        if benchmark.get("experiment"):
+            ticket["experiment"] = benchmark["experiment"]
         if not call("POST", "/_benchmark/reserve", {**ticket, "wall_s": config["wall_s"]}).get("ok"):
             raise RuntimeError("benchmark not reserved")
         setup = call("POST", "/_episode/begin", {"instruction": "Benchmark reset", "episode_timeout_s": 180,
@@ -279,6 +286,8 @@ def main(argv=None):
     benchmark = json.loads(os.environ.pop("RC10_BENCHMARK_TICKET", "null"))
     if benchmark:
         config.update(run_mode="benchmark", benchmark=benchmark)
+        if benchmark.get("experiment") == COMPARABLE["id"]:
+            config.update(provider=COMPARABLE["provider"], experiment=COMPARABLE["id"])
     begun = begin_run(args.task, config, benchmark)
     server.worker_token = begun["token"]
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -314,7 +323,7 @@ def main(argv=None):
     from amp.contracts.eval import AgentRunConfig, EvalProtocol
     from amp.contracts.model import AgentProfile
     from rc10_amp.openrouter import LOG_NAME, install
-    install(spec["served"], spec["effort"], append_bridge_notes, episode / LOG_NAME,
+    install(spec["served"], wire_options(config), append_bridge_notes, episode / LOG_NAME,
             stream=config["stream"])
     profile = AgentProfile(
         model=get_model("rc10-openrouter"),

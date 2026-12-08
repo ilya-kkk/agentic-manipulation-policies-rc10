@@ -23,6 +23,7 @@ from .types import empty_outcome, to_jsonable, unconfirmed_reset
 
 GUARD = threading.RLock()
 POLICY = "observed-lift-transfer-release-v1"
+RECIPE = Path(__file__).resolve().parents[1] / "agent/rc10_amp/comparable.json"
 
 
 def public_slot(slot):
@@ -106,6 +107,7 @@ class Attempt:
         self.reset = unconfirmed_reset("not prepared")
         self.problem = None
         self.result = None
+        self.experiment = None
         self.lifecycle_token = None
         self.robot_start = self.initial = self.start_t = self.owner = self.timer = None
 
@@ -159,7 +161,8 @@ class Attempt:
     def start(self):
         if self.start_t is not None or not self.reset.confirmed:
             raise RuntimeError("benchmark not ready for a scored episode")
-        if self.b.instruction != public_slot(self.slot)["instruction"] or self.b.recorder.active() != self.session:
+        expected = self.experiment["instruction"] if self.experiment else public_slot(self.slot)["instruction"]
+        if self.b.instruction != expected or self.b.recorder.active() != self.session:
             raise RuntimeError("fixed instruction or session recorder mismatch")
         self.robot_start = self.obs.confirm_robot()
         poses = {name: self.obs.fresh_pose(name) for name in CUBES}
@@ -200,6 +203,8 @@ class Attempt:
         if result == "pass":  # Also require the existing independent bin verdict.
             result = record["evaluation_result"]
         record.update(evaluation_result=result, policy=POLICY, evaluator_sha256=evaluator_digest(), session_id=self.session)
+        if self.experiment:
+            record["experiment"] = self.experiment["id"]
         if result != "pass" and result not in record["failure_categories"]:
             record["failure_categories"] += (("not_evaluated" if result == "not_evaluated"
                                                else "transfer_phases_not_observed"),)
@@ -230,6 +235,11 @@ def dispatch(b, action, body, root=Path("/ws/artifacts")):
             if active or path.exists():
                 raise RuntimeError("attempt already prepared or finalized")
             active = Attempt(b, slot, session, root)
+            if body.get("experiment") is not None:
+                recipe = json.loads(RECIPE.read_text())
+                if body["experiment"] != recipe["id"] or seed != recipe["seed"] or slot.object_id != "cube_red":
+                    raise ValueError("invalid experiment/slot")
+                active.experiment = recipe
             try:
                 active.reserve()
                 b._benchmark_attempt = active

@@ -75,6 +75,29 @@ class PhaseTest(unittest.TestCase):
 
 
 class LifecycleTest(unittest.TestCase):
+    def test_only_explicit_nominal_comparable_slot_uses_archived_instruction(self):
+        recipe = json.loads(live.RECIPE.read_text())
+        with tempfile.TemporaryDirectory() as tmp, patch.object(live.Attempt, "reserve"), \
+                patch.object(live.threading, "Timer"):
+            b = SimpleNamespace(episode_token="fixture", instruction="different prompt",
+                                recorder=SimpleNamespace(active=lambda: "20261208-120001"))
+            args = {"seed": recipe["seed"], "session_id": "20261208-120001",
+                    "experiment": recipe["id"], "wall_s": 600}
+            live.dispatch(b, "reserve", args, Path(tmp))
+            attempt = b._benchmark_attempt
+            attempt.reset = SimpleNamespace(confirmed=True)
+            self.assertNotEqual(recipe["instruction"], live.public_slot(attempt.slot)["instruction"])
+            with self.assertRaisesRegex(RuntimeError, "instruction"):
+                attempt.start()
+            b.instruction = "положи красный куб в зеленый ящик"
+            with patch.object(attempt.obs, "confirm_robot", side_effect=RuntimeError("measurement requested")), \
+                    self.assertRaisesRegex(RuntimeError, "measurement requested"):
+                attempt.start()
+            attempt.close()
+            b._benchmark_attempt = None
+            with self.assertRaisesRegex(ValueError, "experiment/slot"):
+                live.dispatch(b, "reserve", {**args, "seed": 2}, Path(tmp))
+
     def test_reset_seal_score_persist_retry_repeat(self):
         session = "20261208-120001"
         target = for_seed(4)

@@ -64,7 +64,10 @@ class LabStub:
                 elif path == "/tasks/active":
                     self._json(200, {"task": None})
                 elif path == "/run-options":
-                    self._json(200, {"benchmark": {"available": True, "slots": [
+                    recipe = Path(__file__).resolve().parents[2] / "agent/rc10_amp/comparable.json"
+                    self._json(200, {"comparable": json.loads(recipe.read_text()),
+                         "limits": {"turn_limit": 30, "wall_s": 450, "budget_usd": 2},
+                         "benchmark": {"available": True, "slots": [
                         {"seed": 4, "scene_id": "bin-transfer", "policy": "fixture",
                          "instruction": "Fixed transfer task"}]}, "default_model": "qwen3.8-flash", "models": {
                         "qwen3.8-flash": {"levels": ["low", "xhigh"], "default": "xhigh"},

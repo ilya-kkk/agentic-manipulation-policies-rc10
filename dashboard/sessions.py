@@ -299,7 +299,7 @@ class Library:
                 row = json.loads(path.read_text())
                 if not isinstance(row, dict):
                     raise ValueError("invalid trial")
-                fields = ("trial_id", "session_id", "scene_id", "seed", "model_configuration", "runtime_status",
+                fields = ("trial_id", "session_id", "scene_id", "seed", "experiment", "model_configuration", "runtime_status",
                           "termination_reason", "evaluation_result", "failure_categories")
                 attempt = {k: scrub(row.get(k)) for k in fields}
                 attempt["evaluation_result"] = attempt["evaluation_result"] or "not_evaluated"

@@ -10,12 +10,44 @@ from unittest.mock import Mock, patch
 
 from amp.agents.loop import Agent
 from rc10_amp import control
-from rc10_amp.__main__ import CHOICES, LEVELS, begin_run, run_configuration
+from rc10_amp.__main__ import CHOICES, COMPARABLE, LEVELS, begin_run, run_configuration, wire_options
 from rc10_amp.openrouter import OpenRouterClient
 from rc10_amp.tool_context import TOOL_TEXT_CHARS, bounded_messages
 
 
 class WireTests(unittest.TestCase):
+    def test_comparable_child_budget_and_provider_wire(self):
+        bench = {"trial_id": "bin-transfer-seed-1", "scene_id": "bin-transfer", "seed": 1,
+                 "experiment": COMPARABLE["id"], "evaluator_sha256": "fixture", "policy": "fixture"}
+        with patch.dict(os.environ, {}, clear=True), patch.object(control, "require_preflight", return_value={}), \
+                patch.object(control.Task, "add"), patch.object(control, "write_session"), \
+                patch.object(control, "bridge_json", return_value={"ok": True}), patch("subprocess.Popen") as popen, \
+                patch("threading.Thread"), patch.object(control, "TASKS", {}), patch.object(control, "ACTIVE", None):
+            task, err = control.start_task(COMPARABLE["instruction"], "qwen3.8-flash", "xhigh", bench)
+            self.assertIsNone(err)
+            env = popen.call_args.kwargs["env"]
+            self.assertEqual([env[k] for k in control.LIMIT_ENV.values()], ["50", "600", "3"])
+            body = OpenRouterClient(CHOICES["qwen3.8-flash"]["served"], effort=wire_options(task.configuration),
+                                    base_url="https://unused.invalid").build(system=[], messages=[], tools=[])
+            self.assertEqual(body["reasoning"], {"effort": "xhigh"})
+            self.assertEqual(body["provider"], {"only": ["alibaba"], "allow_fallbacks": False})
+            self.assertIn(COMPARABLE["instruction"], popen.call_args.args[0])
+            with patch.dict(os.environ, {"AMP_MAX_ITERATIONS": "10"}), self.assertRaisesRegex(ValueError, "server limit"):
+                control.start_task(COMPARABLE["instruction"], "qwen3.8-flash", "xhigh", bench)
+
+    def test_pinned_work_deadline_and_report_grace(self):
+        from amp.agents.loop import REPORT_GRACE_S
+        limits = {"max_turns": 50, "wall_s": 600, "max_cost_usd": 3}
+        agent = SimpleNamespace(phase="work", llm=SimpleNamespace(deadline=None), limits=limits,
+                                t0=100, turn=26, totals={"cost_usd": .039}, abort_reason=lambda: None)
+        with patch("time.monotonic", return_value=701):
+            Agent.arm_limits(agent)
+            self.assertEqual(agent.llm.deadline, 700)
+            self.assertTrue(Agent.limit_hit(agent).startswith("wall-clock"))
+            agent.phase = "report"
+            Agent.arm_limits(agent)
+            self.assertEqual(agent.llm.deadline, 701 + REPORT_GRACE_S)
+
     def test_api_chooses_canonical_benchmark_prompt_and_validates_slot(self):
         body = {"run_mode": "benchmark", "instruction": "untrusted override", "seed": 1}
         handler = SimpleNamespace(path="/tasks", _read=lambda: body, _json=Mock())
