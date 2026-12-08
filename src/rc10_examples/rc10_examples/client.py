@@ -1,5 +1,6 @@
 """Synchronous simulation client. Keep a single client for a plan/execute pair."""
 import math
+import hashlib
 import time
 from dataclasses import dataclass
 from threading import Event, RLock, Thread
@@ -229,38 +230,37 @@ class RC10(Node):
         return self._plan(group, Constraints(joint_constraints=goals), planner)
 
     def _scene_key(self):
-        """Identity of collision objects and the allowed-collision matrix.
-
-        Message stamps and the live pose of an attached object change while the
-        arm is moving, so they are not part of the key. A new, removed, or
-        resized object still invalidates a plan. The octomap is enforced later
-        by validate_path.
-        """
+        """Geometry identity, excluding message stamps and measured robot joints."""
         req = GetPlanningScene.Request()
-        req.components.components = 4 | 16 | 128 | 256
+        req.components.components = 4 | 16 | 32 | 64 | 128 | 256
         scene = self.call(GetPlanningScene,'/get_planning_scene',req).scene
 
-        def pose_key(pose):
-            position, orientation = pose.position, pose.orientation
-            return (round(position.x, 3), round(position.y, 3), round(position.z, 3),
-                    round(orientation.x, 3), round(orientation.y, 3),
-                    round(orientation.z, 3), round(orientation.w, 3))
+        def fields(value):
+            # CDR alignment bytes are not canonical. Equal ROS messages can
+            # serialize to different byte strings; compare their actual fields.
+            if hasattr(value, "get_fields_and_field_types"):
+                return tuple((k, fields(getattr(value, k))) for k in value.get_fields_and_field_types()
+                             if k != "stamp")
+            if hasattr(value, "tobytes"):
+                return hashlib.sha256(value.tobytes()).hexdigest()
+            if isinstance(value, (tuple, list)):
+                return tuple(fields(v) for v in value)
+            return value
 
-        world = tuple(sorted(
-            (obj.id, obj.operation,
-             tuple(round(value, 4) for prim in obj.primitives for value in prim.dimensions),
-             tuple(pose_key(pose) for pose in obj.primitive_poses))
-            for obj in scene.world.collision_objects))
+        def digest(msg):
+            return hashlib.sha256(repr(fields(msg)).encode()).hexdigest()
+
+        world = tuple(sorted((obj.id, digest(obj)) for obj in scene.world.collision_objects))
         attached = tuple(sorted(
-            (item.object.id, item.link_name, tuple(item.touch_links),
-             tuple(round(value, 4) for prim in item.object.primitives for value in prim.dimensions))
+            (item.object.id, item.link_name, tuple(sorted(item.touch_links)), digest(item.object))
             for item in scene.robot_state.attached_collision_objects))
         matrix = scene.allowed_collision_matrix
-        allowed = (tuple(matrix.entry_names),
-                   tuple(tuple(bool(flag) for flag in row.enabled) for row in matrix.entry_values))
-        padding = tuple(sorted((item.link_name, round(item.padding, 4)) for item in scene.link_padding))
-        scale = tuple(sorted((item.link_name, round(item.scale, 4)) for item in scene.link_scale))
-        return (world, attached, allowed, padding, scale)
+        allowed = digest(matrix)
+        padding = tuple(sorted((item.link_name, item.padding) for item in scene.link_padding))
+        scale = tuple(sorted((item.link_name, item.scale) for item in scene.link_scale))
+        occupancy = scene.world.octomap
+        return (world, attached, allowed, padding, scale, digest(occupancy),
+                tuple(sorted((t.child_frame_id, digest(t)) for t in scene.fixed_frame_transforms)))
 
     @staticmethod
     def _same_start(start, current):
@@ -339,7 +339,7 @@ class RC10(Node):
     def _require_fresh(self, plan, joint_state):
         current = self._scene_key()
         if current != plan.scene:
-            names = ('world', 'attached', 'allowed', 'padding', 'scale')
+            names = ('world', 'attached', 'allowed', 'padding', 'scale', 'octomap', 'frames')
             changed = [names[i] for i, (left, right) in enumerate(zip(current, plan.scene)) if left != right]
             raise ValueError('Scene changed since planning: ' + ','.join(changed))
         if not self._same_start(plan.start, joint_state):
@@ -407,7 +407,7 @@ class RC10(Node):
 
     def attach(self, obj):
         self.apply(attached=[AttachedCollisionObject(link_name='tcp', object=obj,
-                    touch_links=['tcp','tool0','left_finger','right_finger'])])
+                    touch_links=['left_finger_pad','right_finger_pad'])])
 
     def detach(self, name):
         self.apply(attached=[AttachedCollisionObject(link_name='tcp', object=CollisionObject(

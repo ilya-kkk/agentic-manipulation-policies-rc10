@@ -18,11 +18,11 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, replace
 from typing import Mapping
 
+from .gripper_model import PAD_LINKS
+
 # Stock OperationContext does not yet carry cancellation_event. Callers that
 # have only the unmerged type cannot be treated as integrated.
 INTEGRATED = False
-
-FINGER_LINKS = ("left_finger", "right_finger")
 
 # Adjacent pairs from rc10.srdf. These are the default ACM, not a lease.
 SRDF_ALLOWED = (
@@ -36,6 +36,9 @@ SRDF_ALLOWED = (
     ("tool0", "left_finger"),
     ("tool0", "right_finger"),
     ("left_finger", "right_finger"),
+    ("left_finger", "left_finger_pad"),
+    ("right_finger", "right_finger_pad"),
+    ("left_finger_pad", "right_finger_pad"),
     ("flange", "wrist_camera_link"),
     ("link_6", "wrist_camera_link"),
     ("tool0", "wrist_camera_link"),
@@ -465,13 +468,14 @@ class PlanningSceneSynchronizer:
         current = self._dynamic.get(semantic_id) or self._candidates.get(semantic_id) or self._attached.get(semantic_id)
         if current is None:
             raise SceneError(f"no geometry to attach for {semantic_id}")
+        if not self.release_permissions("transfer_to_touch_links"):
+            raise MotionBlocked(self.motion_block_reason)
         attached = replace(current, role="attached", confirmed=True, parent_link="tcp", box=box,
                            forgotten=current.forgotten)
         self._dynamic.pop(semantic_id, None)
         self._candidates.pop(semantic_id, None)
         self._attached[semantic_id] = attached
         self._semantic[semantic_id] = (attached.collision_id, attached.forgotten)
-        self._retain_leases(attached.collision_id)
         self._touch()
         return attached
 
@@ -502,9 +506,13 @@ class PlanningSceneSynchronizer:
         for link, allowed in values:
             self._allowed[_pair(object_id, link)] = bool(allowed)
 
-    def grant_fingers(self, object_id, episode_id, operation_id, deadline=None, links=FINGER_LINKS):
+    def grant_fingers(self, object_id, episode_id, operation_id, deadline=None, links=PAD_LINKS):
         if not self.motion_allowed:
             raise MotionBlocked(self.motion_block_reason or "motion is blocked")
+        if not str(object_id).startswith("col:") or not links or not set(links) <= set(PAD_LINKS):
+            raise SceneError("only a perceived target and its distal pad contacts may be leased")
+        if any(l.status != "restored" for l in self._leases.values()):
+            raise SceneError("a grasp contact lease is already outstanding")
         original = tuple((link, self._allowed.get(_pair(object_id, link), False)) for link in links)
         for link, _previous in original:
             self._allowed[_pair(object_id, link)] = True
@@ -513,11 +521,12 @@ class PlanningSceneSynchronizer:
             original=original, episode_id=str(episode_id), operation_id=str(operation_id),
             status="active", deadline=None if deadline is None else float(deadline),
         )
-        if not self._commit():
-            for link, previous in original:
-                self._allowed[_pair(object_id, link)] = previous
-            raise SceneError("ACM publisher rejected the finger permission")
         self._leases[lease.lease_id] = lease
+        if not self._commit():
+            # A transport/readback error does not establish that ApplyPlanningScene
+            # made no change. Roll back remotely too, or inhibit further motion.
+            self._restore_record(lease, "uncertain_grant")
+            raise SceneError("ACM publisher rejected the finger permission")
         self._touch()
         return lease
 

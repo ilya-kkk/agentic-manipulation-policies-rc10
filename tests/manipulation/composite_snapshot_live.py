@@ -46,12 +46,18 @@ def main():
         else:
             raise AssertionError("unrelated collision geometry accepted as contact target")
         scene.validate([0.], [opened])
-        reject(scene, pinched, target, "left_finger")   # before close / on approach
+        reject(scene, pinched, target, "left_finger_pad")   # before close / on approach
         scene.finger_contact(target, True)
         scene.validate([1., 1.], [opened, pinched], step=.001)
+        # Same target, same pad contacts, but now it also overlaps the
+        # proximal carriage; the pad lease must NOT hide that contact.
+        original = scene.scene.world.collision_objects[-1]
+        scene.scene.world.collision_objects[-1] = fixture(target, tcp, [.02, .034, .047])
+        reject(scene, pinched, target, "left_finger")
+        scene.scene.world.collision_objects[-1] = original
         for obstacle, offset, link in [
-                ("test_support", (0., .017, 0.), "left_finger"),
-                ("col:other", (0., -.017, 0.), "right_finger")]:
+                ("test_support", (0., .017, 0.), "left_finger_pad"),
+                ("col:other", (0., -.017, 0.), "right_finger_pad")]:
             obj = fixture(obstacle, tcp, [.025, .020, .030], offset)
             scene.scene.world.collision_objects.append(obj)
             reject(scene, pinched, obstacle, link)
@@ -63,7 +69,7 @@ def main():
         scene.scene.world.collision_objects[-1] = fixture(target, tcp, [.020, .034, .020])
         scene.attach(target, tcp)
         assert target not in scene.world_ids()
-        assert set(scene.scene.robot_state.attached_collision_objects[0].touch_links) == {"left_finger", "right_finger"}
+        assert set(scene.scene.robot_state.attached_collision_objects[0].touch_links) == {"left_finger_pad", "right_finger_pad"}
         scene.validate([2.], [pinched])
         other = fixture("carried_obstacle", tcp, [.008, .008, .008])
         scene.scene.world.collision_objects.append(other)
@@ -77,8 +83,10 @@ def main():
         assert target in scene.world_ids() and not scene.scene.robot_state.attached_collision_objects
         assert np.linalg.norm(tcp[:3, 3] - new_tcp[:3, 3]) > .05, (tcp, new_tcp)
         scene.validate([3.], [pinched])
-        reject(scene, [*next_q, .012, .012], target, "left_finger")
-        assert key == robot._scene_key(), "read-only fixture changed the live scene"
+        reject(scene, [*next_q, .012, .012], target, "left_finger_pad")
+        after = robot._scene_key()
+        assert key == after, ("live scene changed during read-only test",
+                              [i for i, (a, b) in enumerate(zip(key, after)) if a != b])
         print("PASS: jaw sweep; early/other/support/housing collisions; carried-body collision; release/retreat; live identity")
     finally:
         robot.close()

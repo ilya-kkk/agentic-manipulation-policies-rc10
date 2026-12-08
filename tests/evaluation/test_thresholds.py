@@ -3,7 +3,7 @@
 import math
 import unittest
 
-from rc10_evals.metrics import container_deviation
+from rc10_evals.metrics import container_deviation, still_held
 from rc10_evals.scene_poses import conditions
 from rc10_evals.thresholds import (
     MAX_OUTSIDE_M,
@@ -32,16 +32,16 @@ class ThresholdTest(unittest.TestCase):
         self.assertEqual(scene.max_outside_m, 0.005)
         self.assertEqual(scene.pinch_gap_min_m, PINCH_GAP_MIN_M)
         self.assertEqual(scene.pinch_gap_max_m, PINCH_GAP_MAX_M)
-        self.assertEqual((scene.pinch_gap_min_m, scene.pinch_gap_max_m), (0.015, 0.055))
+        self.assertEqual((scene.pinch_gap_min_m, scene.pinch_gap_max_m), (0.032, 0.046))
         self.assertEqual(scene.cube_size_m, 0.04)
         self.assertEqual(scene.still_held_tcp_distance_m, scene.cube_size_m)
         self.assertEqual(scene.reset_position_tolerance_m, 0.01)
         self.assertEqual(scene.reset_orientation_tolerance_rad, 0.15)
 
-    def test_pinch_band_matches_the_existing_gripper_rule(self):
-        root = __import__("pathlib").Path(__file__).resolve().parents[2]
-        text = (root / "src/amp_ros_bridge/amp_ros_bridge/server.py").read_text(encoding="utf-8")
-        self.assertIn("0.015 <= finger_gap <= 0.055", text)
+    def test_pgc_open_and_empty_stops_are_not_a_cube_pinch(self):
+        for gap, held in ((.0017, False), (.04, True), (.0517, False)):
+            measured = OutcomeMeasurement((.6, 0., .4), (0., 0., 0., 1.), (.6, 0., .4), gap)
+            self.assertEqual(still_held(measured), held)
 
     def test_cubes_share_one_size(self):
         models = model_boxes()

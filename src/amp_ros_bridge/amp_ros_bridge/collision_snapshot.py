@@ -3,6 +3,7 @@ from copy import deepcopy
 
 import numpy as np
 from scipy.spatial.transform import Rotation
+from geometry_msgs.msg import Pose
 from moveit_msgs.msg import AllowedCollisionEntry, AttachedCollisionObject, PlanningSceneComponents
 from moveit_msgs.srv import GetPlanningScene
 from sensor_msgs.msg import JointState
@@ -11,6 +12,7 @@ from rc10_collision_snapshot.srv import CheckSnapshot
 from rc10_examples.client import ARM, FINGERS, box
 
 from .planning_scene import UNSET
+from .gripper_model import PAD_LINKS
 
 
 def _object_id(name, snapshot, scene):
@@ -90,9 +92,6 @@ def check_configurations(robot, snapshot, configurations, held, ignore, pose_fro
     return results
 
 
-FINGER_LINKS = ("left_finger", "right_finger")
-
-
 def _pose_transform(pose):
     result = np.eye(4)
     quat = np.array([pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w])
@@ -132,8 +131,9 @@ class PredictedScene:
             if len(items) != 1 or items[0].link_name != "tcp":
                 raise ValueError("unsupported attachment state for composite prediction")
             self.held = items[0].object.id
-            # Never grant housing contact even if a legacy attachment included tool0.
-            items[0].touch_links = list(FINGER_LINKS)
+            if set(items[0].touch_links) - {"tcp", *PAD_LINKS}:
+                raise ValueError("live attachment permits contacts outside the pads")
+            self._require_scoped_acm(self.held)
 
     def world_ids(self):
         return {o.id for o in self.scene.world.collision_objects}
@@ -147,7 +147,7 @@ class PredictedScene:
         if not oid.startswith("col:") or oid not in self.world_ids() | {self.held}:
             raise ValueError("finger contact requires an observed collision body")
         acm = self.scene.allowed_collision_matrix
-        for link in FINGER_LINKS:
+        for link in PAD_LINKS:
             for name in (oid, link):
                 if name not in acm.entry_names:
                     acm.entry_names.append(name)
@@ -157,7 +157,20 @@ class PredictedScene:
             i, j = acm.entry_names.index(oid), acm.entry_names.index(link)
             acm.entry_values[i].enabled[j] = acm.entry_values[j].enabled[i] = enabled
 
+    def _require_scoped_acm(self, oid):
+        acm = self.scene.allowed_collision_matrix
+        defaults = dict(zip(acm.default_entry_names, acm.default_entry_values))
+        if defaults.get(oid):
+            raise ValueError("target has a default collision exemption")
+        if oid in acm.entry_names:
+            i = acm.entry_names.index(oid)
+            for j, name in enumerate(acm.entry_names):
+                if name != oid and name not in PAD_LINKS and (
+                        acm.entry_values[i].enabled[j] or acm.entry_values[j].enabled[i]):
+                    raise ValueError(f"target has an unexpected collision exemption with {name}")
+
     def require_measured_box(self, oid, centroid):
+        self._require_scoped_acm(oid)
         body = next((o for o in self.scene.world.collision_objects if o.id == oid), None)
         if (body is None or body.header.frame_id != "world" or len(body.primitives) != 1
                 or body.meshes or body.planes or len(body.primitive_poses) != 1
@@ -177,7 +190,7 @@ class PredictedScene:
             raise ValueError("missing observed world geometry at close")
         local = _reframe(obj, np.linalg.inv(world_tcp), "tcp")
         self.scene.robot_state.attached_collision_objects.append(
-            AttachedCollisionObject(link_name="tcp", object=local, touch_links=list(FINGER_LINKS)))
+            AttachedCollisionObject(link_name="tcp", object=local, touch_links=list(PAD_LINKS)))
         objects.remove(obj)
         self.held = oid
 
@@ -190,6 +203,45 @@ class PredictedScene:
         items.remove(item)
         self.finger_contact(self.held, False)
         self.held = None
+
+    def add_release_envelope(self, oid):
+        """Bound a vertical drop above the observed table, without claiming a rest pose.
+
+        Includes intermediate heights and any earlier support (e.g. bin floor).
+        A settled pose, bouncing or sliding cannot be inferred by a rigid transform.
+        Runtime still requires fresh observations before checking the saved retreat.
+        """
+        def world_box(name):
+            obj = next((o for o in self.scene.world.collision_objects if o.id == name), None)
+            if (obj is None or obj.header.frame_id != "world" or obj.meshes or obj.planes or
+                    len(obj.primitives) != 1 or len(obj.primitive_poses) != 1 or
+                    obj.primitives[0].type != obj.primitives[0].BOX):
+                raise ValueError(f"release has no bounded world box for {name}")
+            tf = _pose_transform(obj.pose) @ _pose_transform(obj.primitive_poses[0])
+            return tf, np.asarray(obj.primitives[0].dimensions) / 2
+        tf, half = world_box(oid)
+        table, top_half = world_box("table")
+        # A horizontal support must underlie the *entire* footprint. A tilted
+        # or distant surface is not evidence that the object will land there.
+        if abs(abs(table[2, 2])-1) > 1e-6:
+            raise ValueError("unbounded release over a tilted support")
+        center = table[:3, :3].T @ (tf[:3, 3]-table[:3, 3])
+        extent = np.abs(table[:3, :3].T @ tf[:3, :3]) @ half
+        if np.any(np.abs(center[:2]) + extent[:2] > top_half[:2]):
+            raise ValueError("unbounded release outside the observed support")
+        height = np.abs(tf[:3, :3]) @ half
+        floor = table[2, 3] + top_half[2]
+        lo = tf[:3, 3] - height
+        hi = tf[:3, 3] + height
+        if lo[2] < floor - .001:
+            raise ValueError("release body overlaps its support")
+        drop = max(0., float(lo[2] - floor))
+        lo[2] = min(lo[2], floor)
+        pose = Pose()
+        pose.position.x, pose.position.y, pose.position.z = (lo + hi) / 2
+        pose.orientation.w = 1.
+        self.scene.world.collision_objects.append(box("__fall__:" + oid, hi-lo, pose))
+        return drop
 
     def validate(self, stamps, rows, step=.01):
         """Validate complete arm + jaw states including the initial sample and interpolants."""

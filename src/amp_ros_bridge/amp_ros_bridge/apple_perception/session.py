@@ -108,7 +108,12 @@ class SpatialPerception:
                 step = parents[link]
                 axis = np.asarray(step.origin).reshape(4, 4)[:3, :3] @ axis
                 link = step.parent
-            self._finger_axes.append((model.link == index, axis))
+            # The collision-only pad is a rigid child of the sliding carriage.
+            # Its spheres are expressed in the same arm frame and must also move.
+            pad = model.link_names.index(joint.child + "_pad") if joint.child + "_pad" in model.link_names else index
+            if model.link_frames[pad] != frame:
+                raise ValueError("finger pad spheres use an unexpected reference frame")
+            self._finger_axes.append(((model.link == index) | (model.link == pad), axis))
 
     def _spheres_at(self, fingers):
         reference = self.state.spheres

@@ -1,5 +1,6 @@
 """Full preview on a private ROS fixture. The test robot exposes no actuation methods."""
 from copy import deepcopy
+import json
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -22,6 +23,7 @@ def main():
     ros = RC10(use_sim_time=True)
     try:
         b = Bridge.__new__(Bridge)
+        b.recorder = Mock()
         b._urdf = None
         b.geometry = Geometry(b.description_xml(), "/ws/src/rc10_description")
         # A non-singular virtual configuration with room above it.
@@ -36,6 +38,7 @@ def main():
         b._contact_rows = lambda: [{"id": "specimen", "centroid": pose[:3], "size": [.022]*3}]
         b._grippers = None
         b.attached_id = None
+        b.held = None
         b.gripper_command = 0.
         b.mode = "ready"
         b.episode_token = "unit"
@@ -57,11 +60,40 @@ def main():
                 ("candidate_close", "col:specimen"), ("release", "col:specimen")]
             assert any(s.get("verification_t", 0) > 1 for s in stages)
             assert stages[-1]["role"] == "retreat" and stages[-1]["held"] is None
+            assert stages[-1]["release_drop_bound_m"] > 0 and stages[-1]["release_settled_pose"] == "NOT CHECKED"
+            print("verification fixture:", json.dumps(next(s for s in stages if s["role"] == "verification_lift")))
+            # Revalidation may update measured fingers and scene identity, never
+            # the cached controller trajectory. This test double cannot move.
+            entry = b.registry.get(good["plan_id"])
+            cached = next(p[1] for p in entry.execution_phases if p[0] == "arm" and p[4])
+            b.motion_epoch = 0
+            b._charge_plan = Mock()
+            b.robot.validate_path = Mock()
+            b.robot.execute_plan = Mock()
+            b._dispatch(cached, 0)
+            assert b.robot.execute_plan.call_args.args[0].payload == cached.payload
+            b.robot.validate_path.side_effect = ValueError("fixture changed")
+            try:
+                b._dispatch(cached, 0)
+            except ValueError as exc:
+                assert "fixture changed" in str(exc)
+            else:
+                raise AssertionError("trajectory dispatched despite failed revalidation")
+            assert b.robot.execute_plan.call_count == 1
+
+            support = next(o for o in world.world.collision_objects if o.id == "table")
+            support.id = "unidentified_support"  # preserve geometry, withhold known support identity
+            unbounded = b.preview(path)
+            assert not unbounded["ok"] and not unbounded["plan_id"], unbounded
+            assert unbounded["issues"][0]["role"] == "retreat"
+            assert "no bounded world box" in unbounded["message"]
+            support.id = "table"
 
             fast = b.preview([wp(.01, .045, 0), wp(.8, .045, 1)])
             assert not fast["ok"] and fast["plan_id"] is None
             assert fast["diagnostics"]["timing"]["joint"] in ARM
             assert all(s["status"] == "NOT CHECKED" for s in fast["diagnostics"]["stages"])
+            print("timing fixture:", json.dumps({**fast["diagnostics"]["timing"], "min_duration": fast["min_duration"]}))
 
             blocked = box("fixture_other", [.015]*3, pose_of(pose))
             blocked.primitive_poses[0].position.y += .005

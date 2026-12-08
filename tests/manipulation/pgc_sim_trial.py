@@ -243,23 +243,18 @@ def allow_finger_contact(robot, name, allow):
     request = GetPlanningScene.Request()
     request.components.components = 128
     acm = robot.call(GetPlanningScene, "/get_planning_scene", request).scene.allowed_collision_matrix
-    for entry in (name, "left_finger", "right_finger", "tool0", "wrist_camera_link", "<octomap>"):
+    fingers = ("left_finger_pad", "right_finger_pad")
+    for entry in (name, *fingers):
         if entry not in acm.entry_names:
             acm.entry_names.append(entry)
             for row in acm.entry_values:
                 row.enabled.append(False)
             acm.entry_values.append(AllowedCollisionEntry(enabled=[False] * len(acm.entry_names)))
-    fingers = ("left_finger", "right_finger")
     for finger in fingers:
         j = acm.entry_names.index(finger)
-        for other in (name, "<octomap>"):
-            i = acm.entry_names.index(other)
-            acm.entry_values[i].enabled[j] = allow
-            acm.entry_values[j].enabled[i] = allow
-    camera = acm.entry_names.index("wrist_camera_link")
-    cloud = acm.entry_names.index("<octomap>")
-    acm.entry_values[camera].enabled[cloud] = allow
-    acm.entry_values[cloud].enabled[camera] = allow
+        i = acm.entry_names.index(name)
+        acm.entry_values[i].enabled[j] = allow
+        acm.entry_values[j].enabled[i] = allow
     scene = PlanningScene(is_diff=True, allowed_collision_matrix=acm)
     scene.robot_state.is_diff = True
     if not robot.call(ApplyPlanningScene, "/apply_planning_scene", ApplyPlanningScene.Request(scene=scene)).success:
@@ -274,12 +269,19 @@ def grasp_and_carry(robot, node):
     robot.apply([box("cube_red", [0.04, 0.04, 0.04], pose)])
     robot.open_gripper()
     hover = move_tcp(robot, start[0], start[1], start[2] + 0.14)
-    allow_finger_contact(robot, "cube_red", True)
     pinch = move_tcp(robot, start[0], start[1], start[2] + 0.02)
     shifted = cube_xyz(node, "red")
     if float(np.hypot(shifted[0] - start[0], shifted[1] - start[1])) > 0.008:
         pinch = move_tcp(robot, shifted[0], shifted[1], shifted[2] + 0.02)
         start = shifted
+    try:
+        allow_finger_contact(robot, "cube_red", True)
+        return carry_from_contact(robot, node, start, hover, pinch)
+    finally:
+        allow_finger_contact(robot, "cube_red", False)
+
+
+def carry_from_contact(robot, node, start, hover, pinch):
     robot.close_gripper(0.0)
     time.sleep(0.5)
     closed = sample_fingers(robot)

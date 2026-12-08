@@ -42,11 +42,12 @@ GRASP_LOST = "GRASP_LOST"
 JAMMED = "JAMMED"
 OPENING = "OPENING"
 RELEASED = "RELEASED"
+RELEASE_UNCERTAIN = "RELEASE_UNCERTAIN"
 ERROR = "ERROR"
 
 STATES = (
     UNKNOWN, OPEN, CLOSING, CLOSED_EMPTY, CONTACT, GRASP_CANDIDATE, HOLDING_CONFIRMED,
-    GRASP_LOST, JAMMED, OPENING, RELEASED, ERROR,
+    GRASP_LOST, JAMMED, OPENING, RELEASED, RELEASE_UNCERTAIN, ERROR,
 )
 
 
@@ -101,6 +102,7 @@ class GripperManager:
         self.timestamp = None
         self.stopped = None
         self.target_id = None
+        self.uncertain_release = None
         self._window = []
         self._pick = None
         self._track = None
@@ -123,6 +125,7 @@ class GripperManager:
             "candidate": self.candidate,
             "confirmed": self.confirmed,
             "attachment": self.attachment,
+            "release_unobserved": self.uncertain_release,
             "grasp_loss": self.grasp_loss,
             "confidence": None,
             "confidence_source": "no calibrated grasp probability",
@@ -133,6 +136,8 @@ class GripperManager:
 
     def begin_close(self, context, semantic_id):
         self._guard(context)
+        if self.uncertain_release is not None:
+            raise MotionBlocked("release unresolved; open and reobserve the object")
         if not self.scene.motion_allowed:
             raise MotionBlocked(self.scene.motion_block_reason or "motion is blocked")
         self.commanded = 1.0
@@ -149,6 +154,11 @@ class GripperManager:
             collision_id = self.scene.collision_id_for(self.target_id) or f"col:{self.target_id}"
             self.scene.grant_fingers(collision_id, context.episode_id, context.operation_id,
                                      getattr(context, "deadline", None))
+            try:
+                self._guard(context)
+            except OperationCancelled as exc:
+                self._stop(exc)
+                raise
         return self.view()
 
     def begin_open(self, context):
@@ -185,7 +195,8 @@ class GripperManager:
             action()
             for sample in samples:
                 self.ingest(context, sample)
-        except OperationCancelled:
+        except OperationCancelled as exc:
+            self._stop(exc)
             raise
         except Exception:
             self.state = ERROR
@@ -264,6 +275,10 @@ class GripperManager:
 
     def abort(self, reason):
         self.stopped = reason
+        if self.uncertain_release is not None or (
+                self.commanded == 0 and self.target_id and (self.candidate or self.attachment)):
+            self._uncertain_open()
+            return self.view()
         if self.attachment and self.attachment.get("confirmed"):
             self.state = HOLDING_CONFIRMED
             return self.view()
@@ -283,7 +298,7 @@ class GripperManager:
             self.state = ERROR
             self._release_grasp_permissions("controller_error")
             return
-        if self.state == GRASP_LOST and (self.commanded or 0) >= 0.5:
+        if self.state in (GRASP_LOST, CLOSED_EMPTY, JAMMED, ERROR) and (self.commanded or 0) >= 0.5:
             return
         self._window = [*self._window, (self.reading, *sample.fingers)][-GRIP_WINDOW:]
         if self.state == HOLDING_CONFIRMED and (self.commanded or 0) >= 0.5:
@@ -340,6 +355,9 @@ class GripperManager:
         self.state = OPENING
         opened = (self.joint_sum or 0) >= OPEN_JOINT_SUM_M
         obj = self._find(sample, self.target_id) if self.target_id else None
+        if opened and obj is None and (self.attachment or self.candidate or self.uncertain_release):
+            self._uncertain_open()
+            return
         still = obj is not None and between_fingers(sample.tcp_pose, sample.fingers, obj["centroid"], obj["size"])
         if opened and still:
             # A released object on its support can remain centered between the open
@@ -351,12 +369,23 @@ class GripperManager:
             right = GAP_CLOSED/2 + sample.fingers[1] + (center - width/2)
             still = min(left, right) < .003
         self._last_between = still
-        if not opened or still or not (self.attachment or self.candidate):
-            if opened and not still and not (self.attachment or self.candidate):
+        tracking = self.attachment or self.candidate or self.uncertain_release
+        if not opened or still or not tracking:
+            if opened and not still and not tracking:
                 self.state = OPEN
             return
         self._detach("release", obj, sample.tcp_pose)
+        self.uncertain_release = None
         self.state = RELEASED
+
+    def _uncertain_open(self):
+        # Retain collision geometry, not a physical hold verdict. A retry of
+        # open() can reconcile the same ID with a fresh view and measured gap.
+        self.uncertain_release = self.target_id
+        self.confirmed = self.candidate = None
+        self.scene.retire_candidate(self.target_id)
+        self.scene.release_permissions("unobserved_release")
+        self.state = RELEASE_UNCERTAIN
 
     def _check_loss(self, sample):
         obj = self._find(sample, self.target_id)
@@ -420,6 +449,8 @@ class GripperManager:
         self.attachment = None
 
     def _object_between(self, sample):
+        if self.target_id is None:
+            return None
         for obj in sample.objects:
             if obj["id"] != self.target_id:
                 continue

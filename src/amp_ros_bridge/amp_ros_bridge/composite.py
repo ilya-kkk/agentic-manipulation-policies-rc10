@@ -1,6 +1,8 @@
 """Numerical helpers for conditional Cartesian contact previews; no robot commands."""
 import numpy as np
+from math import ceil, comb
 from scipy.spatial.transform import Rotation
+from scipy.interpolate import BPoly, PPoly
 
 from .collision import between_fingers, pose_parts
 from .gripper_model import GAP_CLOSED
@@ -50,9 +52,15 @@ def timing_violation(times, qs, velocity, acceleration, joints):
     padded = np.vstack([np.zeros(len(joints)), speed, np.zeros(len(joints))])
     accel = np.diff(padded, axis=0) / ((np.r_[0, dt] + np.r_[dt, 0])[:, None]/2)
     violations = []
+    peaks = {}
     for label, values, limits, stamps in (("velocity", speed, velocity, times[1:]),
                                            ("acceleration", accel, acceleration, times)):
         limits = np.broadcast_to(limits, values.shape)
+        ratio = np.abs(values) / limits
+        i, j = np.unravel_index(np.argmax(ratio), ratio.shape)
+        peaks[label] = {"t": float(stamps[i]), "joint": joints[j],
+                        "value": float(values[i, j]), "limit": float(limits[i, j]),
+                        "ratio": float(ratio[i, j])}
         for i, j in zip(*np.where(np.abs(values) > limits)):
             violations.append((float(stamps[i]), label, joints[j], float(values[i, j]), float(limits[i, j])))
     if not violations:
@@ -60,10 +68,82 @@ def timing_violation(times, qs, velocity, acceleration, joints):
     t, quantity, joint, value, limit = min(violations)
     factor = max(np.max(np.abs(speed)/velocity), np.sqrt(np.max(np.abs(accel)/acceleration)))
     return {"t": t, "quantity": quantity, "joint": joint, "value": value, "limit": limit,
-            "duration_scale": float(factor)}
+            "duration_scale": float(factor), "peaks": peaks}
 
 
 class PhaseTimingError(ValueError):
     def __init__(self, detail):
         super().__init__("phase stop exceeds joint speed or acceleration limits")
         self.detail = detail
+
+
+def controller_samples(trajectory, names, origin=0., step=.01, limits=None):
+    """Sample ros2_control's splines on the exact transmitted joint trajectory.
+
+    Position-only knots interpolate linearly, position/velocity cubically, and
+    position/velocity/acceleration quintically. The Bezier derivative hull
+    bounds joint travel between samples, including excursions beyond both knots.
+    """
+    path = trajectory.joint_trajectory
+    indices = [path.joint_names.index(n) for n in names]
+    points = path.points
+    if not points:
+        raise ValueError("empty controller trajectory")
+    def stamp(pt):
+        return origin + pt.time_from_start.sec + pt.time_from_start.nanosec*1e-9
+    times = [stamp(points[0])]
+    rows = [np.asarray(points[0].positions)[indices]]
+    violations = {}
+    for prev, pt in zip(points, points[1:]):
+        start, stop = stamp(prev), stamp(pt)
+        h = stop - start
+        if h <= 0:
+            raise ValueError("non-increasing controller knots")
+        x, y = rows[-1], np.asarray(pt.positions)[indices]
+        controls = [x, y]
+        if prev.velocities and pt.velocities:
+            v, w = np.asarray(prev.velocities)[indices], np.asarray(pt.velocities)[indices]
+            if prev.accelerations and pt.accelerations:
+                a, b = np.asarray(prev.accelerations)[indices], np.asarray(pt.accelerations)[indices]
+                controls = [x, x+h*v/5, x+2*h*v/5+h*h*a/20,
+                            y-2*h*w/5+h*h*b/20, y-h*w/5, y]
+            else:
+                controls = [x, x+h*v/3, y-h*w/3, y]
+        degree = len(controls)-1
+        if limits is not None:
+            derivative = np.asarray(controls)
+            for order, (quantity, bounds) in enumerate(zip(("velocity", "acceleration"), limits), start=1):
+                if len(derivative) <= 1:
+                    break
+                derivative = (len(derivative)-1)*np.diff(derivative, axis=0)/h
+                bounds = np.broadcast_to(bounds, (len(names),))
+                # The convex hull is a cheap safe pass. When the hull exceeds
+                # the limit, use true interior extrema, not the hull as a veto.
+                for j in np.flatnonzero(np.max(np.abs(derivative), axis=0) > bounds*(1+1e-8)):
+                    p = PPoly.from_bernstein_basis(BPoly(derivative[:, j:j+1], [0., 1.]))
+                    roots = p.derivative().roots(extrapolate=False)
+                    u0 = np.r_[0., roots[np.isfinite(roots)], 1.]
+                    values = p(u0)
+                    k = np.argmax(np.abs(values))
+                    ratio = float(abs(values[k]) / bounds[j])
+                    if ratio > max(1.+1e-8, violations.get(quantity, {}).get("ratio", 0.)):
+                        violations[quantity] = {"t": float(start+h*u0[k]), "joint": names[j],
+                                                "value": float(values[k]), "limit": float(bounds[j]),
+                                                "ratio": ratio}
+        n = max(1, ceil(degree * np.max(np.abs(np.diff(controls, axis=0))) / step))
+        u = np.arange(1, n+1) / n
+        weights = np.array([comb(degree,k)*u**k*(1-u)**(degree-k) for k in range(degree+1)]).T
+        # Always include the midpoint of a curved interval. Equal knots need
+        # not imply a stationary path if velocities are present.
+        if degree > 1 and n == 1 and np.any(np.diff(controls, axis=0)):
+            times.append(start + h/2)
+            rows.append(np.array([comb(degree, k) for k in range(degree+1)]) @ controls / 2**degree)
+        times.extend(start+h*u)
+        rows.extend(weights @ controls)
+    if violations:
+        quantity, peak = min(violations.items(), key=lambda item: item[1]["t"])
+        raise PhaseTimingError({**peak, "quantity": quantity, "peaks": violations,
+                                "interpolation": "controller_spline",
+                                "duration_scale": max(p["ratio"]**(1. if key == "velocity" else .5)
+                                                      for key, p in violations.items())})
+    return times, np.asarray(rows)

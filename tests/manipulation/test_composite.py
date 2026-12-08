@@ -1,11 +1,12 @@
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/amp_ros_bridge"))
-from amp_ros_bridge.composite import select_target, timing_violation, verification_boundary
+from amp_ros_bridge.composite import PhaseTimingError, controller_samples, select_target, timing_violation, verification_boundary
 
 
 class ContactRules(unittest.TestCase):
@@ -39,6 +40,21 @@ class ContactRules(unittest.TestCase):
         self.assertAlmostEqual(detail["value"], 1.2)
         self.assertEqual(detail["limit"], 1.)
         self.assertEqual(timing_violation([0., 2.], [[0.], [.05]], 1., 1., ["j"]), {})
+
+    def test_controller_spline_checks_excursion_between_equal_knots(self):
+        def point(t, velocity):
+            return SimpleNamespace(positions=[0.], velocities=[velocity], accelerations=[0.],
+                                   time_from_start=SimpleNamespace(sec=t, nanosec=0))
+        path = SimpleNamespace(joint_names=["j"], points=[point(0, .6), point(1, -.6)])
+        t, q = controller_samples(SimpleNamespace(joint_trajectory=path), ["j"], origin=4.)
+        self.assertAlmostEqual(t[0], 4.)
+        self.assertAlmostEqual(t[-1], 5.)
+        self.assertGreater(float(q.max()), .18)
+        self.assertLess(float(np.max(np.abs(np.diff(q[:, 0])))), .01)
+        with self.assertRaises(PhaseTimingError) as err:
+            controller_samples(SimpleNamespace(joint_trajectory=path), ["j"], limits=([.65], [1.2]))
+        self.assertEqual(err.exception.detail["quantity"], "acceleration")
+        self.assertGreater(abs(err.exception.detail["value"]), 1.2)
 
 
 if __name__ == "__main__":

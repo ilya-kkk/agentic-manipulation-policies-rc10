@@ -146,14 +146,30 @@ class LeaseTest(unittest.TestCase):
     def test_finger_permission_restores(self):
         scene = PlanningSceneSynchronizer(clock=lambda: 0.0)
         lease = scene.grant_fingers("col:cube", "ep", "op", deadline=10.0)
-        self.assertTrue(scene.allowed("col:cube", "left_finger"))
-        self.assertTrue(scene.allowed("col:cube", "right_finger"))
-        self.assertTrue(scene.restore_lease(lease.lease_id, "failed_grasp"))
+        self.assertTrue(scene.allowed("col:cube", "left_finger_pad"))
+        self.assertTrue(scene.allowed("col:cube", "right_finger_pad"))
         self.assertFalse(scene.allowed("col:cube", "left_finger"))
         self.assertFalse(scene.allowed("col:cube", "right_finger"))
+        self.assertTrue(scene.restore_lease(lease.lease_id, "failed_grasp"))
+        self.assertFalse(scene.allowed("col:cube", "left_finger_pad"))
+        self.assertFalse(scene.allowed("col:cube", "right_finger_pad"))
         self.assertTrue(scene.motion_allowed)
         self.assertEqual(lease.episode_id, "ep")
         self.assertEqual(lease.operation_id, "op")
+
+    def test_partial_grant_is_rolled_back_or_motion_is_blocked(self):
+        for rollback_ok in (True, False):
+            writes = []
+            def publisher(acm):
+                writes.append(acm)
+                return rollback_ok and len(writes) > 1
+            scene = PlanningSceneSynchronizer(publisher=publisher)
+            with self.assertRaisesRegex(ValueError, "publisher rejected"):
+                scene.grant_fingers("col:cube", "ep", "close")
+            self.assertEqual(len(writes), 2)
+            self.assertIn(("col:cube", "left_finger_pad", False), writes[-1])
+            self.assertEqual(scene.motion_allowed, rollback_ok)
+            self.assertEqual(scene.leases()[0].status, "restored" if rollback_ok else "restore_failed")
 
     def test_rejected_restore_blocks_motion(self):
         calls = {"n": 0}

@@ -24,7 +24,7 @@ void apply_hypothesis(planning_scene::PlanningScene& scene, const Check::Request
   {
     moveit_msgs::msg::AttachedCollisionObject body;
     body.link_name = "tcp";
-    body.touch_links = { "left_finger", "right_finger" };
+    body.touch_links = { "left_finger_pad", "right_finger_pad" };
     body.object.id = request.held_id;
     body.object.operation = moveit_msgs::msg::CollisionObject::ADD;
     // With no new shapes, MoveIt takes the existing body's geometry and

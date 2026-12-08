@@ -45,16 +45,26 @@
         </geometry>
         <material name="pgc_finger"><color rgba="0.62 0.64 0.66 1"/></material>
       </visual>
-      <!-- Tip and carriage, clipped at the contact face so the box does not cross the jaw. -->
-      <collision>
-        <origin xyz="-0.00425 -0.01320 0.02929"/>
-        <geometry><box size="0.01150 0.01760 0.02243"/></geometry>
-      </collision>
+      <!-- Keep the carriage checked even during intentional pad contact. -->
       <collision>
         <origin xyz="-0.00425 -0.00730 0.00089"/>
         <geometry><box size="0.01150 0.02940 0.03378"/></geometry>
       </collision>
     </link>
+    <!-- Same distal collision solid, at exactly the same transform as before.
+         Its independent MoveIt link scopes the pad/target ACM entry. Gazebo
+         lumps fixed joints, retaining the physical finger's mass and shape. -->
+    <link name="${link}_pad">
+      <collision>
+        <origin xyz="-0.00425 -0.01320 0.02929"/>
+        <geometry><box size="0.01150 0.01760 0.02243"/></geometry>
+      </collision>
+    </link>
+    <xacro:fixed name="${link}_pad_mount" parent="${link}" child="${link}_pad" xyz="0 0 0"/>
+    <gazebo reference="${link}_pad">
+      <mu1>1.0</mu1><mu2>1.0</mu2>
+      <kp>1000000.0</kp><kd>100.0</kd>
+    </gazebo>
   </xacro:macro>
   <xacro:pgc_finger link="left_finger"/>
   <xacro:pgc_finger link="right_finger"/>

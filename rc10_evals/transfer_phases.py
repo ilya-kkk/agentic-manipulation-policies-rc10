@@ -71,7 +71,7 @@ def score_phases(rows, target, initial, now_t, finger_names, gap_of, start_t):
         end = OutcomeMeasurement(cube.position, cube.orientation, tuple(tcp), gap)
         p = cube.position
         travel = math.dist(p[:2], initial[:2])
-        pinching = .032 <= gap <= .046 and math.dist(tcp, p) <= .045
+        pinching = scene.pinch_gap_min_m <= gap <= scene.pinch_gap_max_m and math.dist(tcp, p) <= .045
         offset = tuple(a - b for a, b in zip(tcp, p))
         if pinching and travel <= .04 and abs(p[2] - initial[2]) <= .015:
             grasp_offset = offset

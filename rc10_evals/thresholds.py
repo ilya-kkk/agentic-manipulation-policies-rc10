@@ -17,10 +17,10 @@ SDF_PATH = Path(__file__).resolve().parents[1] / "src/rc10_simulation/worlds/wor
 # A corner this far outside the inner bin still counts as inside. Chosen as
 # 5 mm of pose-settling tolerance, before any scored trial.
 MAX_OUTSIDE_M = 0.005
-# Pinch band already used for this 4 cm cube: empty-closed is below it and
-# fully open is above it. Copied so the evaluator does not import the bridge.
-PINCH_GAP_MIN_M = 0.015
-PINCH_GAP_MAX_M = 0.055
+# The transfer-phase scorer's predeclared band for the 40 mm cube in the PGC.
+# The retired 55 mm upper limit erroneously included a fully open PGC (51.7 mm).
+PINCH_GAP_MIN_M = 0.032
+PINCH_GAP_MAX_M = 0.046
 # Reset must be this close to the scene description before a trial may start.
 RESET_POSITION_TOLERANCE_M = 0.01
 RESET_ORIENTATION_TOLERANCE_RAD = 0.15

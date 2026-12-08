@@ -80,7 +80,7 @@ class GripperTest(unittest.TestCase):
         self.assertIsNone(view["confirmed"])
         self.assertIsNone(view["candidate"])
         self.assertNotEqual(view["state"], HOLDING_CONFIRMED)
-        self.assertFalse(scene.allowed("col:cube", "left_finger"))
+        self.assertFalse(scene.allowed("col:cube", "left_finger_pad"))
         self.assertEqual(len(scene.snapshot().observed_dynamic_geometry), 1)
 
     def test_empty_close_without_a_semantic_target_requires_five_distinct_measurements(self):
@@ -258,7 +258,7 @@ class GripperTest(unittest.TestCase):
         self.assertAlmostEqual(view["measured_joint_sum_m"], 0.050)
         self.assertEqual(scene.snapshot().attached_objects, ())
         self.assertEqual(len(scene.snapshot().observed_dynamic_geometry), 1)
-        self.assertFalse(scene.allowed("col:cube", "left_finger"))
+        self.assertFalse(scene.allowed("col:cube", "left_finger_pad"))
 
     def test_open_command_does_not_drop_a_pinched_object(self):
         scene = scene_with_cube()
@@ -272,6 +272,34 @@ class GripperTest(unittest.TestCase):
         self.assertEqual(view["commanded"], 0.0)
         self.assertTrue(view["attachment"]["confirmed"])
         self.assertEqual(scene.snapshot().attached_objects[0].semantic_id, "cube")
+
+    def test_occluded_release_is_not_confirmed_or_forgotten_on_cancel(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.)
+        context = Context()
+        self._confirm(manager, context)
+        manager.begin_open(context)
+        manager.ingest(context, sample(CUBE, (.025, .025), obj=None, when=10))
+        manager.abort("cancel")
+        self.assertEqual(manager.uncertain_release, "cube")
+        self.assertIsNone(manager.confirmed)
+        self.assertTrue(manager.scene.snapshot().attached_objects)
+        self.assertFalse(manager.scene.allowed("col:cube", "left_finger_pad"))
+        with self.assertRaisesRegex(MotionBlocked, "unresolved"):
+            manager.begin_close(context, "cube")
+        manager.begin_open(context)
+        manager.ingest(context, sample(CUBE, (.025, .025), obj=CUBE, when=11))
+        self.assertEqual(manager.state, RELEASED)
+        self.assertFalse(manager.scene.snapshot().attached_objects)
+        self.assertIsNone(manager.uncertain_release)
+
+    def test_cancel_during_action_restores_contact_without_waiting_for_samples(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.)
+        def action():
+            raise OperationCancelled("cancellation_event")
+        with self.assertRaises(OperationCancelled):
+            manager.execute_close(Context(), "cube", action)
+        self.assertFalse(manager.scene.allowed("col:cube", "left_finger_pad"))
+        self.assertIsNone(manager.candidate)
 
     def test_release_at_support_requires_both_observed_faces_clear(self):
         manager = GripperManager(scene_with_cube(), clock=lambda: 0.0)
@@ -301,7 +329,7 @@ class GripperTest(unittest.TestCase):
         dynamic = scene.snapshot().observed_dynamic_geometry
         self.assertEqual(len(dynamic), 1)
         self.assertAlmostEqual(dynamic[0].box.pose[2], lifted[2])
-        self.assertFalse(scene.allowed("col:cube", "left_finger"))
+        self.assertFalse(scene.allowed("col:cube", "left_finger_pad"))
 
     def test_controller_failure_restores_or_blocks(self):
         scene = scene_with_cube()
@@ -310,7 +338,7 @@ class GripperTest(unittest.TestCase):
             manager.execute_close(Context(), "cube", self._abort, ())
         self.assertEqual(manager.view()["state"], ERROR)
         self.assertIsNone(manager.view()["confirmed"])
-        self.assertFalse(scene.allowed("col:cube", "left_finger"))
+        self.assertFalse(scene.allowed("col:cube", "left_finger_pad"))
         self.assertTrue(scene.motion_allowed)
         self.assertEqual(len(scene.snapshot().observed_dynamic_geometry), 1)
 
@@ -342,11 +370,11 @@ class GripperTest(unittest.TestCase):
         manager = GripperManager(scene, clock=lambda: now[0])
         context = Context(deadline=5.0)
         manager.begin_close(context, "cube")
-        self.assertTrue(scene.allowed("col:cube", "left_finger"))
+        self.assertTrue(scene.allowed("col:cube", "left_finger_pad"))
         context.cancellation_event.set()
         with self.assertRaises(OperationCancelled):
             manager.ingest(context, sample(CUBE, (0.02, 0.02), when=1))
-        self.assertFalse(scene.allowed("col:cube", "left_finger"))
+        self.assertFalse(scene.allowed("col:cube", "left_finger_pad"))
         self.assertIsNone(manager.view()["confirmed"])
         self.assertEqual(manager.view()["stopped"], "cancel")
 
@@ -358,7 +386,7 @@ class GripperTest(unittest.TestCase):
         now[0] = 6.0
         with self.assertRaises(OperationCancelled):
             manager.ingest(context, sample(CUBE, (0.02, 0.02), when=2))
-        self.assertFalse(scene.allowed("col:cube", "left_finger"))
+        self.assertFalse(scene.allowed("col:cube", "left_finger_pad"))
         self.assertEqual(manager.view()["stopped"], "timeout")
 
     def test_episode_end_keeps_a_confirmed_hold(self):
@@ -369,7 +397,8 @@ class GripperTest(unittest.TestCase):
         view = manager.on_episode_end(context)
         self.assertEqual(view["state"], HOLDING_CONFIRMED)
         self.assertTrue(scene.snapshot().attached_objects[0].confirmed)
-        self.assertTrue(scene.allowed("col:cube", "left_finger"))
+        self.assertFalse(scene.allowed("col:cube", "left_finger_pad"))
+        self.assertTrue(all(lease.status == "restored" for lease in scene.leases()))
 
     def test_episode_end_after_an_empty_close_leaves_the_object_protected(self):
         scene = scene_with_cube()
@@ -378,7 +407,7 @@ class GripperTest(unittest.TestCase):
         close_on(manager, context, CUBE, (0.0, 0.0))
         manager.on_episode_end(context)
         self.assertEqual(len(scene.snapshot().observed_dynamic_geometry), 1)
-        self.assertFalse(scene.allowed("col:cube", "left_finger"))
+        self.assertFalse(scene.allowed("col:cube", "left_finger_pad"))
 
     def test_close_is_refused_without_a_cancellation_event(self):
         class Bare:

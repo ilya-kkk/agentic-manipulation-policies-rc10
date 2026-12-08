@@ -16,7 +16,7 @@ import math
 import numpy as np
 
 from .gripper_model import (
-    FINGER_JOINTS, FINGER_LIMITS, FINGER_OPEN, GAP_CLOSED, TCP_IN_TOOL_Z,
+    FINGER_JOINTS, FINGER_LIMITS, FINGER_OPEN, GAP_CLOSED, PAD_LINKS, TCP_IN_TOOL_Z,
 )
 from .planning_scene import MotionBlocked, SceneError, UNSET, apply_hypothesis
 
@@ -83,7 +83,11 @@ def rc10_gripper_links(tcp_pose, fingers):
     for name, joint, sign in (("left_finger", left, 1.0), ("right_finger", right, -1.0)):
         local = (0.0, sign * (TIP_CENTER_Y + joint), TIP_CENTER_Z)
         center, _rotation = world_from_tcp(local, tcp_pose)
-        links.append(LinkVolume(name, center, tcp_rotation, TIP_HALF))
+        links.append(LinkVolume(name + "_pad", center, tcp_rotation, TIP_HALF))
+        # Same carriage as the URDF, independent of the contactable distal pad.
+        center, _ = world_from_tcp((sign*.0059, sign*(TIP_CENTER_Y+joint),
+                                    .093+.00089-TCP_IN_TOOL_Z), tcp_pose)
+        links.append(LinkVolume(name, center, tcp_rotation, (.0147, .00575, .01689)))
     return links
 
 
@@ -171,6 +175,7 @@ def geometric_contacts(links, snapshot, tcp_pose):
     """
     contacts = []
     carried_ids = {obj.collision_id for obj in (*snapshot.attached_objects, *snapshot.candidate_objects)}
+    confirmed_ids = {obj.collision_id for obj in snapshot.attached_objects}
     scene = _scene_volumes(snapshot, tcp_pose)
     carried = [obj for obj in scene if obj.name in carried_ids]
     world = [obj for obj in scene if obj.name not in carried_ids]
@@ -181,7 +186,8 @@ def geometric_contacts(links, snapshot, tcp_pose):
             if _obb_overlap(link, other):
                 contacts.append({"link": link.name, "obstacle": other.name, "clearance_m": None})
         for obj in scene:
-            if obj.name == link.name or _allowed(snapshot.acm, link.name, obj.name):
+            if (obj.name == link.name or _allowed(snapshot.acm, link.name, obj.name)
+                    or (link.name in PAD_LINKS and obj.name in confirmed_ids)):
                 continue
             if _obb_overlap(link, obj):
                 contacts.append({"link": link.name, "obstacle": obj.name, "clearance_m": None})

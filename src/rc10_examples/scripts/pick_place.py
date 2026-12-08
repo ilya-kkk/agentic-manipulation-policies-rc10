@@ -19,14 +19,14 @@ def finger_contact(c, name, allow):
     request = GetPlanningScene.Request()
     request.components.components = 128
     acm = c.call(GetPlanningScene,'/get_planning_scene',request).scene.allowed_collision_matrix
-    for entry in [name,'left_finger','right_finger']:
+    for entry in [name,'left_finger_pad','right_finger_pad']:
         if entry not in acm.entry_names:
             acm.entry_names.append(entry)
             for row in acm.entry_values:
                 row.enabled.append(False)
             acm.entry_values.append(AllowedCollisionEntry(enabled=[False]*len(acm.entry_names)))
     i = acm.entry_names.index(name)
-    for finger in ('left_finger','right_finger'):
+    for finger in ('left_finger_pad','right_finger_pad'):
         j = acm.entry_names.index(finger)
         acm.entry_values[i].enabled[j] = allow
         acm.entry_values[j].enabled[i] = allow
