@@ -1,0 +1,161 @@
+{
+  "trial_id": "bin-transfer-seed-1",
+  "scene_id": "bin-transfer",
+  "seed": 1,
+  "model_configuration": "amp1_basic / AMP-compatible / test-only SDK",
+  "runtime_status": "not_started",
+  "termination_reason": "reset could not be verified: Expecting value: line 1 column 1 (char 0)",
+  "agent_report": null,
+  "evaluation_result": "not_evaluated",
+  "measurements": {
+    "trial_started": false,
+    "reset_confirmed": false,
+    "reset_reason": "reset could not be verified: Expecting value: line 1 column 1 (char 0)",
+    "reset_commanded": false,
+    "reset_position_error_m": null,
+    "reset_orientation_error_rad": null,
+    "object_position_m": null,
+    "object_orientation_xyzw": null,
+    "tcp_position_m": null,
+    "finger_gap_m": null,
+    "outside_m": null,
+    "in_container": null,
+    "still_held": null,
+    "thresholds": {
+      "max_outside_m": 0.005,
+      "still_held_tcp_distance_m": 0.04,
+      "pinch_gap_min_m": 0.032,
+      "pinch_gap_max_m": 0.046,
+      "reset_position_tolerance_m": 0.01,
+      "reset_orientation_tolerance_rad": 0.15,
+      "container_lo_m": [
+        0.535,
+        0.17500000000000002,
+        0.32
+      ],
+      "container_hi_m": [
+        0.745,
+        0.385,
+        0.37
+      ],
+      "cube_size_m": 0.04,
+      "success_rule": "every corner of the cube is inside the bin inner volume within max_outside_m, and the finger-gap measurement is not still_held"
+    },
+    "missing": [
+      "reset_measurement",
+      "object_position_m",
+      "object_orientation_xyzw",
+      "tcp_position_m",
+      "finger_gap_m"
+    ]
+  },
+  "failure_categories": [
+    "scene_not_reset",
+    "runtime_incomplete",
+    "not_evaluated"
+  ],
+  "artifact_references": [],
+  "evidence": {
+    "robot_before_scene_reset": {
+      "q": [
+        -3.2673200964941964e-05,
+        -0.44993633176380515,
+        0.7499814335200952,
+        -2.3106690507011834e-05,
+        0.40004622717656246,
+        3.082120577415762e-05
+      ],
+      "ready_q": [
+        0.0,
+        -0.45,
+        0.75,
+        0.0,
+        0.4,
+        0.0
+      ],
+      "fingers": [
+        0.0249653864204005,
+        0.025000000000012707
+      ],
+      "tcp": [
+        0.8710808495759952,
+        -0.07722900209542849,
+        1.0633159139431176
+      ],
+      "ready_open": true
+    },
+    "initial": {
+      "reset": {
+        "confirmed": true,
+        "reason": "scene already matched the description",
+        "commanded": false,
+        "position_error_m": {
+          "cube_red": 0.00020080844482844862,
+          "cube_green": 0.00020080844482844862,
+          "cube_blue": 0.00020080844482844862
+        },
+        "orientation_error_rad": {
+          "cube_red": 0.0,
+          "cube_green": 0.0,
+          "cube_blue": 0.0
+        }
+      },
+      "poses": {
+        "cube_red": {
+          "position": [
+            0.59,
+            -0.23,
+            0.31999919155517154
+          ],
+          "orientation": [
+            5.447671655533661e-18,
+            1.086813060863727e-18,
+            -1.5502516127427228e-18,
+            1.0
+          ]
+        },
+        "cube_green": {
+          "position": [
+            0.7,
+            -0.19,
+            0.31999919155517154
+          ],
+          "orientation": [
+            5.447671655533661e-18,
+            1.086813060863727e-18,
+            -1.5502516127427228e-18,
+            1.0
+          ]
+        },
+        "cube_blue": {
+          "position": [
+            0.79,
+            -0.3,
+            0.31999919155517154
+          ],
+          "orientation": [
+            1.9397872580978023e-18,
+            6.9312605194989655e-18,
+            -3.9806084227613845e-18,
+            1.0
+          ]
+        }
+      }
+    },
+    "reset_rechecked": {
+      "confirmed": true,
+      "reason": "measured poses match the scene description",
+      "commanded": false,
+      "position_error_m": {
+        "cube_red": 0.00020080844482844862,
+        "cube_green": 0.00020080844482844862,
+        "cube_blue": 0.00020080844482844862
+      },
+      "orientation_error_rad": {
+        "cube_red": 0.0,
+        "cube_green": 0.0,
+        "cube_blue": 0.0
+      }
+    }
+  }
+}

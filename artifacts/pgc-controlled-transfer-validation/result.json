@@ -1,0 +1,14 @@
+{
+  "tested_commit": "9055c2b",
+  "branch": "review/pgc-measured-motion-6bb2807",
+  "gates": {
+    "A_syntax_and_units": "PASS",
+    "A_preparation": "FAIL",
+    "B_contact_close": "NOT TESTED",
+    "C_remaining": "NOT TESTED"
+  },
+  "failure": "reset could not be verified: Expecting value: line 1 column 1 (char 0)",
+  "scene_reset_confirmed": true,
+  "robot_ready_open": true,
+  "grasp_targets_log": "absent"
+}
