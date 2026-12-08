@@ -77,7 +77,13 @@ def episode_kernel(live):
                 server.shutdown()
                 thread.join()
                 if worker_token is not None:
-                    bridge_call("POST", f"/s/{worker_token}/_episode/finish", {})
+                    primary = sys.exc_info()[1]
+                    try:
+                        bridge_call("POST", f"/s/{worker_token}/_episode/finish", {})
+                    except Exception as cleanup:
+                        if primary is None:
+                            raise
+                        primary.add_note(f"Episode cleanup also failed: {type(cleanup).__name__}: {cleanup}")
 
 
 def run(kernel, stage, code, timeout_s=150):
@@ -330,8 +336,13 @@ try:
             break
         time.sleep(0.08)
 finally:
-    stopped = ep.stop()
-    thread.join(timeout=10)
+    try:
+        stopped = ep.stop()
+    except HarnessError as exc:
+        print(json.dumps({"stop_confirmation": (exc.reply or {}).get("stop_confirmation")}), flush=True)
+        raise
+    finally:
+        thread.join(timeout=10)
 assert seen_motion and not thread.is_alive(), "no active motion was measured before stop"
 assert stopped["motion_stopped"] and stopped["stop_confirmation"]["confirmed"], stopped
 still = ep.fk()

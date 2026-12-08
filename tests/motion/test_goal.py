@@ -58,6 +58,7 @@ class FakeHandle:
     def __init__(self, accepted=True, status=STATUS_SUCCEEDED, code=0):
         self.accepted = accepted
         self.cancel_calls = 0
+        self.result_requests = 0
         self.cancel_started = threading.Event()
         self.ack = FakeFuture()
         self.ack.set_result(SimpleNamespace(goals_canceling=[1], return_code=0))
@@ -71,6 +72,7 @@ class FakeHandle:
         return self.ack
 
     def get_result_async(self):
+        self.result_requests += 1
         return self.result_future
 
     def succeed(self):
@@ -143,6 +145,8 @@ class GoalRaceTest(unittest.TestCase):
         thread.start()
         self.assertTrue(entered.wait(2))
         self.assertFalse(tracker.cancel())
+        self.assertTrue(tracker.goal_dispatched)
+        self.assertIsNone(tracker.last_terminal_status)
         release.set()
         future.set_result(handle)
         thread.join(2)
@@ -214,7 +218,12 @@ class GoalRaceTest(unittest.TestCase):
         self.assertTrue(tracker.abandoned)
         future.set_result(handle)
         self.assertGreaterEqual(handle.cancel_calls, 1)
+        self.assertTrue(tracker.abandoned)
+        self.assertIsNone(tracker.last_terminal_status)
+        handle.succeed()
         self.assertFalse(tracker.abandoned)
+        self.assertEqual(tracker.goal_state, tracker.TERMINAL)
+        self.assertEqual(tracker.last_terminal_status, STATUS_CANCELED)
         self._write("late-handle.json", {
             "pending_future_retained": True,
             "late_cancel_calls": handle.cancel_calls,
@@ -265,6 +274,7 @@ class GoalRaceTest(unittest.TestCase):
         thread.join(2)
         self.assertFalse(thread.is_alive())
         self.assertTrue(ack)
+        self.assertEqual(handle.result_requests, 1)
         self.assertEqual(box["exc"].kind, "cancelled")
         self.assertEqual(box["exc"].status, STATUS_CANCELED)
         self.assertNotIn("status 5", box["exc"].kind)
@@ -277,6 +287,41 @@ class GoalRaceTest(unittest.TestCase):
             "kind": box["exc"].kind,
             "physical_robot": False,
         })
+
+    def test_expired_cancel_ack_cannot_erase_a_terminal_controller_result(self):
+        tracker = self.tracker()
+        handle = FakeHandle(status=STATUS_CANCELED)
+        accepted = FakeFuture()
+        accepted.set_result(handle)
+        waiting = threading.Event()
+        finished = threading.Event()
+
+        def wait_fn(future, timeout):
+            if future is handle.result_future:
+                waiting.set()
+            if future is handle.ack:
+                handle.succeed()
+                self.assertTrue(finished.wait(2))
+                raise TimeoutError("cancel ack did not arrive")
+            return wait_for(future, timeout)
+
+        tracker.wait_fn = wait_fn
+        def worker():
+            try:
+                tracker.follow(lambda: accepted)
+            except MotionResult:
+                pass
+            finally:
+                finished.set()
+
+        thread = threading.Thread(target=worker)
+        thread.start()
+        self.assertTrue(waiting.wait(2))
+        self.assertFalse(tracker.cancel())
+        thread.join(2)
+        self.assertEqual(tracker.last_terminal_status, STATUS_CANCELED)
+        self.assertEqual(tracker.goal_state, tracker.TERMINAL)
+        self.assertTrue(tracker.goal_dispatched)
 
     def test_connection_loss_is_unknown_and_keeps_the_future(self):
         tracker = self.tracker()

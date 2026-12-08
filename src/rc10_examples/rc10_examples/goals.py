@@ -96,6 +96,8 @@ class GoalTracker:
         self.cancel_flag = Event()
         self.pending_future = None
         self.active = None
+        self._result_handle = None
+        self._result_future = None
         self.goal_state = self.NO_GOAL
         self.goal_dispatched = False
         self.last_terminal_status = None
@@ -116,22 +118,31 @@ class GoalTracker:
             ack = self.wait_fn(handle.cancel_goal_async(), 5)
         except TimeoutError:
             with self.lock:
-                self.last_terminal_status = None
-                self._set_state(self.UNKNOWN)
+                if self.goal_state != self.TERMINAL:
+                    self._set_state(self.UNKNOWN)
             return False
         ack_ok = bool(getattr(ack, 'goals_canceling', None) or getattr(ack, 'return_code', 1) == 0)
         try:
-            response = self.wait_fn(handle.get_result_async(), 15)
+            response = self.wait_fn(self._result_for(handle), 15)
         except TimeoutError:
             with self.lock:
-                self.last_terminal_status = None
-                self._set_state(self.UNKNOWN)
+                if self.goal_state != self.TERMINAL:
+                    self._set_state(self.UNKNOWN)
             return ack_ok
         self._remember_status(response)
         with self.lock:
             if self.goal_state != self.TERMINAL:
                 self._set_state(self.TERMINAL)
         return ack_ok
+
+    def _result_for(self, handle):
+        # get_result_async sends a new ROS service request on every call.
+        # Execution and cancellation must wait on the same controller result.
+        with self.lock:
+            if self._result_handle is not handle:
+                self._result_future = handle.get_result_async()
+                self._result_handle = handle
+            return self._result_future
 
     def follow(self, send_goal, accept_timeout=5, result_timeout=90):
         with self.lock:
@@ -143,7 +154,9 @@ class GoalTracker:
                 self._set_state(self.TERMINAL)
                 raise MotionResult('cancelled', 'cancelled before dispatch')
             self.goal_state = self.PENDING_GOAL
-            self.goal_dispatched = False
+            # send_goal() is outside the lock and can be in flight before
+            # it returns a future. Stop must not confirm "no goal" then.
+            self.goal_dispatched = True
             self.last_terminal_status = None
             self.active = None
             self.pending_future = None
@@ -152,12 +165,10 @@ class GoalTracker:
             future = send_goal()
         except Exception as exc:
             with self.lock:
-                self.goal_dispatched = False
                 self._set_state(self.UNKNOWN)
             raise MotionResult('controller', f'goal send failed: {exc}') from exc
         with self.lock:
             self.pending_future = future
-            self.goal_dispatched = True
             if self.cancel_flag.is_set():
                 self.goal_state = self.CANCEL_REQUESTED
         try:
@@ -173,7 +184,7 @@ class GoalTracker:
                 self._set_state(self.UNKNOWN)
             raise MotionResult('controller', f'goal handle lost: {exc}') from exc
         with self.lock:
-            self.active = handle
+            self.active = handle if getattr(handle, 'accepted', False) else None
             late = self.cancel_flag.is_set() or self.goal_state == self.CANCEL_REQUESTED
             if late:
                 self.goal_state = self.CANCEL_REQUESTED
@@ -190,7 +201,7 @@ class GoalTracker:
             self._finish_cancel(handle)
             return
         try:
-            response = self.wait_fn(handle.get_result_async(), result_timeout)
+            response = self.wait_fn(self._result_for(handle), result_timeout)
         except TimeoutError:
             self.cancel()
             with self.lock:
@@ -206,18 +217,16 @@ class GoalTracker:
         try:
             self.wait_fn(handle.cancel_goal_async(), 5)
         except TimeoutError:
-            with self.lock:
-                self.active = None
-                self.last_terminal_status = None
-                self._set_state(self.UNKNOWN)
-            raise MotionResult('timeout', 'cancel ack timeout') from None
+            # An ack can be lost even when the controller terminates. Only
+            # its numeric result can settle this dispatched goal.
+            pass
         try:
-            response = self.wait_fn(handle.get_result_async(), 15)
+            response = self.wait_fn(self._result_for(handle), 15)
         except TimeoutError:
             with self.lock:
                 self.active = None
-                self.last_terminal_status = None
-                self._set_state(self.UNKNOWN)
+                if self.goal_state != self.TERMINAL:
+                    self._set_state(self.UNKNOWN)
             raise MotionResult('timeout', 'cancel result timeout') from None
         with self.lock:
             self.active = None
@@ -257,6 +266,21 @@ class GoalTracker:
 
     def _watch_late(self, future):
         """If the goal is accepted after we stopped waiting, cancel that goal."""
+        def terminal(result):
+            with self.lock:
+                try:
+                    self._remember_status(result.result())
+                except Exception:
+                    self._set_state(self.UNKNOWN)
+                    return
+                if self.last_terminal_status not in (STATUS_SUCCEEDED, STATUS_CANCELED, STATUS_ABORTED):
+                    self._set_state(self.UNKNOWN)
+                    return
+                self.abandoned = False
+                self.active = None
+                self.pending_future = None
+                self._set_state(self.TERMINAL)
+
         def done(fut):
             try:
                 handle = fut.result()
@@ -265,25 +289,21 @@ class GoalTracker:
                     self.abandoned = False
                     self._set_state(self.UNKNOWN)
                 return
-            cancel_now = False
             with self.lock:
-                self.active = handle
-                if self.cancel_flag.is_set() or self.goal_state in (self.CANCEL_REQUESTED, self.UNKNOWN):
-                    cancel_now = True
-            if cancel_now and getattr(handle, 'accepted', False):
-                try:
-                    handle.cancel_goal_async()
-                except Exception:
-                    with self.lock:
-                        self._set_state(self.UNKNOWN)
+                if not getattr(handle, 'accepted', False):
+                    self.abandoned = False
+                    self.pending_future = None
+                    self.goal_dispatched = False
+                    self._set_state(self.TERMINAL)
                     return
+                self.active = handle
+                self.goal_state = self.CANCEL_REQUESTED
+            try:
+                handle.cancel_goal_async()
+                self._result_for(handle).add_done_callback(terminal)
+            except Exception:
                 with self.lock:
-                    self.goal_state = self.CANCEL_REQUESTED
-                    self.abandoned = False
-                    self.settled.set()
-            else:
-                with self.lock:
-                    self.abandoned = False
+                    self._set_state(self.UNKNOWN)
         try:
             future.add_done_callback(done)
         except Exception:

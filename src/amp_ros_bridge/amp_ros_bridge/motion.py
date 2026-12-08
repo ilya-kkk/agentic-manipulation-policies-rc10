@@ -253,7 +253,11 @@ def confirm_stop(*, terminal_status, samples, sample_times, now, goal_dispatched
     if any(not math.isfinite(value) for position in positions for value in position):
         reasons.append("invalid_joint_position")
         return _confirmation(False, reasons, measurements)
-    span = max(max(values) - min(values) for values in zip(*positions))
+    # Keep joint-native measurements as well as the historical aggregate
+    # fields: arm joints are radians and the PGC slides are metres.
+    spans = {name: max(values) - min(values) for name, values in zip(arm, zip(*positions))}
+    measurements["position_span_by_joint"] = spans
+    span = max(spans.values())
     measurements["position_span_rad"] = span
     if span >= STILL_TOLERANCE_RAD:
         reasons.append("not_still")
@@ -265,6 +269,8 @@ def confirm_stop(*, terminal_status, samples, sample_times, now, goal_dispatched
             reasons.append("invalid_joint_velocity")
         else:
             speed = max(speeds)
+            measurements["max_abs_velocity_by_joint"] = {
+                name: max(abs(float(v[name])) for v in velocities) for name in arm}
             measurements["max_velocity_rad_s"] = speed
             if speed > STILL_VELOCITY_RAD_S:
                 reasons.append("velocity_not_settled")

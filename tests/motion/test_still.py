@@ -33,6 +33,17 @@ class FreshJointWindowTest(unittest.TestCase):
         self.assertEqual(len(samples), 5)
         self.assertEqual(times, [10.0, 10.12, 10.24, 10.36, 10.48])
 
+    def test_records_which_joint_prevented_stop_confirmation(self):
+        samples = [{"position": {"joint_1": 0.1, "pgc_finger_mimic": .024},
+                    "velocity": {"joint_1": 0., "pgc_finger_mimic": -.02}} for _ in range(5)]
+        verdict = confirm_stop(terminal_status=5, goal_dispatched=True, samples=samples,
+                               sample_times=[0., .12, .24, .36, .48], now=.48,
+                               arm=("joint_1", "pgc_finger_mimic"))
+        self.assertFalse(verdict["confirmed"])
+        self.assertIn("velocity_not_settled", verdict["reasons"])
+        self.assertEqual(verdict["measurements"]["max_abs_velocity_by_joint"],
+                         {"joint_1": 0., "pgc_finger_mimic": .02})
+
 
 if __name__ == "__main__":
     unittest.main()
