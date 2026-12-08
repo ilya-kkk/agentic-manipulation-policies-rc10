@@ -1,0 +1,121 @@
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found assimp: /usr/include (found version "5.3.0") 
+-- Found DART: /opt/ros/jazzy/opt/gz_dartsim_vendor/include (Required is at least version "6") found components: dart 
+-- Found Python3: /usr/bin/python3 (found version "3.12.3") found components: Interpreter 
+-- Configuring done (1.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/pgc-stock-dart
+[ 25%] Building CXX object CMakeFiles/pgc_servo_recovery.dir/servo_recovery.cpp.o
+[ 50%] Building CXX object CMakeFiles/pgc_follower.dir/pgc_follower.cpp.o
+[ 75%] Linking CXX executable pgc_follower
+[100%] Linking CXX executable pgc_servo_recovery
+[100%] Built target pgc_follower
+[100%] Built target pgc_servo_recovery
+LDD
+	linux-vdso.so.1 (0x00007ec1f04a1000)
+	libdart.so.6.13 => /opt/ros/jazzy/opt/gz_dartsim_vendor/lib/libdart.so.6.13 (0x00007ec1effd4000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007ec1efd3e000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007ec1efc55000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007ec1efc25000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007ec1efa12000)
+	libdart-external-odelcpsolver.so.6.13 => /opt/ros/jazzy/opt/gz_dartsim_vendor/lib/libdart-external-odelcpsolver.so.6.13 (0x00007ec1efa04000)
+	libfcl.so.0.7 => /lib/x86_64-linux-gnu/libfcl.so.0.7 (0x00007ec1ef495000)
+	liboctomap.so.1.9 => /lib/x86_64-linux-gnu/liboctomap.so.1.9 (0x00007ec1ef455000)
+	liboctomath.so.1.9 => /lib/x86_64-linux-gnu/liboctomath.so.1.9 (0x00007ec1ef44e000)
+	libassimp.so.5 => /lib/x86_64-linux-gnu/libassimp.so.5 (0x00007ec1eed14000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007ec1f04a3000)
+	libccd.so.2 => /lib/x86_64-linux-gnu/libccd.so.2 (0x00007ec1eed08000)
+	libz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007ec1eecec000)
+	libdraco.so.8 => /lib/x86_64-linux-gnu/libdraco.so.8 (0x00007ec1eea32000)
+	libminizip.so.1 => /lib/x86_64-linux-gnu/libminizip.so.1 (0x00007ec1eea25000)
+	libpugixml.so.1 => /lib/x86_64-linux-gnu/libpugixml.so.1 (0x00007ec1ee9e7000)
+Internal ctest changing into directory: /tmp/pgc-stock-dart
+UpdateCTestConfiguration  from :/tmp/pgc-stock-dart/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/pgc-stock-dart/DartConfiguration.tcl
+Test project /tmp/pgc-stock-dart
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 2
+    Start 2: pgc_servo_recovery
+
+2: Test command: /usr/bin/python3 "/ws/tests/manipulation/dart/run_servo_recovery.py" "/tmp/pgc-stock-dart/pgc_servo_recovery"
+2: Working Directory: /tmp/pgc-stock-dart
+2: Test timeout computed to be: 10000000
+2: {"bound":"lower","outward_load_n":0,"mode":"bounded_velocity","initial_m":0,"final_m":0.01,"first_movement_step":0,"max_speed_m_s":0.02,"min_m":0,"max_m":0.01,"pass":true}
+2: {"bound":"lower","outward_load_n":0,"mode":"position_gain","initial_m":0,"final_m":0.0122139,"first_movement_step":0,"max_speed_m_s":0.0357,"min_m":0,"max_m":0.0122139,"pass":true}
+2: {"bound":"lower","outward_load_n":0.13712,"mode":"bounded_velocity","initial_m":-1.12935e-14,"final_m":-1.12935e-14,"first_movement_step":-1,"max_speed_m_s":0,"min_m":-1.12935e-14,"max_m":-1.12935e-14,"pass":false}
+2: {"bound":"lower","outward_load_n":0.13712,"mode":"position_gain","initial_m":-1.12935e-14,"final_m":-1.12935e-14,"first_movement_step":-1,"max_speed_m_s":0,"min_m":-1.12935e-14,"max_m":-1.12935e-14,"pass":false}
+2: {"bound":"lower","outward_load_n":1,"mode":"bounded_velocity","initial_m":-8.23621e-14,"final_m":-8.23621e-14,"first_movement_step":-1,"max_speed_m_s":0,"min_m":-8.23621e-14,"max_m":-8.23621e-14,"pass":false}
+2: {"bound":"lower","outward_load_n":1,"mode":"position_gain","initial_m":-8.23621e-14,"final_m":-8.23621e-14,"first_movement_step":-1,"max_speed_m_s":0,"min_m":-8.23621e-14,"max_m":-8.23621e-14,"pass":false}
+2: {"bound":"upper","outward_load_n":0,"mode":"bounded_velocity","initial_m":0.025,"final_m":0.015,"first_movement_step":0,"max_speed_m_s":0.02,"min_m":0.015,"max_m":0.025,"pass":true}
+2: {"bound":"upper","outward_load_n":0,"mode":"position_gain","initial_m":0.025,"final_m":0.0127861,"first_movement_step":0,"max_speed_m_s":0.0357,"min_m":0.0127861,"max_m":0.025,"pass":true}
+2: {"bound":"upper","outward_load_n":0.13712,"mode":"bounded_velocity","initial_m":0.025,"final_m":0.025,"first_movement_step":-1,"max_speed_m_s":1.12757e-16,"min_m":0.025,"max_m":0.025,"pass":false}
+2: {"bound":"upper","outward_load_n":0.13712,"mode":"position_gain","initial_m":0.025,"final_m":0.025,"first_movement_step":-1,"max_speed_m_s":1.12757e-16,"min_m":0.025,"max_m":0.025,"pass":false}
+2: {"bound":"upper","outward_load_n":1,"mode":"bounded_velocity","initial_m":0.025,"final_m":0.025,"first_movement_step":-1,"max_speed_m_s":2.35922e-16,"min_m":0.025,"max_m":0.025,"pass":false}
+2: {"bound":"upper","outward_load_n":1,"mode":"position_gain","initial_m":0.025,"final_m":0.025,"first_movement_step":-1,"max_speed_m_s":2.35922e-16,"min_m":0.025,"max_m":0.025,"pass":false}
+2: Traceback (most recent call last):
+2:   File "/ws/tests/manipulation/dart/run_servo_recovery.py", line 17, in <module>
+2:     subprocess.run([sys.argv[1], dt, mass, dyn["damping"], dyn["friction"],
+2:   File "/usr/lib/python3.12/subprocess.py", line 571, in run
+2:     raise CalledProcessError(retcode, process.args,
+2: subprocess.CalledProcessError: Command '['/tmp/pgc-stock-dart/pgc_servo_recovery', '.002', '0.038566', '5', '0.5', '0.025', '0.0357', '140']' returned non-zero exit status 1.
+1/1 Test #2: pgc_servo_recovery ...............***Failed    0.11 sec
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.12 sec
+
+The following tests FAILED:
+	  2 - pgc_servo_recovery (Failed)
+Errors while running CTest
+Output from these tests are in: /tmp/pgc-stock-dart/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.
+SERVO_EXIT:8
+Internal ctest changing into directory: /tmp/pgc-stock-dart
+UpdateCTestConfiguration  from :/tmp/pgc-stock-dart/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/pgc-stock-dart/DartConfiguration.tcl
+Test project /tmp/pgc-stock-dart
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: pgc_follower
+
+1: Test command: /usr/bin/python3 "/ws/tests/manipulation/dart/run.py" "/tmp/pgc-stock-dart/pgc_follower"
+1: Working Directory: /tmp/pgc-stock-dart
+1: Test timeout computed to be: 10000000
+1: test_pad_and_carriage_clearance_for_both_jaws (test_pgc_geometry.GeometryTest.test_pad_and_carriage_clearance_for_both_jaws) ... ok
+1: 
+1: ----------------------------------------------------------------------
+1: Ran 1 test in 0.005s
+1: 
+1: OK
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::BodyNode | parallel_jaws) The name [BodyNode] is a duplicate, so it has been renamed to [BodyNode(1)]
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::Joint | parallel_jaws) The name [Joint] is a duplicate, so it has been renamed to [Joint(1)]
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::BodyNode | parallel_jaws) The name [BodyNode] is a duplicate, so it has been renamed to [BodyNode(1)]
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::Joint | parallel_jaws) The name [Joint] is a duplicate, so it has been renamed to [Joint(1)]
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::BodyNode | parallel_jaws) The name [BodyNode] is a duplicate, so it has been renamed to [BodyNode(1)]
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::Joint | parallel_jaws) The name [Joint] is a duplicate, so it has been renamed to [Joint(1)]
+1: empty_positions_m=-1.79698e-209,-1.79698e-209 free_max_symmetry_error_m=0 centered_error_m=0 off_center_positions_m=0.012,0.022 released=1
+1/1 Test #1: pgc_follower .....................   Passed    0.18 sec
+
+The following tests passed:
+	pgc_follower
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.18 sec
+FOLLOW_EXIT:0
+HOST:0

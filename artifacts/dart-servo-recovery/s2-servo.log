@@ -1,0 +1,46 @@
+Internal ctest changing into directory: /tmp/pgc-candidate-dart
+UpdateCTestConfiguration  from :/tmp/pgc-candidate-dart/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/pgc-candidate-dart/DartConfiguration.tcl
+Test project /tmp/pgc-candidate-dart
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 2
+    Start 2: pgc_servo_recovery
+
+2: Test command: /usr/bin/python3 "/ws/tests/manipulation/dart/run_servo_recovery.py" "/tmp/pgc-candidate-dart/pgc_servo_recovery"
+2: Working Directory: /tmp/pgc-candidate-dart
+2: Test timeout computed to be: 10000000
+2: {"bound":"lower","outward_load_n":0,"mode":"bounded_velocity","initial_m":0,"final_m":0.01,"first_movement_step":0,"max_speed_m_s":0.02,"min_m":0,"max_m":0.01,"pass":true}
+2: {"bound":"lower","outward_load_n":0,"mode":"position_gain","initial_m":0,"final_m":0.0122139,"first_movement_step":0,"max_speed_m_s":0.0357,"min_m":0,"max_m":0.0122139,"pass":true}
+2: {"bound":"lower","outward_load_n":0.13712,"mode":"bounded_velocity","initial_m":-1.12935e-14,"final_m":-1.12935e-14,"first_movement_step":-1,"max_speed_m_s":0,"min_m":-1.12935e-14,"max_m":-1.12935e-14,"pass":false}
+2: {"bound":"lower","outward_load_n":0.13712,"mode":"position_gain","initial_m":-1.12935e-14,"final_m":-1.12935e-14,"first_movement_step":-1,"max_speed_m_s":0,"min_m":-1.12935e-14,"max_m":-1.12935e-14,"pass":false}
+2: {"bound":"lower","outward_load_n":1,"mode":"bounded_velocity","initial_m":-8.23621e-14,"final_m":-8.23621e-14,"first_movement_step":-1,"max_speed_m_s":0,"min_m":-8.23621e-14,"max_m":-8.23621e-14,"pass":false}
+2: {"bound":"lower","outward_load_n":1,"mode":"position_gain","initial_m":-8.23621e-14,"final_m":-8.23621e-14,"first_movement_step":-1,"max_speed_m_s":0,"min_m":-8.23621e-14,"max_m":-8.23621e-14,"pass":false}
+2: {"bound":"upper","outward_load_n":0,"mode":"bounded_velocity","initial_m":0.025,"final_m":0.015,"first_movement_step":0,"max_speed_m_s":0.02,"min_m":0.015,"max_m":0.025,"pass":true}
+2: {"bound":"upper","outward_load_n":0,"mode":"position_gain","initial_m":0.025,"final_m":0.0127861,"first_movement_step":0,"max_speed_m_s":0.0357,"min_m":0.0127861,"max_m":0.025,"pass":true}
+2: {"bound":"upper","outward_load_n":0.13712,"mode":"bounded_velocity","initial_m":0.025,"final_m":0.025,"first_movement_step":-1,"max_speed_m_s":1.12757e-16,"min_m":0.025,"max_m":0.025,"pass":false}
+2: {"bound":"upper","outward_load_n":0.13712,"mode":"position_gain","initial_m":0.025,"final_m":0.025,"first_movement_step":-1,"max_speed_m_s":1.12757e-16,"min_m":0.025,"max_m":0.025,"pass":false}
+2: {"bound":"upper","outward_load_n":1,"mode":"bounded_velocity","initial_m":0.025,"final_m":0.025,"first_movement_step":-1,"max_speed_m_s":2.35922e-16,"min_m":0.025,"max_m":0.025,"pass":false}
+2: {"bound":"upper","outward_load_n":1,"mode":"position_gain","initial_m":0.025,"final_m":0.025,"first_movement_step":-1,"max_speed_m_s":2.35922e-16,"min_m":0.025,"max_m":0.025,"pass":false}
+2: Traceback (most recent call last):
+2:   File "/ws/tests/manipulation/dart/run_servo_recovery.py", line 17, in <module>
+2:     subprocess.run([sys.argv[1], dt, mass, dyn["damping"], dyn["friction"],
+2:   File "/usr/lib/python3.12/subprocess.py", line 571, in run
+2:     raise CalledProcessError(retcode, process.args,
+2: subprocess.CalledProcessError: Command '['/tmp/pgc-candidate-dart/pgc_servo_recovery', '.002', '0.038566', '5', '0.5', '0.025', '0.0357', '140']' returned non-zero exit status 1.
+1/1 Test #2: pgc_servo_recovery ...............***Failed    0.11 sec
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.11 sec
+
+The following tests FAILED:
+	  2 - pgc_servo_recovery (Failed)
+Errors while running CTest
+Output from these tests are in: /tmp/pgc-candidate-dart/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.
+SERVO:8

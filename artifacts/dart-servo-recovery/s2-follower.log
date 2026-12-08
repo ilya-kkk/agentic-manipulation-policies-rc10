@@ -1,0 +1,38 @@
+Internal ctest changing into directory: /tmp/pgc-candidate-dart
+UpdateCTestConfiguration  from :/tmp/pgc-candidate-dart/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/pgc-candidate-dart/DartConfiguration.tcl
+Test project /tmp/pgc-candidate-dart
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: pgc_follower
+
+1: Test command: /usr/bin/python3 "/ws/tests/manipulation/dart/run.py" "/tmp/pgc-candidate-dart/pgc_follower"
+1: Working Directory: /tmp/pgc-candidate-dart
+1: Test timeout computed to be: 10000000
+1: test_pad_and_carriage_clearance_for_both_jaws (test_pgc_geometry.GeometryTest.test_pad_and_carriage_clearance_for_both_jaws) ... ok
+1: 
+1: ----------------------------------------------------------------------
+1: Ran 1 test in 0.004s
+1: 
+1: OK
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::BodyNode | parallel_jaws) The name [BodyNode] is a duplicate, so it has been renamed to [BodyNode(1)]
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::Joint | parallel_jaws) The name [Joint] is a duplicate, so it has been renamed to [Joint(1)]
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::BodyNode | parallel_jaws) The name [BodyNode] is a duplicate, so it has been renamed to [BodyNode(1)]
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::Joint | parallel_jaws) The name [Joint] is a duplicate, so it has been renamed to [Joint(1)]
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::BodyNode | parallel_jaws) The name [BodyNode] is a duplicate, so it has been renamed to [BodyNode(1)]
+1: [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::Joint | parallel_jaws) The name [Joint] is a duplicate, so it has been renamed to [Joint(1)]
+1: empty_positions_m=-1.79698e-209,-1.79698e-209 free_max_symmetry_error_m=0 centered_error_m=0 off_center_positions_m=0.012,0.022 released=1
+1/1 Test #1: pgc_follower .....................   Passed    0.16 sec
+
+The following tests passed:
+	pgc_follower
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.16 sec
+FOLLOW:0

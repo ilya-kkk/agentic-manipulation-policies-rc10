@@ -1,0 +1,1501 @@
+Cloning into '/tmp/new-dart-candidate/source'...
+Note: switching to 'a51e08c210d7892605c6dc0b9ae96fce4446d9fe'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+ dart/constraint/JointConstraint.cpp | 20 ++++++++++++++++++--
+ 1 file changed, 18 insertions(+), 2 deletions(-)
+-- The C compiler identification is GNU 13.3.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- 
+-- ============================================
+--                 DART 6.13.2
+-- ============================================
+-- 
+-- [ Build Tools ]
+-- - CMake: 3.28.3
+-- - C++  : GNU 13.3.0
+-- 
+-- Found assimp: /usr/include (found version "5.3.0") 
+-- Performing Test ASSIMP_AISCENE_CTOR_DTOR_DEFINED
+-- Performing Test ASSIMP_AISCENE_CTOR_DTOR_DEFINED - Success
+-- Performing Test ASSIMP_AIMATERIAL_CTOR_DTOR_DEFINED
+-- Performing Test ASSIMP_AIMATERIAL_CTOR_DTOR_DEFINED - Success
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+CMake Warning at cmake/DARTMacros.cmake:145 (message):
+  Looking for doxygen - NOT found, to use generating API documentation,
+  please install doxygen
+Call Stack (most recent call first):
+  cmake/DARTFindDependencies.cmake:127 (dart_check_optional_package)
+  CMakeLists.txt:186 (include)
+
+
+CMake Warning at cmake/DARTMacros.cmake:145 (message):
+  Looking for ipopt - NOT found, to use dart-optimizer-ipopt, please install
+  ipopt
+Call Stack (most recent call first):
+  dart/optimizer/ipopt/CMakeLists.txt:3 (dart_check_optional_package)
+
+
+CMake Warning at cmake/DARTMacros.cmake:145 (message):
+  Looking for nlopt - NOT found, to use dart-optimizer-nlopt, please install
+  nlopt
+Call Stack (most recent call first):
+  dart/optimizer/nlopt/CMakeLists.txt:3 (dart_check_optional_package)
+
+
+CMake Warning at cmake/DARTMacros.cmake:145 (message):
+  Looking for pagmo - NOT found, to use dart-optimizer-pagmo, please install
+  pagmo
+Call Stack (most recent call first):
+  dart/optimizer/pagmo/CMakeLists.txt:3 (dart_check_optional_package)
+
+
+-- Performing Test BT_USE_DOUBLE_PRECISION
+-- Performing Test BT_USE_DOUBLE_PRECISION - Failed
+CMake Warning at dart/planning/CMakeLists.txt:11 (message):
+  The 'planning' component is deprecated and will be removed in DART 7.
+
+
+-- Skipping OpenSceneGraph (DART_BUILD_GUI_OSG == OFF)
+-- Adding 10 components including the default component 'dart'
+-- Adding 72 tests (integration: 43, regression: 14, unit: 15)
+-- Adding 33 examples
+-- Adding 8 tutorials
+-- 
+-- Run 'make' to build all the components
+-- Run 'make tests' to build all the unittests
+-- Run 'make examples' to build all the examples
+-- Run 'make tutorials' to build all the tutorials
+-- Run 'make view_docs' to see the API documentation
+-- Run 'make install' to install all the C++ components
+-- 
+-- Configuring done (5.3s)
+-- Generating done (0.9s)
+-- Build files have been written to: /tmp/new-dart-candidate/build
+[  1%] Building CXX object dart/external/odelcpsolver/CMakeFiles/dart-external-odelcpsolver.dir/error.cpp.o
+[  1%] Building CXX object dart/external/imgui/CMakeFiles/dart-external-imgui.dir/imgui.cpp.o
+[  1%] Building CXX object dart/external/odelcpsolver/CMakeFiles/dart-external-odelcpsolver.dir/fastdot.cpp.o
+[  1%] Building CXX object dart/external/odelcpsolver/CMakeFiles/dart-external-odelcpsolver.dir/fastldlt.cpp.o
+[  1%] Building CXX object dart/external/odelcpsolver/CMakeFiles/dart-external-odelcpsolver.dir/fastlsolve.cpp.o
+[  1%] Building CXX object dart/external/odelcpsolver/CMakeFiles/dart-external-odelcpsolver.dir/fastltsolve.cpp.o
+[  3%] Building CXX object dart/external/odelcpsolver/CMakeFiles/dart-external-odelcpsolver.dir/lcp.cpp.o
+[  3%] Building CXX object dart/external/odelcpsolver/CMakeFiles/dart-external-odelcpsolver.dir/matrix.cpp.o
+[  3%] Building CXX object dart/external/odelcpsolver/CMakeFiles/dart-external-odelcpsolver.dir/misc.cpp.o
+[  3%] Linking CXX shared library libdart-external-odelcpsolver.so
+[  3%] Built target dart-external-odelcpsolver
+[  3%] Building CXX object dart/external/lodepng/CMakeFiles/dart-external-lodepng.dir/lodepng.cpp.o
+[  3%] Building CXX object dart/external/imgui/CMakeFiles/dart-external-imgui.dir/imgui_draw.cpp.o
+[  3%] Linking CXX shared library libdart-external-lodepng.so
+[  3%] Built target dart-external-lodepng
+[  3%] Building CXX object dart/CMakeFiles/dart.dir/common/Aspect.cpp.o
+[  3%] Building CXX object dart/external/imgui/CMakeFiles/dart-external-imgui.dir/imgui_impl_opengl2.cpp.o
+[  3%] Building CXX object dart/external/imgui/CMakeFiles/dart-external-imgui.dir/imgui_tables.cpp.o
+[  5%] Building CXX object dart/external/imgui/CMakeFiles/dart-external-imgui.dir/imgui_widgets.cpp.o
+[  5%] Building CXX object dart/CMakeFiles/dart.dir/common/CAllocator.cpp.o
+[  5%] Linking CXX shared library libdart-external-imgui.so
+[  5%] Built target dart-external-imgui
+[  7%] Building CXX object dart/CMakeFiles/dart.dir/common/Composite.cpp.o
+[  7%] Building CXX object dart/CMakeFiles/dart.dir/common/Console.cpp.o
+[  7%] Building CXX object dart/CMakeFiles/dart.dir/common/FreeListAllocator.cpp.o
+[  7%] Building CXX object dart/CMakeFiles/dart.dir/common/LocalResource.cpp.o
+[  9%] Building CXX object dart/CMakeFiles/dart.dir/common/LocalResourceRetriever.cpp.o
+[  9%] Building CXX object dart/CMakeFiles/dart.dir/common/MemoryAllocator.cpp.o
+[  9%] Building CXX object dart/CMakeFiles/dart.dir/common/MemoryManager.cpp.o
+[  9%] Building CXX object dart/CMakeFiles/dart.dir/common/Observer.cpp.o
+[  9%] Building CXX object dart/CMakeFiles/dart.dir/common/PoolAllocator.cpp.o
+[ 11%] Building CXX object dart/CMakeFiles/dart.dir/common/Resource.cpp.o
+[ 11%] Building CXX object dart/CMakeFiles/dart.dir/common/ResourceRetriever.cpp.o
+[ 11%] Building CXX object dart/CMakeFiles/dart.dir/common/SharedLibrary.cpp.o
+[ 11%] Building CXX object dart/CMakeFiles/dart.dir/common/Signal.cpp.o
+[ 11%] Building CXX object dart/CMakeFiles/dart.dir/common/Stopwatch.cpp.o
+[ 13%] Building CXX object dart/CMakeFiles/dart.dir/common/String.cpp.o
+[ 13%] Building CXX object dart/CMakeFiles/dart.dir/common/Subject.cpp.o
+[ 13%] Building CXX object dart/CMakeFiles/dart.dir/common/Timer.cpp.o
+[ 13%] Building CXX object dart/CMakeFiles/dart.dir/common/Uri.cpp.o
+[ 15%] Building CXX object dart/CMakeFiles/dart.dir/common/VersionCounter.cpp.o
+[ 15%] Building CXX object dart/CMakeFiles/dart.dir/common/detail/ConnectionBody.cpp.o
+[ 15%] Building CXX object dart/CMakeFiles/dart.dir/common/detail/SharedLibraryManager.cpp.o
+[ 15%] Building CXX object dart/CMakeFiles/dart.dir/math/ConfigurationSpace.cpp.o
+[ 15%] Building CXX object dart/CMakeFiles/dart.dir/math/Geometry.cpp.o
+[ 17%] Building CXX object dart/CMakeFiles/dart.dir/math/Random.cpp.o
+[ 17%] Building CXX object dart/CMakeFiles/dart.dir/math/TriMesh.cpp.o
+[ 17%] Building CXX object dart/CMakeFiles/dart.dir/integration/EulerIntegrator.cpp.o
+[ 17%] Building CXX object dart/CMakeFiles/dart.dir/integration/Integrator.cpp.o
+[ 17%] Building CXX object dart/CMakeFiles/dart.dir/integration/RK4Integrator.cpp.o
+[ 19%] Building CXX object dart/CMakeFiles/dart.dir/integration/SemiImplicitEulerIntegrator.cpp.o
+[ 19%] Building CXX object dart/CMakeFiles/dart.dir/lcpsolver/Lemke.cpp.o
+[ 19%] Building CXX object dart/CMakeFiles/dart.dir/lcpsolver/ODELCPSolver.cpp.o
+[ 19%] Building CXX object dart/CMakeFiles/dart.dir/optimizer/Function.cpp.o
+[ 21%] Building CXX object dart/CMakeFiles/dart.dir/optimizer/GenericMultiObjectiveProblem.cpp.o
+[ 21%] Building CXX object dart/CMakeFiles/dart.dir/optimizer/GradientDescentSolver.cpp.o
+[ 21%] Building CXX object dart/CMakeFiles/dart.dir/optimizer/MultiObjectiveProblem.cpp.o
+[ 21%] Building CXX object dart/CMakeFiles/dart.dir/optimizer/MultiObjectiveSolver.cpp.o
+[ 21%] Building CXX object dart/CMakeFiles/dart.dir/optimizer/Population.cpp.o
+[ 23%] Building CXX object dart/CMakeFiles/dart.dir/optimizer/Problem.cpp.o
+[ 23%] Building CXX object dart/CMakeFiles/dart.dir/optimizer/Solver.cpp.o
+[ 23%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/ArrowShape.cpp.o
+[ 23%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/AssimpInputResourceAdaptor.cpp.o
+[ 23%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/BallJoint.cpp.o
+[ 25%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/BodyNode.cpp.o
+[ 25%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/BoxShape.cpp.o
+[ 25%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Branch.cpp.o
+[ 25%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/CapsuleShape.cpp.o
+[ 26%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Chain.cpp.o
+[ 26%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/ConeShape.cpp.o
+[ 26%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/CylinderShape.cpp.o
+[ 26%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/DegreeOfFreedom.cpp.o
+[ 26%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/EllipsoidShape.cpp.o
+[ 28%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/EndEffector.cpp.o
+[ 28%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Entity.cpp.o
+[ 28%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/EulerJoint.cpp.o
+[ 28%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/FixedFrame.cpp.o
+[ 28%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/FixedJacobianNode.cpp.o
+[ 30%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Frame.cpp.o
+[ 30%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/FreeJoint.cpp.o
+[ 30%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Group.cpp.o
+[ 30%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/HierarchicalIK.cpp.o
+[ 32%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/IkFast.cpp.o
+[ 32%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Inertia.cpp.o
+[ 32%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/InverseKinematics.cpp.o
+[ 32%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/JacobianNode.cpp.o
+[ 32%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Joint.cpp.o
+[ 34%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/LineSegmentShape.cpp.o
+[ 34%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Linkage.cpp.o
+[ 34%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Marker.cpp.o
+[ 34%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/MeshShape.cpp.o
+[ 34%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/MetaSkeleton.cpp.o
+[ 36%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/MultiSphereConvexHullShape.cpp.o
+[ 36%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Node.cpp.o
+[ 36%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/PlanarJoint.cpp.o
+[ 36%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/PlaneShape.cpp.o
+[ 36%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/PointCloudShape.cpp.o
+[ 38%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/PointMass.cpp.o
+[ 38%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/PrismaticJoint.cpp.o
+[ 38%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/PyramidShape.cpp.o
+[ 38%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/ReferentialSkeleton.cpp.o
+[ 40%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/RevoluteJoint.cpp.o
+[ 40%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/ScrewJoint.cpp.o
+[ 40%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Shape.cpp.o
+[ 40%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/ShapeFrame.cpp.o
+[ 40%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/ShapeNode.cpp.o
+[ 42%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/SharedLibraryIkFast.cpp.o
+[ 42%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/SimpleFrame.cpp.o
+[ 42%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/Skeleton.cpp.o
+[ 42%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/SoftBodyNode.cpp.o
+[ 42%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/SoftMeshShape.cpp.o
+[ 44%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/SphereShape.cpp.o
+[ 44%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/TranslationalJoint.cpp.o
+[ 44%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/TranslationalJoint2D.cpp.o
+[ 44%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/UniversalJoint.cpp.o
+[ 46%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/VoxelGridShape.cpp.o
+[ 46%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/WeldJoint.cpp.o
+[ 46%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/ZeroDofJoint.cpp.o
+[ 46%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/detail/EntityNodeAspect.cpp.o
+[ 46%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/detail/EulerJointAspect.cpp.o
+[ 48%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/detail/PlanarJointAspect.cpp.o
+[ 48%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/detail/PrismaticJointAspect.cpp.o
+[ 48%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/detail/RevoluteJointAspect.cpp.o
+[ 48%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/detail/ScrewJointAspect.cpp.o
+[ 48%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/detail/TranslationalJoint2DAspect.cpp.o
+[ 50%] Building CXX object dart/CMakeFiles/dart.dir/dynamics/detail/UniversalJointAspect.cpp.o
+[ 50%] Building CXX object dart/CMakeFiles/dart.dir/collision/CollisionDetector.cpp.o
+[ 50%] Building CXX object dart/CMakeFiles/dart.dir/collision/CollisionFilter.cpp.o
+[ 50%] Building CXX object dart/CMakeFiles/dart.dir/collision/CollisionGroup.cpp.o
+[ 51%] Building CXX object dart/CMakeFiles/dart.dir/collision/CollisionObject.cpp.o
+[ 51%] Building CXX object dart/CMakeFiles/dart.dir/collision/CollisionOption.cpp.o
+[ 51%] Building CXX object dart/CMakeFiles/dart.dir/collision/CollisionResult.cpp.o
+[ 51%] Building CXX object dart/CMakeFiles/dart.dir/collision/Contact.cpp.o
+[ 51%] Building CXX object dart/CMakeFiles/dart.dir/collision/DistanceFilter.cpp.o
+[ 53%] Building CXX object dart/CMakeFiles/dart.dir/collision/DistanceOption.cpp.o
+[ 53%] Building CXX object dart/CMakeFiles/dart.dir/collision/DistanceResult.cpp.o
+[ 53%] Building CXX object dart/CMakeFiles/dart.dir/collision/RaycastOption.cpp.o
+[ 53%] Building CXX object dart/CMakeFiles/dart.dir/collision/RaycastResult.cpp.o
+[ 53%] Building CXX object dart/CMakeFiles/dart.dir/collision/dart/DARTCollide.cpp.o
+[ 55%] Building CXX object dart/CMakeFiles/dart.dir/collision/dart/DARTCollisionDetector.cpp.o
+[ 55%] Building CXX object dart/CMakeFiles/dart.dir/collision/dart/DARTCollisionGroup.cpp.o
+[ 55%] Building CXX object dart/CMakeFiles/dart.dir/collision/dart/DARTCollisionObject.cpp.o
+[ 55%] Building CXX object dart/CMakeFiles/dart.dir/collision/fcl/BackwardCompatibility.cpp.o
+[ 57%] Building CXX object dart/CMakeFiles/dart.dir/collision/fcl/FCLCollisionDetector.cpp.o
+[ 57%] Building CXX object dart/CMakeFiles/dart.dir/collision/fcl/FCLCollisionGroup.cpp.o
+[ 57%] Building CXX object dart/CMakeFiles/dart.dir/collision/fcl/FCLCollisionObject.cpp.o
+[ 57%] Building CXX object dart/CMakeFiles/dart.dir/collision/fcl/FCLTypes.cpp.o
+[ 57%] Building CXX object dart/CMakeFiles/dart.dir/constraint/BalanceConstraint.cpp.o
+[ 59%] Building CXX object dart/CMakeFiles/dart.dir/constraint/BallJointConstraint.cpp.o
+[ 59%] Building CXX object dart/CMakeFiles/dart.dir/constraint/BoxedLcpConstraintSolver.cpp.o
+[ 59%] Building CXX object dart/CMakeFiles/dart.dir/constraint/ConstrainedGroup.cpp.o
+[ 59%] Building CXX object dart/CMakeFiles/dart.dir/constraint/ConstraintBase.cpp.o
+[ 59%] Building CXX object dart/CMakeFiles/dart.dir/constraint/ConstraintSolver.cpp.o
+[ 61%] Building CXX object dart/CMakeFiles/dart.dir/constraint/ContactConstraint.cpp.o
+[ 61%] Building CXX object dart/CMakeFiles/dart.dir/constraint/ContactSurface.cpp.o
+[ 61%] Building CXX object dart/CMakeFiles/dart.dir/constraint/DantzigBoxedLcpSolver.cpp.o
+[ 61%] Building CXX object dart/CMakeFiles/dart.dir/constraint/DantzigLCPSolver.cpp.o
+[ 63%] Building CXX object dart/CMakeFiles/dart.dir/constraint/DynamicJointConstraint.cpp.o
+[ 63%] Building CXX object dart/CMakeFiles/dart.dir/constraint/JointConstraint.cpp.o
+[ 63%] Building CXX object dart/CMakeFiles/dart.dir/constraint/JointCoulombFrictionConstraint.cpp.o
+[ 63%] Building CXX object dart/CMakeFiles/dart.dir/constraint/JointLimitConstraint.cpp.o
+[ 63%] Building CXX object dart/CMakeFiles/dart.dir/constraint/LCPSolver.cpp.o
+[ 65%] Building CXX object dart/CMakeFiles/dart.dir/constraint/MimicMotorConstraint.cpp.o
+[ 65%] Building CXX object dart/CMakeFiles/dart.dir/constraint/PGSLCPSolver.cpp.o
+[ 65%] Building CXX object dart/CMakeFiles/dart.dir/constraint/PgsBoxedLcpSolver.cpp.o
+[ 65%] Building CXX object dart/CMakeFiles/dart.dir/constraint/ServoMotorConstraint.cpp.o
+[ 65%] Building CXX object dart/CMakeFiles/dart.dir/constraint/SoftContactConstraint.cpp.o
+[ 67%] Building CXX object dart/CMakeFiles/dart.dir/constraint/WeldJointConstraint.cpp.o
+[ 67%] Building CXX object dart/CMakeFiles/dart.dir/simulation/Recording.cpp.o
+[ 67%] Building CXX object dart/CMakeFiles/dart.dir/simulation/World.cpp.o
+[ 67%] Linking CXX shared library ../lib/libdart.so
+[ 67%] Built target dart
+[ 69%] Building CXX object dart/collision/bullet/CMakeFiles/dart-collision-bullet.dir/BulletCollisionDetector.cpp.o
+[ 69%] Building CXX object dart/collision/ode/CMakeFiles/dart-collision-ode.dir/OdeCollisionDetector.cpp.o
+[ 69%] Building CXX object dart/collision/ode/CMakeFiles/dart-collision-ode.dir/OdeCollisionGroup.cpp.o
+[ 69%] Building CXX object dart/collision/bullet/CMakeFiles/dart-collision-bullet.dir/BulletCollisionGroup.cpp.o
+[ 71%] Building CXX object dart/collision/ode/CMakeFiles/dart-collision-ode.dir/OdeCollisionObject.cpp.o
+[ 71%] Building CXX object dart/collision/bullet/CMakeFiles/dart-collision-bullet.dir/BulletCollisionObject.cpp.o
+[ 71%] Building CXX object dart/collision/ode/CMakeFiles/dart-collision-ode.dir/OdeTypes.cpp.o
+[ 71%] Building CXX object dart/collision/ode/CMakeFiles/dart-collision-ode.dir/detail/OdeBox.cpp.o
+[ 71%] Building CXX object dart/collision/bullet/CMakeFiles/dart-collision-bullet.dir/BulletCollisionShape.cpp.o
+[ 71%] Building CXX object dart/collision/bullet/CMakeFiles/dart-collision-bullet.dir/BulletTypes.cpp.o
+[ 73%] Building CXX object dart/collision/bullet/CMakeFiles/dart-collision-bullet.dir/detail/BulletCollisionDispatcher.cpp.o
+[ 73%] Building CXX object dart/collision/bullet/CMakeFiles/dart-collision-bullet.dir/detail/BulletOverlapFilterCallback.cpp.o
+[ 73%] Building CXX object dart/collision/ode/CMakeFiles/dart-collision-ode.dir/detail/OdeCapsule.cpp.o
+[ 73%] Linking CXX shared library ../../../lib/libdart-collision-bullet.so
+[ 73%] Built target dart-collision-bullet
+[ 73%] Building CXX object dart/planning/CMakeFiles/dart-planning.dir/Path.cpp.o
+[ 73%] Building CXX object dart/planning/CMakeFiles/dart-planning.dir/PathFollowingTrajectory.cpp.o
+[ 75%] Building CXX object dart/planning/CMakeFiles/dart-planning.dir/PathShortener.cpp.o
+[ 76%] Building CXX object dart/collision/ode/CMakeFiles/dart-collision-ode.dir/detail/OdeCylinder.cpp.o
+[ 76%] Building CXX object dart/planning/CMakeFiles/dart-planning.dir/RRT.cpp.o
+[ 76%] Building CXX object dart/collision/ode/CMakeFiles/dart-collision-ode.dir/detail/OdeGeom.cpp.o
+[ 76%] Building CXX object dart/collision/ode/CMakeFiles/dart-collision-ode.dir/detail/OdeMesh.cpp.o
+[ 76%] Linking CXX shared library ../../lib/libdart-planning.so
+[ 76%] Built target dart-planning
+[ 76%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/C3D.cpp.o
+[ 76%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/CompositeResourceRetriever.cpp.o
+[ 78%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/DartResourceRetriever.cpp.o
+[ 78%] Building CXX object dart/collision/ode/CMakeFiles/dart-collision-ode.dir/detail/OdePlane.cpp.o
+[ 78%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/FileInfoC3D.cpp.o
+[ 78%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/FileInfoDof.cpp.o
+[ 78%] Building CXX object dart/collision/ode/CMakeFiles/dart-collision-ode.dir/detail/OdeSphere.cpp.o
+[ 78%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/FileInfoWorld.cpp.o
+[ 80%] Linking CXX shared library ../../../lib/libdart-collision-ode.so
+[ 80%] Built target dart-collision-ode
+[ 82%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/PackageResourceRetriever.cpp.o
+[ 82%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/SkelParser.cpp.o
+[ 82%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/VskParser.cpp.o
+[ 82%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/XmlHelpers.cpp.o
+[ 82%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/MjcfParser.cpp.o
+[ 84%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Asset.cpp.o
+[ 84%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Body.cpp.o
+[ 84%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/BodyAttributes.cpp.o
+[ 84%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Compiler.cpp.o
+[ 84%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Default.cpp.o
+[ 86%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Equality.cpp.o
+[ 86%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Error.cpp.o
+[ 86%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Geom.cpp.o
+[ 86%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/GeomAttributes.cpp.o
+[ 88%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Inertial.cpp.o
+[ 88%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Joint.cpp.o
+[ 88%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/JointAttributes.cpp.o
+[ 88%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Mesh.cpp.o
+[ 88%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/MeshAttributes.cpp.o
+[ 90%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/MujocoModel.cpp.o
+[ 90%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Option.cpp.o
+[ 90%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Site.cpp.o
+[ 90%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Size.cpp.o
+[ 90%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Utils.cpp.o
+[ 92%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Weld.cpp.o
+[ 92%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/WeldAttributes.cpp.o
+[ 92%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/mjcf/detail/Worldbody.cpp.o
+[ 92%] Building CXX object dart/utils/CMakeFiles/dart-utils.dir/sdf/SdfParser.cpp.o
+[ 94%] Linking CXX shared library ../../lib/libdart-utils.so
+[ 94%] Built target dart-utils
+[ 94%] Building CXX object dart/utils/urdf/CMakeFiles/dart-utils-urdf.dir/DartLoader.cpp.o
+[ 94%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/GLFuncs.cpp.o
+[ 96%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/OpenGLRenderInterface.cpp.o
+[ 96%] Building CXX object dart/utils/urdf/CMakeFiles/dart-utils-urdf.dir/urdf_world_parser.cpp.o
+[ 96%] Linking CXX shared library ../../../lib/libdart-utils-urdf.so
+[ 96%] Built target dart-utils-urdf
+[ 96%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/RenderInterface.cpp.o
+[ 96%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/Trackball.cpp.o
+[ 96%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/glut/GLUTFuncs.cpp.o
+[ 96%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/glut/GlutWindow.cpp.o
+[ 98%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/glut/GraphWindow.cpp.o
+[ 98%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/glut/MotionBlurSimWindow.cpp.o
+[ 98%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/glut/SimWindow.cpp.o
+[ 98%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/glut/SoftSimWindow.cpp.o
+[100%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/glut/Win2D.cpp.o
+[100%] Building CXX object dart/gui/CMakeFiles/dart-gui.dir/glut/Win3D.cpp.o
+[100%] Linking CXX shared library ../../lib/libdart-gui.so
+[100%] Built target dart-gui
+-- Install configuration: "Release"
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_external-imguiComponent.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_external-lodepngComponent.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_external-odelcpsolverComponent.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/Findassimp.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindassimp.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindEigen3.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/Findccd.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindccd.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/Findfcl.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindfcl.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindfmt.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindoctomap.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindspdlog.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_dartComponent.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/FindODE.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindODE.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_collision-odeComponent.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindBullet.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_collision-bulletComponent.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/Findflann.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindflann.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/Findlz4.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindlz4.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_planningComponent.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/Findtinyxml2.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindtinyxml2.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_utilsComponent.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindurdfdom.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_utils-urdfComponent.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindOpenGL.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTFindGLUT.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_guiComponent.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTConfig.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/DARTConfigVersion.cmake
+-- Installing: /tmp/new-dart-candidate/install/lib/pkgconfig/dart.pc
+-- Installing: /tmp/new-dart-candidate/install/share/dart/package.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/other
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/other/torus1.path
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/other/torus2.path
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/other/torus2.tris
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/other/torus1.tris
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/c3d
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/c3d/nick_freeform_001.c3d
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/c3d/squat.c3d
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/two_cubes.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/ground.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/kima
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/kima/pelvis.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/kima/l-clavicle.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/kima/abdomen.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/kima/head.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/kima/thorax.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/kima/kima_human_edited.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/kima/kima_human_left_leg.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/kima/r-clavicle.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/kima/l-foot.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/kima/kima_human_left_arm.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/freeChain.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/vehicle.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/shapes.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/biped.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/bullet_collision.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/cubes.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/softBodies.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/soft_open_chain.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/mesh_collision.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/fullbody1.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/skateboard.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/empty.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/cube.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/chain.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/soft_cubes.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/sphere.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/serial_chain_BENCHMARK.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/boxes.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/serial_chain_revolute_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/drop_unrotated_box.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/double_pendulum.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/test_single_body.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/tree_structure_euler_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/joint_limit_test.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/box_stacking.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/serial_chain_ball_joint_40.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/double_pendulum_ball_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/simple_tree_structure_ball_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/test_drop_box.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/test_double_pendulum.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/collision_of_prescribed_joints_test.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/test_drop_sphere.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/dof_attribute_test.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/joint_actuator_type_test.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/single_pendulum_ball_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/joint_dynamics_elements_test.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/test_shapes.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/translational_joints.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/single_pendulum_euler_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/test_articulated_bodies.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/test_drop_low_stiffness.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/gazebo
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/gazebo/force_torque_test.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/gazebo/drop_test.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/gazebo/force_torque_test2.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/ball_joints.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/test_drop_box_offset.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/drop_BENCHMARK.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/tree_structure_ball_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/single_pendulum.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/drop.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/empty.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/planar_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/chainwhipa.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/serial_chain_eulerxyz_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/simple_tree_structure_euler_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/free_joints.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/double_pendulum_euler_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/file_info_world_test.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/serial_chain_ball_joint_20.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/serial_chain_ball_joint.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/joint_friction_test.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/simple_tree_structure.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/tree_structure.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/hybrid_dynamics_test.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/SimplePendulum.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/test_adaptive_deformable.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/test_single_pendulum.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/double_pendulum_with_base.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/test_articulated_bodies_10bodies.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/test/spheres.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/joint_limit.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel/spheres.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/etc
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/etc/fort.4
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/humanJointLimits
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/humanJointLimits/neuralnets
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/humanJointLimits/neuralnets/net-lleg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/humanJointLimits/neuralnets/net-larm
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/dof
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/dof/fixedHand.dof
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/dof/simMotion1.dof
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/dof/init_Tpose.dof
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/dof/simMotion.dof
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/dof/RHand.dof
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/dof/same.dof
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/vsk
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/vsk/SehoonVSK3.vsk
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/vsk/Nick01.vsk
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/vsk/test
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/vsk/test/empty.vsk
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/vsk/Yuting.vsk
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/wam.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam2.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam5_collision.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam_base.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam7.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam7.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam_base_collision.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam_base.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam3.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam1.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam5.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam2.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam4.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam3_collision.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam5.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam1_collision.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam7_collision.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam6.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam2_collision.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam4_collision.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam6.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam1.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam4.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam6_collision.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/wam/wam3.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/images
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/images/base_gray_128x.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/images/wrist_yaw_128x.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/images/lpu_128x.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/images/shoulder_256x.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/images/forearm_256x.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/wam/meshes/images/upperarm_128x.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/KR5
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/KR5/meshes
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/KR5/meshes/forearm.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/KR5/meshes/palm.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/KR5/meshes/base_link.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/KR5/meshes/wrist.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/KR5/meshes/shoulder.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/KR5/meshes/bicep.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/KR5/meshes/elbow.STL
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/KR5/ground.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/KR5/KR5 sixx R650.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RF1.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RWR_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RSP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_TSY_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_Torso_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LWR_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LEP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LWP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RKP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LHY_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LF1.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LKP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_REP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RWY_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RF2.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RF3.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_NK2.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RWP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RAR_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LAP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LF3.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LF2.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RHP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LSY_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LAR_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RHY_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LSP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LHR_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LSR_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_NK1_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RHR_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LWY_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RAP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_LHP_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RSR_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_RSY_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/meshes/convhull_NKY_merged.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/package.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/drchubo/drchubo.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/test
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/test/joint_properties.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/test/missing_mesh.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/test/issue838.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/test/invalid_mesh.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/test/invalid.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/test/testWorld.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/test/invalid_mesh.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/test/missing_package.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/urdf/test/primitive_geometry.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/quad.sdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/benchmark.world
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/double_pendulum.world
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/pelvis.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/ltorso.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_uarm.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_clav.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/utorso_pack.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/mtorso.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/head.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/pelvis.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_clav.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_hand.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_talus.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/head.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_hand.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_scap.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_talus.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_larm.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/ground.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_lglut.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/atlas_v3.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_larm.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/utorso_mod.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_hand.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_scap.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_uleg.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_uarm.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/atlas_v3_no_head_soft_feet.sdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_lglut.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_lleg.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_lleg.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_uglut.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_scap.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/head_camera.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/atlas_v3_no_head.sdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/mtorso.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_clav.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_lleg.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/utorso_mod.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_hand.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_scap.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_uarm.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_talus.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_uleg.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/utorso.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_foot.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/atlas_v3_no_head.urdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/utorso_pack.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_uglut.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_talus.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/utorso.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_uleg.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_uleg.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_larm.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_larm.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_farm.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_farm.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_uarm.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_foot.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/head_camera.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_uglut.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_farm.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_lglut.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_lleg.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_lglut.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_foot.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_farm.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/ltorso.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_uglut.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/l_foot.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/atlas/r_clav.dae
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/materials
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/materials/textures
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/materials/textures/drc_labels_1.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/materials/textures/extremities_diffuse_unplugged.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/materials/textures/torso_diffuse_unplugged.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/materials/textures/drc_torso_head_diffuse.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/materials/textures/right_leg_diffuse_unplugged.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/materials/textures/atlas_cage_and_camera_diffuse_flat.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/materials/textures/drc_extremities_diffuse.jpg
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/double_pendulum_with_base.world
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/empty.world
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/ground.world
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/test
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/test/issue1193_revolute_test.sdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/test/test_issue1583.model
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/test/issue1193_revolute_with_offset_test.sdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/test/force_torque_test2.world
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/test/test_skeleton_joint.world
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/test/test_issue1596.model
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/test/force_torque_test.world
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/test/issue1624_cubes.sdf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/sdf/test/single_bodynode_skeleton.world
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/screencap
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/screencap/.KEEP
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/walker2d.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/pusher.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/reacher.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/.get
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/elbow_flex_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/gripper_link.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/head_pan_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/torso_fixed_link.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/torso_lift_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/estop_link.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/bellows_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/base_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/r_wheel_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/head_tilt_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/shoulder_pan_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/wrist_flex_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/upperarm_roll_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/forearm_roll_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/l_wheel_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/laser_link.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/shoulder_lift_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/stls/fetch/wrist_roll_link_collision.stl
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/textures
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/textures/block.png
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/textures/block_hidden.png
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/fetch
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/fetch/robot.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/fetch/slide.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/fetch/reach.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/fetch/shared.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/fetch/push.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/robotics/fetch/pick_and_place.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/thrower.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/swimmer.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/humanoidstandup.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/inverted_double_pendulum.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/humanoid.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/half_cheetah.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/LICENSE.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/point.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/hopper.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/ant.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/inverted_pendulum.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/openai/striker.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/test
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/test/default.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/test/include_main.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/mjcf/test/include_default.xml
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/obj
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/obj/Body_Hip.obj
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/obj/foot.obj
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/obj/BoxSmall.obj
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/test
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/test/hello_world.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/Chain.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/ground.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/jellyfishMan.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/fixedHand.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/fullbody.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/manipulator.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/sphere1.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/YunfeiSKEL003.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/nunchuck.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/nunchuck1.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/mobilManipulator.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/fullbody1.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/chainwhipa.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/cube.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/YutingEuler.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/cube1.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/sphere.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/cube2.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/simpleHand.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/ground1.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/collisiontest.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/data/skel_old/sphere2.skel
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_puppet
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_puppet/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_puppet/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_puppet/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/speed_test
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/speed_test/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/speed_test/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/speed_test/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/hubo_puppet
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/hubo_puppet/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/hubo_puppet/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/hubo_puppet/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/box_stacking
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/box_stacking/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/box_stacking/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/box_stacking/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hardcoded_design
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hardcoded_design/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hardcoded_design/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hardcoded_design/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hardcoded_design/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hardcoded_design/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_shapes
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_shapes/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_shapes/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_shapes/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_shapes/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_shapes/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_mixed_chain
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_mixed_chain/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_mixed_chain/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_mixed_chain/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_mixed_chain/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_mixed_chain/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/Controller.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/TerminalCondition.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/State.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/TerminalCondition.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/StateMachine.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/Humanoid.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/State.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/StateMachine.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/Controller.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_atlas_simbicon/Humanoid.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_chain
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_chain/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_chain/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_chain/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_chain/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_chain/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_operational_space_control
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_operational_space_control/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_operational_space_control/Controller.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_operational_space_control/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_operational_space_control/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_operational_space_control/Controller.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_operational_space_control/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_operational_space_control/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_cubes
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_cubes/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_cubes/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_cubes/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_cubes/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_cubes/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_add_delete_skels
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_add_delete_skels/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_add_delete_skels/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_add_delete_skels/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_add_delete_skels/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_add_delete_skels/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_biped_stand
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_biped_stand/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_biped_stand/Controller.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_biped_stand/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_biped_stand/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_biped_stand/Controller.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_biped_stand/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_biped_stand/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hybrid_dynamics
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hybrid_dynamics/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hybrid_dynamics/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hybrid_dynamics/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hybrid_dynamics/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_hybrid_dynamics/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_simple_frames
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_simple_frames/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_simple_frames/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_simple_frames/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_joint_constraints
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_joint_constraints/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_joint_constraints/Controller.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_joint_constraints/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_joint_constraints/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_joint_constraints/Controller.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_joint_constraints/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_joint_constraints/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_soft_bodies
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_soft_bodies/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_soft_bodies/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_soft_bodies/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_soft_bodies/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_soft_bodies/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_loop
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_loop/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_loop/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_loop/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_loop/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_rigid_loop/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_vehicle
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_vehicle/MyWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_vehicle/MyWindow.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_vehicle/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_vehicle/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_vehicle/Main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_human_joint_limits
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_human_joint_limits/HumanArmJointLimitConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_human_joint_limits/HumanLegJointLimitConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_human_joint_limits/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_human_joint_limits/HumanArmJointLimitConstraint.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_human_joint_limits/humanJointLimits.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_human_joint_limits/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/deprecated_examples/glut_human_joint_limits/HumanLegJointLimitConstraint.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/heightmap
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/heightmap/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/heightmap/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/heightmap/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/point_cloud
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/point_cloud/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/point_cloud/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/point_cloud/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/biped_stand
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/biped_stand/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/biped_stand/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/biped_stand/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/drag_and_drop
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/drag_and_drop/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/drag_and_drop/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/drag_and_drop/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/osgWamIkFast.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/WamWorld.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/InputHandler.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/InputHandler.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/WamWorld.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/ikfast
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/ikfast/ikfast71.Transform6D.4_6_9_10_11_12_f8.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/ikfast/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/Helpers.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/Helpers.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/wam_ikfast/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/imgui
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/imgui/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/imgui/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/imgui/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/Controller.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/TerminalCondition.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/AtlasSimbiconWidget.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/AtlasSimbiconWidget.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/State.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/TerminalCondition.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/StateMachine.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/State.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/StateMachine.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/AtlasSimbiconEventHandler.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/AtlasSimbiconWorldNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/AtlasSimbiconEventHandler.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/Controller.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/AtlasSimbiconWorldNode.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/atlas_simbicon/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/operational_space_control
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/operational_space_control/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/operational_space_control/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/operational_space_control/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/hello_world
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/hello_world/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/hello_world/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/hello_world/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/tinkertoy
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/tinkertoy/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/tinkertoy/TinkertoyWidget.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/tinkertoy/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/tinkertoy/TinkertoyWidget.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/tinkertoy/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/tinkertoy/TinkertoyWorldNode.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/tinkertoy/TinkertoyWorldNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/rigid_shapes
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/rigid_shapes/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/rigid_shapes/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/rigid_shapes/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/fetch
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/fetch/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/fetch/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/fetch/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/soft_bodies
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/soft_bodies/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/soft_bodies/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/soft_bodies/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/empty
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/empty/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/empty/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/examples/empty/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_multi_pendulum
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_multi_pendulum/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_multi_pendulum/README
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_multi_pendulum/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_dominoes_finished
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_dominoes_finished/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_dominoes_finished/README
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_dominoes_finished/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/README.md
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_biped_finished
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_biped_finished/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_biped_finished/README
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_biped_finished/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_collisions_finished
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_collisions_finished/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_collisions_finished/README
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_collisions_finished/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_biped
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_biped/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_biped/README
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_biped/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_dominoes
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_dominoes/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_dominoes/README
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_dominoes/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_collisions
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_collisions/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_collisions/README
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_collisions/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_multi_pendulum_finished
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_multi_pendulum_finished/main.cpp
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_multi_pendulum_finished/README
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/tutorial_multi_pendulum_finished/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/doc/dart/tutorials/CMakeLists.txt
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_dartTargets.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_dartTargets-release.cmake
+-- Installing: /tmp/new-dart-candidate/install/include/dart/config.hpp
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart.so.6.13.2
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart.so.6.13
+-- Set non-toolchain portion of runtime path of "/tmp/new-dart-candidate/install/lib/libdart.so.6.13.2" to ""
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart.so
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dart.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/convhull_3d/convhull_3d.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/convhull_3d/safe_convhull_3d.h
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_external-imguiTargets.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_external-imguiTargets-release.cmake
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-external-imgui.so.6.13.2
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-external-imgui.so.6.13
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-external-imgui.so
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/imgui/imconfig.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/imgui/imgui.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/imgui/imgui_impl_opengl2.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/imgui/imgui_internal.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/imgui/imstb_rectpack.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/imgui/imstb_textedit.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/imgui/imstb_truetype.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/ikfast/ikfast.h
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_external-lodepngTargets.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_external-lodepngTargets-release.cmake
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-external-lodepng.so.6.13.2
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-external-lodepng.so.6.13
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-external-lodepng.so
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/lodepng/lodepng.h
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_external-odelcpsolverTargets.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_external-odelcpsolverTargets-release.cmake
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-external-odelcpsolver.so.6.13.2
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-external-odelcpsolver.so.6.13
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-external-odelcpsolver.so
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/odelcpsolver/common.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/odelcpsolver/error.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/odelcpsolver/lcp.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/odelcpsolver/matrix.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/odelcpsolver/misc.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/external/odelcpsolver/odeconfig.h
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Aspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/AspectWithVersion.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/CAllocator.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Castable.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/ClassWithVirtualBase.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Cloneable.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Composite.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/CompositeJoiner.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Console.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Deprecated.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/EmbeddedAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Empty.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Factory.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Filesystem.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/FreeListAllocator.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/IncludeWindows.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/LocalResource.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/LocalResourceRetriever.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/LockableReference.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Logging.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Macros.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Memory.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/MemoryAllocator.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/MemoryAllocatorDebugger.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/MemoryManager.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Metaprogramming.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/NameManager.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Observer.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Optional.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Platform.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/PoolAllocator.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/ProxyAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/RequiresAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Resource.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/ResourceRetriever.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/SharedLibrary.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Signal.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Singleton.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/SmartPointer.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/SpecializedForAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/StlAllocator.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/StlHelpers.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Stopwatch.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/String.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Subject.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Timer.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Uri.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/VersionCounter.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/Virtual.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/sub_ptr.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/common.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/AlignedAllocator.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/Aspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/AspectWithVersion.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/Castable-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/Cloneable.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/Composite.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/CompositeData.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/CompositeJoiner.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/ConnectionBody.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/EmbeddedAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/Factory-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/LockableReference-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/Logging-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/Memory-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/MemoryAllocator-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/MemoryAllocatorDebugger-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/MemoryManager-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/Metaprogramming-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/NameManager.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/NoOp.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/ProxyAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/RequiresAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/SharedLibraryManager.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/Signal.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/Singleton-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/SpecializedForAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/StlAllocator-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/Stopwatch-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/TemplateJoinerDispatchMacro.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/common/detail/sub_ptr.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/ConfigurationSpace.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/Constants.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/Geometry.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/Helpers.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/Icosphere.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/MathTypes.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/Mesh.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/Random.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/TriMesh.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/math.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/detail/ConfigurationSpace.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/detail/Geometry-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/detail/Icosphere-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/detail/Mesh-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/detail/Random-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/math/detail/TriMesh-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/integration/EulerIntegrator.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/integration/Integrator.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/integration/RK4Integrator.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/integration/SemiImplicitEulerIntegrator.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/integration/integration.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/lcpsolver/Lemke.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/lcpsolver/ODELCPSolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/lcpsolver/lcpsolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/optimizer/Function.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/optimizer/GenericMultiObjectiveProblem.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/optimizer/GradientDescentSolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/optimizer/MultiObjectiveProblem.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/optimizer/MultiObjectiveSolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/optimizer/Population.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/optimizer/Problem.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/optimizer/Solver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/optimizer/optimizer.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/ArrowShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/AssimpInputResourceAdaptor.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/BallJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/BodyNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/BoxShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Branch.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/CapsuleShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Chain.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/CompositeNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/ConeShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/CylinderShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/DegreeOfFreedom.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/EllipsoidShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/EndEffector.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Entity.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/EntityNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/EulerJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/FixedFrame.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/FixedJacobianNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Frame.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/FreeJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/GenericJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Group.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/HeightmapShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/HierarchicalIK.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/IkFast.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Inertia.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/InvalidIndex.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/InverseKinematics.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/JacobianNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Joint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/LineSegmentShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Linkage.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Marker.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/MeshShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/MetaSkeleton.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/MultiSphereConvexHullShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/MultiSphereShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Node.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/NodeManagerJoiner.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/PlanarJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/PlaneShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/PointCloudShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/PointMass.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/PrismaticJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/PyramidShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/ReferentialSkeleton.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/RevoluteJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/ScrewJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Shape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/ShapeFrame.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/ShapeNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/SharedLibraryIkFast.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/SimpleFrame.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/Skeleton.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/SmartPointer.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/SoftBodyNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/SoftMeshShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/SpecializedNodeManager.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/SphereShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/TemplatedJacobianNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/TranslationalJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/TranslationalJoint2D.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/UniversalJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/VoxelGridShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/WeldJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/ZeroDofJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/dynamics.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/BasicNodeManager.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/BodyNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/BodyNodeAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/BodyNodePtr.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/CompositeNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/DegreeOfFreedomPtr.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/EndEffectorAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/EntityNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/EntityNodeAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/EulerJointAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/FixedFrameAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/FixedJacobianNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/GenericJoint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/GenericJointAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/HeightmapShape-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/InverseKinematics.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/InverseKinematicsPtr.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/JointAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/JointPtr.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/MarkerAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/MetaSkeleton-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/Node.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/NodeManagerJoiner.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/NodePtr.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/PlanarJointAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/PrismaticJointAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/RevoluteJointAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/ScrewJointAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/ShapeFrameAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/ShapeNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/Skeleton.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/SkeletonAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/SoftBodyNodeAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/SpecializedNodeManager.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/TemplatedJacobianNode.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/TranslationalJoint2DAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/dynamics/detail/UniversalJointAspect.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/CollisionDetector.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/CollisionFilter.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/CollisionGroup.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/CollisionObject.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/CollisionOption.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/CollisionResult.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/Contact.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/DistanceFilter.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/DistanceOption.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/DistanceResult.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/Option.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/RaycastOption.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/RaycastResult.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/Result.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/SmartPointer.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/collision.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/detail/CollisionDetector.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/detail/CollisionGroup.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/detail/Contact-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/detail/UnorderedPairs.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/dart/DARTCollide.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/dart/DARTCollisionDetector.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/dart/DARTCollisionGroup.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/dart/DARTCollisionObject.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/dart/dart.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/fcl/BackwardCompatibility.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/fcl/CollisionShapes.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/fcl/FCLCollisionDetector.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/fcl/FCLCollisionGroup.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/fcl/FCLCollisionObject.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/fcl/FCLTypes.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/fcl/tri_tri_intersection_test.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/fcl/fcl.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_collision-odeTargets.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_collision-odeTargets-release.cmake
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-collision-ode.so.6.13.2
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-collision-ode.so.6.13
+-- Set non-toolchain portion of runtime path of "/tmp/new-dart-candidate/install/lib/libdart-collision-ode.so.6.13.2" to ""
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-collision-ode.so
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/ode/OdeCollisionDetector.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/ode/OdeCollisionGroup.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/ode/OdeCollisionObject.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/ode/OdeTypes.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/ode/ode.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_collision-bulletTargets.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_collision-bulletTargets-release.cmake
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-collision-bullet.so.6.13.2
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-collision-bullet.so.6.13
+-- Set non-toolchain portion of runtime path of "/tmp/new-dart-candidate/install/lib/libdart-collision-bullet.so.6.13.2" to ""
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-collision-bullet.so
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/bullet/BulletCollisionDetector.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/bullet/BulletCollisionGroup.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/bullet/BulletCollisionObject.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/bullet/BulletCollisionShape.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/bullet/BulletInclude.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/bullet/BulletTypes.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/collision/bullet/bullet.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/BalanceConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/BallJointConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/BoxedLcpConstraintSolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/BoxedLcpSolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/ConstrainedGroup.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/ConstraintBase.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/ConstraintSolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/ContactConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/ContactSurface.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/DantzigBoxedLcpSolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/DantzigLCPSolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/DynamicJointConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/JointConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/JointCoulombFrictionConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/JointLimitConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/LCPSolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/MimicMotorConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/PGSLCPSolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/PgsBoxedLcpSolver.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/ServoMotorConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/SmartPointer.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/SoftContactConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/WeldJointConstraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/constraint.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/constraint/detail/ConstraintSolver-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/simulation/Recording.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/simulation/SmartPointer.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/simulation/World.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/simulation/simulation.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/simulation/detail/World-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_planningTargets.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_planningTargets-release.cmake
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-planning.so.6.13.2
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-planning.so.6.13
+-- Set non-toolchain portion of runtime path of "/tmp/new-dart-candidate/install/lib/libdart-planning.so.6.13.2" to ""
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-planning.so
+-- Installing: /tmp/new-dart-candidate/install/include/dart/planning/Path.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/planning/PathFollowingTrajectory.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/planning/PathPlanner.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/planning/PathShortener.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/planning/RRT.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/planning/Trajectory.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/planning/planning.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_utilsTargets.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_utilsTargets-release.cmake
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-utils.so.6.13.2
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-utils.so.6.13
+-- Set non-toolchain portion of runtime path of "/tmp/new-dart-candidate/install/lib/libdart-utils.so.6.13.2" to ""
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-utils.so
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/C3D.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/CompositeResourceRetriever.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/DartResourceRetriever.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/FileInfoC3D.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/FileInfoDof.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/FileInfoWorld.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/PackageResourceRetriever.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/SkelParser.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/VskParser.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/XmlHelpers.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/utils.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/detail/XmlHelpers-impl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/mjcf/MjcfParser.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/mjcf/mjcf.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/sdf/SdfParser.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/sdf/sdf.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/urdf/BackwardCompatibility.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_utils-urdfTargets.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_utils-urdfTargets-release.cmake
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-utils-urdf.so.6.13.2
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-utils-urdf.so.6.13
+-- Set non-toolchain portion of runtime path of "/tmp/new-dart-candidate/install/lib/libdart-utils-urdf.so.6.13.2" to ""
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-utils-urdf.so
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/urdf/DartLoader.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/urdf/IncludeUrdf.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/urdf/URDFTypes.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/urdf/urdf_world_parser.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/utils/urdf/urdf.hpp
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_guiTargets.cmake
+-- Installing: /tmp/new-dart-candidate/install/share/dart/cmake/dart_guiTargets-release.cmake
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-gui.so.6.13.2
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-gui.so.6.13
+-- Set non-toolchain portion of runtime path of "/tmp/new-dart-candidate/install/lib/libdart-gui.so.6.13.2" to ""
+-- Installing: /tmp/new-dart-candidate/install/lib/libdart-gui.so
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/GLFuncs.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/GlutWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/GraphWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/LoadGlut.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/LoadOpengl.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/MotionBlurSimWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/OpenGLRenderInterface.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/RenderInterface.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/SimWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/SoftSimWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/Trackball.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/Win2D.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/Win3D.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/gui.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/glut/GLUTFuncs.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/glut/GraphWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/glut/LoadGlut.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/glut/MotionBlurSimWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/glut/SimWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/glut/SoftSimWindow.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/glut/Win2D.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/glut/Win3D.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/glut/Window.hpp
+-- Installing: /tmp/new-dart-candidate/install/include/dart/gui/glut/glut.hpp
+Candidate installed in /tmp/new-dart-candidate/install; NOT deployed to Gazebo.
+BUILD:0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found assimp: /usr/include (found version "5.3.0") 
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Found DART: /tmp/new-dart-candidate/install/include (Required is at least version "6") found components: dart 
+-- Found Python3: /usr/bin/python3 (found version "3.12.3") found components: Interpreter 
+-- Configuring done (1.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/pgc-candidate-dart
+[ 25%] Building CXX object CMakeFiles/pgc_follower.dir/pgc_follower.cpp.o
+[ 50%] Building CXX object CMakeFiles/pgc_servo_recovery.dir/servo_recovery.cpp.o
+[ 75%] Linking CXX executable pgc_servo_recovery
+[100%] Linking CXX executable pgc_follower
+[100%] Built target pgc_servo_recovery
+[100%] Built target pgc_follower
+LDD
+	linux-vdso.so.1 (0x00007931d38fa000)
+	libdart.so.6.13 => /tmp/new-dart-candidate/install/lib/libdart.so.6.13 (0x00007931d2f8d000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007931d2cf7000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007931d2c0e000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007931d2be0000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007931d29cd000)
+	libdart-external-odelcpsolver.so.6.13 => /tmp/new-dart-candidate/install/lib/libdart-external-odelcpsolver.so.6.13 (0x00007931d29ba000)
+	libfcl.so.0.7 => /lib/x86_64-linux-gnu/libfcl.so.0.7 (0x00007931d244b000)
+	liboctomap.so.1.9 => /lib/x86_64-linux-gnu/liboctomap.so.1.9 (0x00007931d240b000)
+	liboctomath.so.1.9 => /lib/x86_64-linux-gnu/liboctomath.so.1.9 (0x00007931d2404000)
+	libassimp.so.5 => /lib/x86_64-linux-gnu/libassimp.so.5 (0x00007931d1ccc000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007931d38fc000)
+	libccd.so.2 => /lib/x86_64-linux-gnu/libccd.so.2 (0x00007931d1cbe000)
+	libz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007931d1ca2000)
+	libdraco.so.8 => /lib/x86_64-linux-gnu/libdraco.so.8 (0x00007931d19e8000)
+	libminizip.so.1 => /lib/x86_64-linux-gnu/libminizip.so.1 (0x00007931d19db000)
+	libpugixml.so.1 => /lib/x86_64-linux-gnu/libpugixml.so.1 (0x00007931d199f000)
