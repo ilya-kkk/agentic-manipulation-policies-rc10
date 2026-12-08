@@ -1,0 +1,73 @@
+diff --git a/dart/constraint/JointConstraint.cpp b/dart/constraint/JointConstraint.cpp
+--- a/dart/constraint/JointConstraint.cpp
++++ b/dart/constraint/JointConstraint.cpp
+@@ -305,51 +305,67 @@
+         continue;
+       }
+ 
++      // Backport the servo recovery rule from DART release-6.16
++      // (PRs #2086, #2421 and #2424). An external force can produce
++      // residual outward velocity at a stop. Do not let either velocity
++      // bound preempt a servo command directed back inside its range.
++      // The servo constraint below still clips the requested velocity
++      // against BOTH physical velocity and position limits.
++      const bool isServo = mJoint->getActuatorType() == dynamics::Joint::SERVO;
++      const double servoCommand
++          = isServo ? mJoint->getCommand(static_cast<std::size_t>(i)) : 0.0;
++      const bool recoveringServoFromLimit
++          = isServo
++            && ((positions[i] >= positionUpperLimits[i] - mErrorAllowance
++                 && servoCommand < 0.0)
++                || (positions[i] <= positionLowerLimits[i] + mErrorAllowance
++                    && servoCommand > 0.0));
++
+       // Check lower velocity bound
+       const double vel_lb = std::max(velocityLowerLimits[i], vel_to_pos_lb);
+       const double vel_lb_error = velocities[i] - vel_lb;
+-      if (vel_lb_error < 0.0)
++      if (!recoveringServoFromLimit && vel_lb_error < 0.0)
+       {
+         mDesiredVelocityChange[i] = -vel_lb_error;
+         mImpulseLowerBound[i] = 0.0;
+         mImpulseUpperBound[i] = static_cast<double>(dInfinity);
+ 
+         if (mActive[i])
+         {
+           ++(mLifeTime[i]);
+         }
+         else
+         {
+           mActive[i] = true;
+           mLifeTime[i] = 0;
+         }
+ 
+         ++mDim;
+         continue;
+       }
+ 
+       // Check upper velocity bound
+       const double vel_ub = std::min(velocityUpperLimits[i], vel_to_pos_ub);
+       const double vel_ub_error = velocities[i] - vel_ub;
+-      if (vel_ub_error > 0.0)
++      if (!recoveringServoFromLimit && vel_ub_error > 0.0)
+       {
+         mDesiredVelocityChange[i] = -vel_ub_error;
+         mImpulseLowerBound[i] = -static_cast<double>(dInfinity);
+         mImpulseUpperBound[i] = 0.0;
+ 
+         if (mActive[i])
+         {
+           ++(mLifeTime[i]);
+         }
+         else
+         {
+           mActive[i] = true;
+           mLifeTime[i] = 0;
+         }
+ 
+         ++mDim;
+         continue;
+       }
+     }
+ 
+     // Servo motor constraint check

@@ -28,3 +28,21 @@ This tests solver and blocked-contact behavior, not grasp success. For full-stac
 rebuild the plugin and reload the robot description in the **one** intended
 simulator (an agent/bridge-only reload cannot change the active physics), then
 repeat the PGC cycle, centered/off-center contact, and loaded carry tests.
+
+## Servo hard-stop recovery (spec 006)
+
+The original pgc_follower fixture uses force control; it does not test the
+velocity-servo path used by gz_ros2_control for position commands. The
+pgc_servo_recovery fixture tests both limits, unloaded and outward-loaded,
+with bounded velocity and a position-error velocity reference. It uses
+production mass, travel, velocity and force limits and physics timestep.
+It is intentionally a regression: a failing old DART build is evidence, not
+a reason to weaken the checks.
+
+Candidate backport for exact DART v6.13.2 (commit
+a51e08c210d7892605c6dc0b9ae96fce4446d9fe) adapts the directional servo recovery
+rule from upstream DART PRs 2086, 2421, 2424 to the original 6.13.2
+JointConstraint.cpp. Position checks, final servo velocity clipping, effort
+limits and contact physics are retained. The candidate is NOT automatically
+built or loaded by project startup. See docs/specs/006-dart-servo-recovery.md
+for the baseline/patched comparison and deployment requirements.

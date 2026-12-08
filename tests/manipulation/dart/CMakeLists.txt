@@ -8,3 +8,10 @@ target_link_libraries(pgc_follower PRIVATE dart)
 enable_testing()
 add_test(NAME pgc_follower COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run.py
                                    $<TARGET_FILE:pgc_follower>)
+
+# Test the actuator mode actually used by gz_ros2_control's position interface.
+add_executable(pgc_servo_recovery servo_recovery.cpp)
+target_compile_features(pgc_servo_recovery PRIVATE cxx_std_17)
+target_link_libraries(pgc_servo_recovery PRIVATE dart)
+add_test(NAME pgc_servo_recovery COMMAND ${Python3_EXECUTABLE}
+  ${CMAKE_CURRENT_SOURCE_DIR}/run_servo_recovery.py $<TARGET_FILE:pgc_servo_recovery>)
