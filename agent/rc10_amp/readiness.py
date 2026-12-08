@@ -34,13 +34,23 @@ def runtime_identity(bridge):
 def require_preflight(artifacts, bridge):
     try:
         evidence = json.loads((artifacts / "amp-fidelity" / "preflight.json").read_text())
-        if any(evidence["checks"].get(name) != "PASS" for name in REQUIRED_CHECKS):
-            raise ValueError("critical preflight checks did not pass")
+        reasons = evidence.get("reasons") or {}
+        failures = []
+        for name in REQUIRED_CHECKS:
+            if evidence["checks"].get(name) == "PASS":
+                continue
+            status = evidence["checks"].get(name, "NOT TESTED")
+            reason = reasons.get(name)
+            failures.append(f"{name}={status}" + (f" ({reason})" if reason else ""))
+        if failures:
+            raise ValueError("; ".join(failures))
         actual = runtime_identity(bridge)
         expected = evidence["runtime"]
         keys = {"source_sha256", "apple_sha", "bridge_apple_sha", "sdk_sha256", "agent_sha256", "harness", "mode"}
-        if any(not actual.get(key) or actual[key] != expected.get(key) for key in keys):
-            raise ValueError("preflight evidence belongs to another runtime")
+        mismatches = [key for key in sorted(keys)
+                      if not actual.get(key) or actual[key] != expected.get(key)]
+        if mismatches:
+            raise ValueError("preflight evidence belongs to another runtime: " + ", ".join(mismatches))
         return {"runtime": actual, "docker_images": evidence["docker_images"]}
     except (OSError, KeyError, TypeError, ValueError, RuntimeError) as error:
         raise RuntimeError(f"Technical preflight required: {error}") from error

@@ -128,7 +128,10 @@ class RC10(Node):
         self._joints_ready.set()
 
     def get_robot_state(self):
-        if not self._joints_ready.wait(2.0) or self._latest_joints is None:
+        # A new node can take several seconds to discover /joint_states on the
+        # shared DDS graph. This waits for the first real message; it does not
+        # invent a pose.
+        if not self._joints_ready.wait(15.0) or self._latest_joints is None:
             raise TimeoutError('/joint_states')
         src = self._latest_joints
         msg = JointState()
@@ -264,6 +267,15 @@ class RC10(Node):
         m.group_name, m.planner_id = group, planner
         m.pipeline_id = 'pilz_industrial_motion_planner' if planner in ('PTP','LIN') else 'ompl'
         m.start_state = self.get_robot_state()
+        # Gazebo occasionally reports a closed prismatic finger a few ulps
+        # below zero. Normalize only that numerical boundary in the MoveIt
+        # planning request; the measured JointState remains untouched.
+        for index, name in enumerate(m.start_state.joint_state.name):
+            value = m.start_state.joint_state.position[index]
+            if name in FINGERS and -1e-8 < value < 0.0:
+                m.start_state.joint_state.position[index] = 0.0
+            elif name in FINGERS and 0.04 < value < 0.04000001:
+                m.start_state.joint_state.position[index] = 0.04
         if planner in ('PTP', 'LIN'):
             deadline = time.monotonic() + 4
             while max(map(abs,m.start_state.joint_state.velocity),default=0.) > .002:
@@ -295,8 +307,10 @@ class RC10(Node):
             for k in range(1, steps+1):
                 for i,a,b in zip(indices,previous,pt.positions):
                     js.position[i] = a + (b-a)*k/steps
-                if not self.validity(state).valid:
-                    raise ValueError('Collision on planned trajectory')
+                result = self.validity(state)
+                if not result.valid:
+                    pairs = ', '.join(f'{c.contact_body_1}-{c.contact_body_2}' for c in result.contacts[:3])
+                    raise ValueError('Collision on planned trajectory' + (f': {pairs}' if pairs else ''))
                 count += 1
             previous = list(pt.positions)
         return count

@@ -96,7 +96,10 @@ def between_fingers(tcp_pose, fingers, centroid, size):
     gap = left_inner - right_inner
     if not (right_inner - 0.002 <= float(local[1]) <= left_inner + 0.002):
         return False
-    width = float(np.asarray(size, float).reshape(3)[1])
+    # size is a world-aligned extent. The pads close along TCP Y, which is
+    # not world Y once the wrist yaws.
+    extent = np.asarray(size, float).reshape(3)
+    width = float(np.abs(rotation[:, 1]) @ extent)
     if gap + 0.003 < width:
         return False
     if abs(float(local[0])) > 0.025:

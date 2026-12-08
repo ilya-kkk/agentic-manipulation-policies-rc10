@@ -1,0 +1,20 @@
+AMP_TRANSFER {"stage": "detections", "cube": "obj6", "cube_aabb": [[0.8193705442898941, -0.12181597421403381, 0.3004980683326721], [0.8755321502685547, -0.056717530436339425, 0.33929309248924255]], "bin": "obj1", "bin_center": [0.6383274464729833, 0.2823419420126253, 0.3356606662273407]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 90, "position": [0.8474513472792244, -0.08926675232518662, 0.43529309248924253], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.371"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": -90, "position": [0.8474513472792244, -0.08926675232518662, 0.43529309248924253], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "joint jump at waypoint 0, fraction 0.300"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 0, "position": [0.8474513472792244, -0.08926675232518662, 0.43529309248924253], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.386"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 180, "position": [0.8474513472792244, -0.08926675232518662, 0.43529309248924253], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "joint jump at waypoint 0, fraction 0.314"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 45, "position": [0.8474513472792244, -0.08926675232518662, 0.43529309248924253], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.371"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": -45, "position": [0.8474513472792244, -0.08926675232518662, 0.43529309248924253], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.786"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 135, "position": [0.8474513472792244, -0.08926675232518662, 0.43529309248924253], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.357"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": -135, "position": [0.8474513472792244, -0.08926675232518662, 0.43529309248924253], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "joint jump at waypoint 0, fraction 0.300"}]}
+Traceback (most recent call last):
+  File "<stdin>", line 374, in <module>
+  File "<stdin>", line 88, in run
+RuntimeError: sensor-driven transfer failed: Traceback (most recent call last):
+  File "<cell 1>", line 218, in <module>
+    print(json.dumps(transfer(ep, globals().get("target_color", "red"))), flush=True)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<cell 1>", line 109, in transfer
+    raise RuntimeError("No checked approach to the perceived cube")
+RuntimeError: No checked approach to the perceived cube
+

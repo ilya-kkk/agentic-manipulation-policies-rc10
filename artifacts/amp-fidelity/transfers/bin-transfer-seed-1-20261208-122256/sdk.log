@@ -1,0 +1,38 @@
+AMP_TRANSFER {"stage": "detections", "cube": "obj3", "cube_aabb": [[0.5691817247463902, -0.25204417331603873, 0.30049577355384827], [0.6111412544615009, -0.20844427436443871, 0.3408181369304657]], "bin": "obj1", "bin_center": [0.6398278907398649, 0.2796850563676466, 0.33565951883792877]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 90, "position": [0.5901614896039455, -0.23024422384023874, 0.4368181369304657], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.775"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": -90, "position": [0.5901614896039455, -0.23024422384023874, 0.4368181369304657], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "joint jump at waypoint 0, fraction 0.310"}]}
+AMP_TRANSFER {"stage": "rejected_collision", "move": "approach", "yaw": 0, "contacts": [[{"link": "link_2", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.11149709107217559}, {"link": "link_3", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.16149428479627004}], [{"link": "link_3", "obstacle": "j1_camera_link", "clearance_m": null, "moveit_depth_m": 0.000315774153856222}]]}
+AMP_TRANSFER {"stage": "rejected_collision", "move": "approach", "yaw": 180, "contacts": [[{"link": "link_3", "obstacle": "j1_camera_link", "clearance_m": null, "moveit_depth_m": 0.0007910838436527673}], [{"link": "link_2", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.11149666862936003}, {"link": "link_3", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.16149310424135538}], [{"link": "link_2", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.1114821492641922}, {"link": "link_3", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.176146140086417}], [{"link": "link_3", "obstacle": "j1_camera_link", "clearance_m": null, "moveit_depth_m": 0.0003157741211859452}], [{"link": "link_2", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.11123176283723218}, {"link": "link_3", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.08429625323961167}], [{"link": "link_2", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.11134023039430951}, {"link": "link_3", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.16901435642902068}]]}
+AMP_TRANSFER {"stage": "rejected_collision", "move": "approach", "yaw": 45, "contacts": [[{"link": "link_3", "obstacle": "j1_camera_link", "clearance_m": null, "moveit_depth_m": 0.0007910769389041427}], [{"link": "link_2", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.11149666499270189}, {"link": "link_3", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.16149308503512877}], [{"link": "link_3", "obstacle": "j1_camera_link", "clearance_m": null, "moveit_depth_m": 0.00031577416046402933}]]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": -45, "position": [0.5901614896039455, -0.23024422384023874, 0.4368181369304657], "ok": true, "plan_id": "73df55b53397", "issues": []}
+AMP_TRANSFER {"stage": "approach", "plan_id": "73df55b53397", "tcp": [0.5901624536337237, -0.2302436170967148, 0.4368202212944846, 3.323050858184386e-06, -0.38268078964560587, 0.9238806271475076, -2.588612148536149e-06], "fingers": [0.0359082869191259, 0.03590942791019793], "held": {"object": null, "candidate": null, "state": "UNKNOWN", "reason": "UNKNOWN"}, "revision": 4}
+AMP_TRANSFER {"stage": "preview", "move": "descend", "yaw": -45, "position": [0.5901614896039455, -0.23024422384023874, 0.3368181369304657], "ok": true, "plan_id": "c2f5e8b5e578", "issues": []}
+AMP_TRANSFER {"stage": "descend", "plan_id": "c2f5e8b5e578", "tcp": [0.5901615560780908, -0.23024427291771676, 0.3368651620399159, 6.000317051814303e-13, -0.38268343236555125, 0.9238795325110957, -1.8800437811774247e-12], "fingers": [0.03590828691912648, 0.03590942791019734], "held": {"object": null, "candidate": null, "state": "UNKNOWN", "reason": "UNKNOWN"}, "revision": 5}
+AMP_TRANSFER {"stage": "close", "held": {"object": null, "candidate": "obj3", "state": "GRASP_CANDIDATE", "reason": "GRASP_CANDIDATE"}, "fingers": [0.027262481598069373, 0.027292033106204202]}
+AMP_TRANSFER {"stage": "preview", "move": "first_lift", "yaw": -45, "position": [0.5901614896039455, -0.23024422384023874, 0.3918181369304657], "ok": true, "plan_id": "c74d964ead3b", "issues": []}
+Traceback (most recent call last):
+  File "<stdin>", line 374, in <module>
+  File "<stdin>", line 88, in run
+RuntimeError: sensor-driven transfer failed: Traceback (most recent call last):
+  File "<cell 1>", line 151, in <module>
+    print(json.dumps(transfer(ep, globals().get("target_color", "red"))), flush=True)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<cell 1>", line 126, in transfer
+    obs = dispatch(preview, "first_lift")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<cell 1>", line 78, in dispatch
+    reply = ep.execute(preview)
+            ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-grgvhgua/sdk/robolab_harness/_trace.py", line 188, in wrapper
+    result = fn(*args, **kw)
+             ^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-grgvhgua/sdk/robolab_harness/client.py", line 691, in execute
+    r = self._post("api/plan/execute", {"plan_id": plan_id})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-grgvhgua/sdk/robolab_harness/client.py", line 379, in _post
+    reply = self._request("POST", path, body, **kw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-grgvhgua/sdk/robolab_harness/client.py", line 362, in _request
+    raise cls(str(msg), e.code, path, reply) from None
+robolab_harness.client.HarnessError: Planning scene update failed; arm stopped at tcp [0.590, -0.230, 0.392] [409 api/plan/execute]
+

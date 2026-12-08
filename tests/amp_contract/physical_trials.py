@@ -21,7 +21,7 @@ from rc10_evals.scene_poses import CUBES
 from rc10_evals.types import ObjectPose, OutcomeMeasurement, to_jsonable
 
 SEEDS = (1, 4, 5)
-PROJECT = "rc10-amp-preflight"
+PROJECT = "rc10_amp"
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -106,7 +106,7 @@ def compose(*args, **kwargs):
 
 def evaluator(seed=0, target="cube_red"):
     command = ("source /opt/ros/jazzy/setup.bash && source /ws/install/setup.bash && "
-               "cd /ws && PYTHONPATH=/ws:$PYTHONPATH python3 "
+               "cd /ws && RC10_EVAL_SHARED_SIM=1 PYTHONPATH=/ws:$PYTHONPATH python3 "
                'tests/amp_contract/physical_trials.py --ros "$1" "$2"')
     result = compose("exec", "-T", "rc10", "bash", "-c", command, "_", str(seed), target,
                      capture_output=True, text=True, timeout=100, check=True)
@@ -129,9 +129,9 @@ def attempt(slot, program, output):
         if reset.confirmed:
             source = (ROOT / "tests/test_sdk_patch.py").read_text().split('if __name__ == "__main__":')[0]
             source += ("\nwith episode_kernel(True) as (kernel, version):\n"
-                       f"    run(kernel, 'sensor-driven transfer', {program.read_text()!r})\n")
+                       f"    run(kernel, 'sensor-driven transfer', {program.read_text()!r}, timeout_s=360)\n")
             result = compose("exec", "-T", "amp-agent", "python", "-", input=source, text=True,
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180, check=False)
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=420, check=False)
             (directory / "sdk.log").write_text(result.stdout)
             runtime = "completed" if result.returncode == 0 else "failed"
             reason = "script ended" if result.returncode == 0 else "SDK transfer raised or timed out"

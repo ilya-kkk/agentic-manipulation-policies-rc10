@@ -136,16 +136,22 @@ AMP_MODEL=opus-5.5 docker compose exec amp-agent python -m rc10_amp --task "..."
 AMP_MODEL=qwen3.8-flash docker compose exec amp-agent python -m rc10_amp --task "..."
 ```
 
-Сборка и запуск. Gazebo остаётся headless, RViz открывается отдельно, как описано выше.
+Одна команда для технической проверки перед кнопкой Run в Web UI:
 
 ```bash
-docker compose build
-RC10_MODE=sim RC10_GUI=false docker compose up -d
-docker compose exec amp-agent python -m rc10_amp --task "Возьми красный кубик и положи его в контейнер"
-docker compose logs -f amp-agent
-docker compose run --rm tests
-docker compose down
+bash scripts/technical-preflight.sh
 ```
+
+Она использует только Compose project `rc10_amp` и отказывает, если уже запущен
+другой RC10. Если headless Gazebo этого project уже работает, команда оставляет
+его и перечитывает bridge и agent из текущего checkout. Если симуляция не
+запущена, команда поднимает один экземпляр. Проверка выполняет живой SDK в Apple
+sandbox, ROS-камеры/TF/JointState, изоляцию sandbox, collision, физический
+перенос кубика и сброс сцены. Результат и причины отказов записываются в
+`artifacts/amp-fidelity/preflight.json` и соседние логи. Симуляция и dashboard
+остаются запущенными; Web UI — <http://127.0.0.1:8080/>. Отказ Run показывает
+имя проваленной проверки и причину из этого файла. Проверка не делает платных
+LLM-запросов.
 
 Пока контейнер `amp-agent` не собран, мост можно поднять внутри уже работающего контейнера симуляции:
 

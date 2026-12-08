@@ -1,4 +1,4 @@
-"""Gazebo commands stay off the running simulator and off a scored trial."""
+"""Gazebo commands require an explicitly selected simulator and a reset lock."""
 
 import json
 import os
@@ -33,6 +33,10 @@ class GazeboTest(unittest.TestCase):
         self.assertEqual(RUNNING_PROJECT_DOMAIN, "87")
         self.assertIsNotNone(domain_problem({"ROS_DOMAIN_ID": "87", "GZ_PARTITION": "rc10"}))
         self.assertIsNone(domain_problem({"ROS_DOMAIN_ID": "91", "GZ_PARTITION": "rc10_eval_test"}))
+        self.assertIsNone(domain_problem({"ROS_DOMAIN_ID": "87", "GZ_PARTITION": "rc10",
+                                          "RC10_EVAL_SHARED_SIM": "1"}))
+        self.assertIsNotNone(domain_problem({"ROS_DOMAIN_ID": "87", "GZ_PARTITION": "other",
+                                             "RC10_EVAL_SHARED_SIM": "1"}))
 
     def test_running_domain_does_not_call_gz(self):
         called = []

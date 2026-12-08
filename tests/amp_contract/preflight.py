@@ -3,9 +3,17 @@ import json
 import subprocess
 from pathlib import Path
 
-from physical_trials import PROJECT, ROOT, compose, evaluator
+from physical_trials import PROJECT, ROOT, attempt, compose, evaluator
+from rc10_evals.scene import trials
 
 ARTIFACTS = ROOT / "artifacts/amp-fidelity"
+
+
+def failure_reason(path):
+    lines = [line.strip() for line in path.read_text(errors="replace").splitlines() if line.strip()]
+    return next((line[:500] for line in reversed(lines) if line.startswith((
+        "RuntimeError:", "TimeoutError:", "AssertionError:", "FAIL", "robolab_harness.client.HarnessError:"))),
+                lines[-1][:500] if lines else "test produced no output")
 
 
 def run_log(name, *args, source=None, timeout=300):
@@ -22,6 +30,13 @@ def run_log(name, *args, source=None, timeout=300):
 
 def main():
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    destination = ARTIFACTS / "preflight.json"
+    destination.write_text(json.dumps({
+        "checks": {name: "NOT TESTED" for name in (
+            "openrouter_protocol", "sandbox_sdk", "sandbox_isolation",
+            "sensor_transport", "collision_live", "bin_transfer", "scene_reset")},
+        "reasons": {"sandbox_sdk": "technical preflight has not completed"},
+    }, indent=2) + "\n")
     identity_cmd = ("from rc10_amp.readiness import runtime_identity; "
                     "from rc10_amp.__main__ import BRIDGE; import json; "
                     "print(json.dumps(runtime_identity(BRIDGE)))")
@@ -49,22 +64,68 @@ python "$dir/$1"
                             input=sources, stdout=log, stderr=subprocess.STDOUT, timeout=120).returncode
     sandbox = run_log("sdk-live.log", "exec", "-T", "amp-agent", "python", "-", "--live",
                       source=ROOT / "tests/test_sdk_patch.py", timeout=600)
+    sensors = run_log(
+        "ros-live.log", "exec", "-T", "rc10", "bash", "-c",
+        "source /opt/ros/jazzy/setup.bash && source /ws/install/setup.bash && "
+        "python3 /ws/tests/amp_contract/ros_live.py", timeout=60)
+    collision = run_log(
+        "collision-live.log", "exec", "-T", "rc10", "bash", "-c",
+        "source /opt/ros/jazzy/setup.bash && source /ws/install/setup.bash && "
+        "cd /ws && PYTHONPATH=/ws:$PYTHONPATH python3 tests/amp_contract/collision_live.py",
+        timeout=120)
+    slot = next(row for row in trials() if row.seed == 1)
+    print("Running bin transfer", flush=True)
+    try:
+        transfer_ok = attempt(slot, ROOT / "tests/amp_contract/bin_transfer_program.py",
+                              ARTIFACTS / "transfers")
+    except Exception as exc:
+        transfer_ok = False
+        (ARTIFACTS / "bin-transfer.log").write_text(f"RuntimeError: {exc}\n")
     reset = evaluator(seed=1)
     journal = (ARTIFACTS / "sdk-live.log").read_text()
+    agent_id = compose("ps", "-q", "amp-agent", check=True, capture_output=True, text=True).stdout.strip()
+    host = json.loads(subprocess.check_output(["docker", "inspect", agent_id], text=True))[0]["HostConfig"]
+    security = (not host["Privileged"] and "ALL" in host["CapDrop"] and
+                "no-new-privileges:true" in host["SecurityOpt"] and
+                host["NetworkMode"].startswith("container:"))
+    isolated = security and "PASS cameras, Apple perception and isolation" in journal
+    checks = {
+        "openrouter_protocol": "PASS" if transport == 0 else "FAIL",
+        "sandbox_sdk": "PASS" if sandbox == 0 else "FAIL",
+        "sandbox_isolation": "PASS" if isolated else "FAIL",
+        "sensor_transport": "PASS" if sensors == 0 else "FAIL",
+        "collision_live": "PASS" if collision == 0 else "FAIL",
+        "bin_transfer": "PASS" if transfer_ok else "FAIL",
+        "scene_reset": "PASS" if reset["reset"]["confirmed"] else "FAIL",
+    }
+    reasons = {
+        name: failure_reason(ARTIFACTS / filename) for name, filename in (
+            ("openrouter_protocol", "openrouter-protocol.log"),
+            ("sandbox_sdk", "sdk-live.log"),
+            ("sensor_transport", "ros-live.log"),
+            ("collision_live", "collision-live.log")) if checks[name] != "PASS"
+    }
+    if checks["sandbox_isolation"] != "PASS":
+        reasons["sandbox_isolation"] = (
+            "Apple isolation sentence missing or the agent container is not cap-dropped "
+            "onto the bridge network")
+    if checks["bin_transfer"] != "PASS":
+        logs = sorted((ARTIFACTS / "transfers").glob("bin-transfer-seed-1-*/sdk.log"))
+        source = logs[-1] if logs else ARTIFACTS / "bin-transfer.log"
+        reasons["bin_transfer"] = (failure_reason(source) if source.is_file()
+                                   else "transfer did not pass")
+    if checks["scene_reset"] != "PASS":
+        reasons["scene_reset"] = reset["reset"].get("reason") or "scene reset was not confirmed"
     report = {
         "runtime": runtime,
         "docker_images": images,
-        "checks": {
-            "openrouter_protocol": "PASS" if transport == 0 else "FAIL",
-            "sandbox_sdk": "PASS" if sandbox == 0 else "FAIL",
-            "sandbox_isolation": ("PASS" if "PASS cameras, Apple perception and isolation" in journal
-                                  else "NOT TESTED"),
-            "scene_reset": "PASS" if reset["reset"]["confirmed"] else "FAIL",
-        },
+        "checks": checks,
+        "reasons": reasons,
+        "sandbox_security": {"privileged": host["Privileged"], "cap_drop": host["CapDrop"],
+                             "security_opt": host["SecurityOpt"], "network_mode": host["NetworkMode"]},
         "initial_reset": initial["reset"],
         "final_reset": reset["reset"],
     }
-    destination = ARTIFACTS / "preflight.json"
     temporary = destination.with_suffix(".tmp")
     temporary.write_text(json.dumps(report, indent=2) + "\n")
     temporary.replace(destination)

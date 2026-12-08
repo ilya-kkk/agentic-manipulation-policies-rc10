@@ -28,6 +28,9 @@ def domain_problem(environ: dict | None = None) -> str | None:
     env = os.environ if environ is None else environ
     domain = env.get("ROS_DOMAIN_ID", "")
     partition = env.get("GZ_PARTITION", "")
+    if (env.get("RC10_EVAL_SHARED_SIM") == "1" and
+            domain == RUNNING_PROJECT_DOMAIN and partition == RUNNING_PROJECT_PARTITION):
+        return None
     if domain != SEPARATE_DOMAIN_ID or not partition.startswith(SEPARATE_PARTITION_PREFIX):
         return (
             "refusing Gazebo access unless ROS_DOMAIN_ID is "

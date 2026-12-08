@@ -1,0 +1,26 @@
+AMP_TRANSFER {"stage": "detections", "cube": "obj7", "cube_aabb": [[0.6341643541373315, -0.26112880306797, 0.3004955053329468], [0.6905030119556601, -0.2021674777224208, 0.34079626202583313]], "bin": "obj1", "bin_center": [0.6397477864692851, 0.2800112239919569, 0.335659384727478]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 90, "position": [0.6623336830464959, -0.23164814039519538, 0.4367962620258331], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.429"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": -90, "position": [0.6623336830464959, -0.23164814039519538, 0.4367962620258331], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "joint jump at waypoint 0, fraction 0.300"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 0, "position": [0.6623336830464959, -0.23164814039519538, 0.4367962620258331], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.857"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 180, "position": [0.6623336830464959, -0.23164814039519538, 0.4367962620258331], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "joint jump at waypoint 0, fraction 0.314"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": 45, "position": [0.6623336830464959, -0.23164814039519538, 0.4367962620258331], "ok": false, "plan_id": null, "issues": [{"severity": "error", "kind": "planning_error", "message": "unreachable Cartesian sample at waypoint 0, fraction 0.843"}]}
+AMP_TRANSFER {"stage": "preview", "move": "approach", "yaw": -45, "position": [0.6623336830464959, -0.23164814039519538, 0.4367962620258331], "ok": true, "plan_id": "7a71a78327fa", "issues": []}
+AMP_TRANSFER {"stage": "approach", "plan_id": "7a71a78327fa", "tcp": [0.6623343465132513, -0.23164757701849042, 0.43679818286115774, 3.062412485929042e-06, -0.38268099682467327, 0.9238805413332415, -2.3859173358586112e-06], "fingers": [0.035925496059661645, 0.03596059610158585], "held": null, "revision": 3}
+AMP_TRANSFER {"stage": "preview", "move": "align", "yaw": -30, "position": [0.6623343465132513, -0.23164757701849042, 0.43679818286115774], "ok": true, "plan_id": "31e789adbf13", "issues": []}
+AMP_TRANSFER {"stage": "align", "plan_id": "31e789adbf13", "tcp": [0.6623343462303192, -0.2316475772607761, 0.43679818202990245, 3.926016781297106e-13, -0.49995139596157595, 0.8660534635206256, -6.793023812624784e-13], "fingers": [0.035925496059661784, 0.03596059610158576], "held": null, "revision": 4}
+AMP_TRANSFER {"stage": "preview", "move": "align", "yaw": -15, "position": [0.6623343462303192, -0.2316475772607761, 0.43679818202990245], "ok": true, "plan_id": "f5eb439d0749", "issues": []}
+AMP_TRANSFER {"stage": "align", "plan_id": "f5eb439d0749", "tcp": [0.6623343462319143, -0.2316475772616504, 0.4367981820223826, 2.816553625066605e-13, -0.6087495537838922, 0.7933624523305297, -6.34046724057972e-13], "fingers": [0.03592549605966206, 0.035960596101585626], "held": null, "revision": 5}
+AMP_TRANSFER {"stage": "preview", "move": "align", "yaw": 0, "position": [0.6623343462319143, -0.2316475772616504, 0.4367981820223826], "ok": true, "plan_id": "bdf6acd95bb5", "issues": []}
+AMP_TRANSFER {"stage": "align", "plan_id": "bdf6acd95bb5", "tcp": [0.6623343462334422, -0.23164757726215432, 0.4367981820147868, 1.6506997728504856e-13, -0.7070648708729595, 0.7071486890162528, -6.934926472826562e-13], "fingers": [0.035925496059662, 0.035960596101585814], "held": null, "revision": 6}
+AMP_TRANSFER {"stage": "rejected_collision", "move": "descend", "yaw": 0, "contacts": [[{"link": "obj4", "obstacle": "right_finger", "clearance_m": null, "moveit_depth_m": 0.006591514169290373}], [{"link": "obj4", "obstacle": "right_finger", "clearance_m": null, "moveit_depth_m": 0.006585219841756456}, {"link": "link_2", "obstacle": "floor", "clearance_m": null, "moveit_depth_m": 0.015232567957276288}, {"link": "link_3", "obstacle": "floor", "clearance_m": null, "moveit_depth_m": 0.016727272532359005}, {"link": "link_2", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.11616821637022767}, {"link": "link_3", "obstacle": "table", "clearance_m": null, "moveit_depth_m": 0.010529224220253397}], [{"link": "obj4", "obstacle": "right_finger", "clearance_m": null, "moveit_depth_m": 0.006581962580022839}]]}
+Traceback (most recent call last):
+  File "<stdin>", line 374, in <module>
+  File "<stdin>", line 88, in run
+RuntimeError: sensor-driven transfer failed: Traceback (most recent call last):
+  File "<cell 1>", line 222, in <module>
+    print(json.dumps(transfer(ep, globals().get("target_color", "red"))), flush=True)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<cell 1>", line 139, in transfer
+    raise RuntimeError("No checked descent at the selected grasp pose")
+RuntimeError: No checked descent at the selected grasp pose
+

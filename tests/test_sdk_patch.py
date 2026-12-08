@@ -80,8 +80,8 @@ def episode_kernel(live):
                     bridge_call("POST", f"/s/{worker_token}/_episode/finish", {})
 
 
-def run(kernel, stage, code):
-    result = kernel.run(code, timeout_s=150)
+def run(kernel, stage, code, timeout_s=150):
+    result = kernel.run(code, timeout_s=timeout_s)
     if result.stdout:
         print(redact(DEFAULT.text(result.stdout.rstrip())), flush=True)
     if result.error or result.timed_out:
@@ -228,6 +228,12 @@ print(json.dumps({"ik": single, "ik_batch": batch, "check": check, "held_object"
 """
 
 LIVE_PREVIEW = """
+ep.home()
+ep.hold(0.5)
+print('FINGER after home', ep.observe()['robot']['gripper_fingers_m'])
+start = ep.fk()
+before = np.array(start["q"])
+pose = np.array(start["tcp_pose"])
 target_a, target_b = pose.copy(), pose.copy()
 target_a[2] += 0.012
 target_b[2] += 0.022
@@ -237,6 +243,7 @@ assert a["ok"] and b["ok"] and a["plan_id"] != b["plan_id"], (a.get("message"), 
 after_preview = np.array(ep.fk()["q"])
 assert np.max(np.abs(after_preview - before)) < 0.001
 done = ep.execute(a)
+print('FINGER after execute', done['observation']['robot']['gripper_fingers_m'])
 assert done["plan_id"] == a["plan_id"] and done["plan_id"] != b["plan_id"]
 assert done["last_chunk"] == done["observation"]["last_chunk"]
 assert len(done["dispatched"]) == 1
@@ -255,6 +262,7 @@ except HarnessError as exc:
 else:
     raise AssertionError("a preview from an earlier arm state was accepted")
 moved_back = ep.move_to(pose, 2)
+print('FINGER after move back', moved_back['observation']['robot']['gripper_fingers_m'])
 assert np.linalg.norm(np.array(moved_back["observation"]["robot"]["tcp_pose"][:3]) - pose[:3]) < 0.003
 print(json.dumps({"chosen_plan": a["plan_id"], "other_plan": b["plan_id"],
                   "matched_arm_samples": len(arm["positions"]), "q_before": before.tolist(),
@@ -263,8 +271,13 @@ print(json.dumps({"chosen_plan": a["plan_id"], "other_plan": b["plan_id"],
 """
 
 LIVE_GRIPPER = """
+print('FINGER before gripper', ep.observe()['robot']['gripper_fingers_m'])
 gripper_open = ep.gripper(False)["observation"]["robot"]
 gripper_closed = ep.gripper(True)["observation"]["robot"]
+print(json.dumps({"open_gap_m": gripper_open["gripper_gap_m"],
+                  "closed_gap_m": gripper_closed["gripper_gap_m"],
+                  "open_fingers_m": gripper_open["gripper_fingers_m"],
+                  "closed_fingers_m": gripper_closed["gripper_fingers_m"]}))
 assert gripper_open["gripper_gap_m"] - gripper_closed["gripper_gap_m"] > 0.03
 assert np.all(np.array(gripper_open["gripper_fingers_m"]) >
               np.array(gripper_closed["gripper_fingers_m"]) + 0.01)

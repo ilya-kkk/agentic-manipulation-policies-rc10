@@ -23,7 +23,7 @@ from urllib.parse import urlparse, parse_qs
 import numpy as np
 import rclpy
 from geometry_msgs.msg import Pose, PoseStamped
-from moveit_msgs.msg import AllowedCollisionEntry, AttachedCollisionObject, CollisionObject, DisplayTrajectory, PlanningScene, RobotTrajectory
+from moveit_msgs.msg import AllowedCollisionEntry, AttachedCollisionObject, CollisionObject, DisplayTrajectory, PlanningScene, PlanningSceneComponents, RobotTrajectory
 from moveit_msgs.srv import ApplyPlanningScene, GetPlanningScene
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.serialization import deserialize_message
@@ -486,7 +486,9 @@ class Bridge:
     def _capture_group(self, after_seq=None):
         from amp_ros_bridge.sensors import CaptureGroup, assemble_observation, select_capture_group
 
-        deadline = time.monotonic() + 8.0
+        # Same sync rules (shared stamp, calibration, TF, still joints). The
+        # simulator clock can fall behind for longer than 8 s after a move.
+        deadline = time.monotonic() + 20.0
         reason = "waiting for post-motion synchronized RGB-D"
         while time.monotonic() < deadline:
             with self.frame_lock:
@@ -622,14 +624,20 @@ class Bridge:
             acm.entry_values[j].enabled[i] = bool(allowed)
         diff = PlanningScene(is_diff=True, allowed_collision_matrix=acm)
         diff.robot_state.is_diff = True
-        result = self.robot.call(ApplyPlanningScene, "/apply_planning_scene", ApplyPlanningScene.Request(scene=diff))
-        if not result.success:
-            return False
+        self.robot.call(ApplyPlanningScene, "/apply_planning_scene", ApplyPlanningScene.Request(scene=diff))
+        # ApplyPlanningScene can report failure after the matrix is already updated.
+        # The readback is the permission that later motion is allowed to trust.
         actual = self.robot.call(GetPlanningScene, "/get_planning_scene", request).scene.allowed_collision_matrix
         positions = {name: index for index, name in enumerate(actual.entry_names)}
+
+        def enabled(left, right):
+            # A pair that is not in the matrix is checked, which is allowed=False.
+            if left not in positions or right not in positions:
+                return False
+            return bool(actual.entry_values[positions[left]].enabled[positions[right]])
+
         return all(
-            bool(actual.entry_values[positions[left]].enabled[positions[right]]) == bool(allowed)
-            and bool(actual.entry_values[positions[right]].enabled[positions[left]]) == bool(allowed)
+            enabled(left, right) == bool(allowed) and enabled(right, left) == bool(allowed)
             for left, right, allowed in pairs if "finger" in left or "finger" in right)
 
     @staticmethod
@@ -637,20 +645,40 @@ class Bridge:
         # The Apple scene mesh can extrude to the table even when its observed
         # points are suspended. Only the RGB-D point extent measures the lift.
         points = np.asarray(obj["points"], dtype=float)
-        lo, hi = (points.min(axis=0), points.max(axis=0)) if len(points) else obj["aabb"]
+        if len(points) >= 20:
+            # A few RGB-D outliers stretch the axis-aligned extent past the body
+            # the fingers actually close on. The outer 2% does not define the grasp.
+            lo = np.percentile(points, 2, axis=0)
+            hi = np.percentile(points, 98, axis=0)
+        elif len(points):
+            lo, hi = points.min(axis=0), points.max(axis=0)
+        else:
+            lo, hi = obj["aabb"]
         size = np.maximum(np.subtract(hi, lo), 0.006)
         center = (np.asarray(lo) + hi) / 2
         return {"id": obj["id"], "centroid": tuple(center), "size": tuple(size)}
 
     def _finger_samples(self, after):
-        deadline = time.monotonic() + 2.0
+        """Five distinct JointState stamps, the newest arrival still under 0.3 s.
+
+        Gazebo can republish one stamp and can step the sim clock backward.
+        Repeated stamps are one sample. Freshness follows arrival time, not the
+        highest stamp, or a clock step makes a live stream look stale.
+        """
+        deadline = time.monotonic() + 8.0
+        needed = (*ARM, *FINGERS)
         while time.monotonic() < deadline:
             with self.frame_lock:
-                recent = {row["stamp_ns"]: row for row in self.joint_arrivals
-                          if row["monotonic"] > after and all(n in row["position"] for n in (*ARM, *FINGERS))}
-            rows = sorted(recent.values(), key=lambda row: row["stamp_ns"])[-GRIP_WINDOW:]
-            if len(rows) == GRIP_WINDOW and time.monotonic() - rows[-1]["monotonic"] < 0.3:
-                return rows
+                recent = {}
+                for row in self.joint_arrivals:
+                    if row["monotonic"] <= after or any(name not in row["position"] for name in needed):
+                        continue
+                    previous = recent.get(row["stamp_ns"])
+                    if previous is None or row["monotonic"] >= previous["monotonic"]:
+                        recent[row["stamp_ns"]] = row
+            rows = sorted(recent.values(), key=lambda row: row["monotonic"])
+            if len(rows) >= GRIP_WINDOW and time.monotonic() - rows[-1]["monotonic"] < 0.3:
+                return rows[-GRIP_WINDOW:]
             time.sleep(0.02)
         raise RuntimeError("fresh finger telemetry unavailable")
 
@@ -707,21 +735,75 @@ class Bridge:
             pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z = w, qx, qy, qz
             return box(row.collision_id, row.box.size, pose, row.box.frame)
 
+        def canonical_pose(obj):
+            # MoveIt keeps the box on CollisionObject.pose and returns an identity
+            # primitive pose. A default message pose has a zero quaternion.
+            def rotation_of(pose):
+                quat = np.array([pose.orientation.x, pose.orientation.y,
+                                 pose.orientation.z, pose.orientation.w], dtype=float)
+                norm = np.linalg.norm(quat)
+                if norm < 1e-8:
+                    quat = np.array([0.0, 0.0, 0.0, 1.0])
+                    norm = 1.0
+                return Rotation.from_quat(quat / norm)
+
+            parent = rotation_of(obj.pose)
+            origin = np.array([obj.pose.position.x, obj.pose.position.y, obj.pose.position.z], dtype=float)
+            if not obj.primitive_poses:
+                return origin, parent
+            local_pose = obj.primitive_poses[0]
+            local = np.array([local_pose.position.x, local_pose.position.y, local_pose.position.z], dtype=float)
+            return origin + parent.apply(local), parent * rotation_of(local_pose)
+
+        def apply_verified(objects, changes, attached_id, world_id=None):
+            try:
+                self.robot.apply(objects=objects, attached=changes)
+            except RuntimeError as error:
+                if str(error) != "Planning scene update failed":
+                    raise
+                request = GetPlanningScene.Request(components=PlanningSceneComponents(
+                    components=(PlanningSceneComponents.WORLD_OBJECT_GEOMETRY |
+                                PlanningSceneComponents.ROBOT_STATE_ATTACHED_OBJECTS)))
+                scene = self.robot.call(GetPlanningScene, "/get_planning_scene", request).scene
+                world = {item.id for item in scene.world.collision_objects}
+                attached_now = {item.object.id: item for item in scene.robot_state.attached_collision_objects}
+                if attached_id is not None and attached_id in attached_now:
+                    actual = attached_now[attached_id]
+                    expected = changes[0].object
+                    same_size = (len(actual.object.primitives) == len(expected.primitives) == 1 and
+                                 np.allclose(actual.object.primitives[0].dimensions,
+                                             expected.primitives[0].dimensions, atol=1e-4, rtol=0))
+                    actual_position, actual_rotation = canonical_pose(actual.object)
+                    expected_position, expected_rotation = canonical_pose(expected)
+                    same_pose = (np.allclose(actual_position, expected_position, atol=0.005, rtol=0) and
+                                 (actual_rotation.inv() * expected_rotation).magnitude() < 0.02 and
+                                 actual.object.header.frame_id == expected.header.frame_id)
+                    if (actual.link_name == "tcp" and attached_id not in world and
+                            same_size and same_pose):
+                        return
+                if (attached_id is None and previous not in attached_now and
+                        (world_id is None or world_id in world)):
+                    return
+                raise
+
         try:
             if attached is not None:
                 obj = collision_box(attached)
-                self.robot.apply(
-                    objects=(CollisionObject(id=desired, operation=CollisionObject.REMOVE),),
-                    attached=(AttachedCollisionObject(link_name="tcp", object=obj,
-                              touch_links=["tcp", "tool0", "left_finger", "right_finger"]),))
+                # Attaching this id already removes its world copy. An extra REMOVE
+                # of an object that is not in the world makes ApplyPlanningScene
+                # return success=false after the attachment is in the scene.
+                apply_verified((),
+                               (AttachedCollisionObject(link_name="tcp", object=obj,
+                                touch_links=["tcp", "tool0", "left_finger", "right_finger"]),), desired)
                 self._seen_collision.discard(desired)
             else:
                 previous = self.attached_id
                 released = next((row for row in snapshot.observed_dynamic_geometry
                                  if row.collision_id == previous), None)
                 objects = () if released is None else (collision_box(released),)
-                self.robot.apply(objects=objects, attached=(AttachedCollisionObject(
-                    link_name="tcp", object=CollisionObject(id=previous, operation=CollisionObject.REMOVE)),))
+                apply_verified(objects, (AttachedCollisionObject(
+                    link_name="tcp", object=CollisionObject(id=previous, operation=CollisionObject.REMOVE)),),
+                    None, previous if released is not None else None)
                 if released is not None:
                     self._seen_collision.add(previous)
                 self._held_geometry = None
@@ -1189,6 +1271,11 @@ class Bridge:
         path = trajectory.joint_trajectory
         path.joint_names = list(ARM)
         velocity, acceleration = point_derivatives(times, rows)
+        # JointTrajectoryController requires a stopped final waypoint. The
+        # finite difference over the last sampling interval is not the
+        # endpoint derivative of the requested minjerk segment.
+        velocity[-1] = 0.0
+        acceleration[-1] = 0.0
         for index, (stamp, row) in enumerate(zip(times, rows)):
             sec, ns = divmod(int(round(float(stamp) * 1e9)), 10**9)
             path.points.append(JointTrajectoryPoint(
@@ -1676,7 +1763,26 @@ class Bridge:
             self._grasp_reference = None
         self._update_held()
 
+    def _drop_untracked_attachments(self):
+        """Remove MoveIt attachments this bridge is not holding.
+
+        A previous episode can leave a box on the TCP after the grasp state was
+        cleared. That box then collides with the cube during the next descent.
+        """
+        if self.attached_id is not None:
+            return
+        request = GetPlanningScene.Request(components=PlanningSceneComponents(
+            components=PlanningSceneComponents.ROBOT_STATE_ATTACHED_OBJECTS))
+        scene = self.robot.call(GetPlanningScene, "/get_planning_scene", request).scene
+        stale = tuple(AttachedCollisionObject(
+            link_name=item.link_name,
+            object=CollisionObject(id=item.object.id, operation=CollisionObject.REMOVE))
+            for item in scene.robot_state.attached_collision_objects)
+        if stale:
+            self.robot.apply(attached=stale)
+
     def home(self, duration=None):
+        self._drop_untracked_attachments()
         if not self._scenes_for().motion_allowed:
             raise RuntimeError(self._scenes_for().motion_block_reason)
         try:

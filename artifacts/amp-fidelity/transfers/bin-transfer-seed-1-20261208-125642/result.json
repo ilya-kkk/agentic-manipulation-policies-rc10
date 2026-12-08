@@ -1,0 +1,156 @@
+{
+  "trial_id": "bin-transfer-seed-1",
+  "scene_id": "bin-transfer",
+  "seed": 1,
+  "model_configuration": "amp1_basic / AMP-compatible / test-only SDK",
+  "runtime_status": "failed",
+  "termination_reason": "SDK transfer raised or timed out",
+  "agent_report": null,
+  "evaluation_result": "fail",
+  "measurements": {
+    "trial_started": true,
+    "reset_confirmed": true,
+    "reset_reason": "measured poses match the scene description",
+    "reset_commanded": true,
+    "reset_position_error_m": {
+      "cube_red": 0.00020242712950202524,
+      "cube_green": 0.00020754850521031987,
+      "cube_blue": 0.00023605616848315636
+    },
+    "reset_orientation_error_rad": {
+      "cube_red": 0.0,
+      "cube_green": 0.0,
+      "cube_blue": 0.0
+    },
+    "object_position_m": [
+      0.6167256706234563,
+      0.17821484348831118,
+      0.4739932651110834
+    ],
+    "object_orientation_xyzw": [
+      -7.956493860126041e-10,
+      -6.107359304151282e-10,
+      1.8428890035750808e-11,
+      1.0
+    ],
+    "tcp_position_m": [
+      0.6277037044651724,
+      0.1712021799057366,
+      0.49082326405955284
+    ],
+    "finger_gap_m": 0.056557311693390656,
+    "outside_m": 0.12512422341372087,
+    "in_container": false,
+    "still_held": false,
+    "thresholds": {
+      "max_outside_m": 0.005,
+      "still_held_tcp_distance_m": 0.04,
+      "pinch_gap_min_m": 0.015,
+      "pinch_gap_max_m": 0.055,
+      "reset_position_tolerance_m": 0.01,
+      "reset_orientation_tolerance_rad": 0.15,
+      "container_lo_m": [
+        0.535,
+        0.17500000000000002,
+        0.32
+      ],
+      "container_hi_m": [
+        0.745,
+        0.385,
+        0.37
+      ],
+      "cube_size_m": 0.04,
+      "success_rule": "every corner of the cube is inside the bin inner volume within max_outside_m, and the finger-gap measurement is not still_held"
+    },
+    "missing": []
+  },
+  "failure_categories": [
+    "not_in_container",
+    "runtime_incomplete"
+  ],
+  "artifact_references": [],
+  "evidence": {
+    "initial": {
+      "reset": {
+        "confirmed": true,
+        "reason": "measured poses match the scene description",
+        "commanded": true,
+        "position_error_m": {
+          "cube_red": 0.00020242712950202524,
+          "cube_green": 0.00020754850521031987,
+          "cube_blue": 0.00023605616848315636
+        },
+        "orientation_error_rad": {
+          "cube_red": 0.0,
+          "cube_green": 0.0,
+          "cube_blue": 0.0
+        }
+      },
+      "poses": {
+        "cube_red": {
+          "position": [
+            0.5900000000000503,
+            -0.23000000000005022,
+            0.3199985729944936
+          ],
+          "orientation": [
+            -1.336390126886119e-16,
+            -2.476641692875719e-17,
+            7.785537290965359e-16,
+            1.0
+          ]
+        },
+        "cube_green": {
+          "position": [
+            0.7,
+            -0.19,
+            0.31999656623885575
+          ],
+          "orientation": [
+            2.713698494574314e-18,
+            2.903481639441046e-18,
+            -1.5648424684529247e-18,
+            1.0
+          ]
+        },
+        "cube_blue": {
+          "position": [
+            0.79,
+            -0.3,
+            0.319986236608035
+          ],
+          "orientation": [
+            1.8361850252896753e-18,
+            3.038723290256048e-18,
+            -2.790993498847325e-18,
+            1.0
+          ]
+        }
+      }
+    },
+    "final": {
+      "outcome": {
+        "object_position_m": [
+          0.6167256706234563,
+          0.17821484348831118,
+          0.4739932651110834
+        ],
+        "object_orientation_xyzw": [
+          -7.956493860126041e-10,
+          -6.107359304151282e-10,
+          1.8428890035750808e-11,
+          1.0
+        ],
+        "tcp_position_m": [
+          0.6277037044651724,
+          0.1712021799057366,
+          0.49082326405955284
+        ],
+        "finger_gap_m": 0.056557311693390656
+      },
+      "settled_samples": 12,
+      "settled_s": 0.6
+    },
+    "object_displacement_m": 0.43711324060771883
+  }
+}

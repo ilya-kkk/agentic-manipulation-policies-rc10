@@ -6,7 +6,8 @@
       <collision><origin xyz="0 0 ${cz}"/><geometry><box size="${x} ${y} ${z}"/></geometry></collision>
     </link>
   </xacro:macro>
-  <xacro:boxlink name="tool0" x="0.036" y="0.10" z="0.035" cz="0.0175" mass="0.45"/>
+  <!-- The palm does not occupy the prismatic fingers' swept volume. -->
+  <xacro:boxlink name="tool0" x="0.036" y="0.001" z="0.035" cz="0.0175" mass="0.45"/>
   <xacro:fixed name="tool_mount" parent="flange" child="tool0" xyz="0 0 0"/>
   <xacro:macro name="finger" params="side sign">
     <xacro:boxlink name="${side}_finger" x="0.03" y="0.012" z="0.08" cz="0.04" mass="0.08"/>

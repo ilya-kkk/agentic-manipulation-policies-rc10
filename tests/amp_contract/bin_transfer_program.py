@@ -15,6 +15,14 @@ def transfer(ep, target_color="red"):
     def event(stage, **data):
         print("AMP_TRANSFER " + json.dumps({"stage": stage, **data}), flush=True)
 
+    # Publish the current cubes before moving. A blind joint-space home from
+    # above the table can sweep a cube off its start pose.
+    opened = ep.observe()
+    if opened["robot"].get("gripper_gap_m", 1) < 0.068:
+        ep.gripper(False)
+    # The Gazebo zero pose is singular for a long Cartesian approach.
+    ep.home()
+
     def geometry(color, *, container=False):
         obs = ep.observe()
         objects = []
@@ -53,12 +61,17 @@ def transfer(ep, target_color="red"):
             event("rejected_ik", move=stage, yaw=yaw, position=list(center))
             return None
         checks = ep.check_batch([sol["q"] for sol in solutions])
-        if not any(row.get("collision_free") for row in checks):
+        preview = ep.preview([waypoint(duration, pose)], interp="minjerk")
+        if (not preview.get("ok") and any(issue.get("kind") == "velocity"
+                                          for issue in preview.get("issues", []))):
+            minimum = preview.get("min_duration")
+            if minimum is not None and 0 < float(minimum) <= 30.0:
+                duration = max(duration, float(minimum) * 1.1)
+                preview = ep.preview([waypoint(duration, pose)], interp="minjerk")
+        if not preview.get("ok") and not any(row.get("collision_free") for row in checks):
             event("rejected_collision", move=stage, yaw=yaw, contacts=[
                 row.get("contacts") for row in checks
             ])
-            return None
-        preview = ep.preview([waypoint(duration, pose)], interp="minjerk")
         event("preview", move=stage, yaw=yaw, position=list(center),
               ok=preview.get("ok"), plan_id=preview.get("plan_id"),
               issues=preview.get("issues"))
@@ -73,7 +86,7 @@ def transfer(ep, target_color="red"):
         return obs
 
     cube_id, center, cube_lo, cube_hi = geometry(target_color)
-    bin_id, bin_center, _, bin_hi = geometry("green", container=True)
+    bin_id, bin_center, bin_lo, bin_hi = geometry("green", container=True)
     event("detections", cube=cube_id, cube_aabb=[cube_lo.tolist(), cube_hi.tolist()],
           bin=bin_id, bin_center=bin_center.tolist())
     obs = ep.observe()
@@ -99,13 +112,39 @@ def transfer(ep, target_color="red"):
         raise RuntimeError("No checked approach to the perceived cube")
 
     obs = dispatch(preview, "approach")
+
+    def turn(target):
+        """Face the cube before closing. A diagonal pinch slips during the carry."""
+        nonlocal yaw, obs
+        while abs(((target - yaw + 180) % 360) - 180) > 1e-6:
+            delta = ((target - yaw + 180) % 360) - 180
+            nxt = target if abs(delta) <= 15 else yaw + (15 if delta > 0 else -15)
+            here = np.array(obs["robot"]["tcp_pose"][:3], float)
+            aligned = choose_pose(here.tolist(), nxt, 3.0, seed=obs["robot"]["q"], stage="align")
+            if aligned is None:
+                return False
+            obs = dispatch(aligned, "align")
+            yaw = nxt
+        return True
+
+    faces = sorted((0, 90, -90, 180), key=lambda face: abs(((face - yaw + 180) % 360) - 180))
+    if not any(turn(face) for face in faces):
+        nearest = min(faces, key=lambda face: abs(((face - yaw + 180) % 360) - 180))
+        if abs(((nearest - yaw + 180) % 360) - 180) > 20:
+            raise RuntimeError("No checked face-aligned grasp orientation")
+
     preview = choose_pose(grasp, yaw, 3.0, seed=obs["robot"]["q"], stage="descend")
     if preview is None:
         raise RuntimeError("No checked descent at the selected grasp pose")
     dispatch(preview, "descend")
     ep.gripper(True)
     obs = ep.observe()
-    event("close", held=obs.get("held"), fingers=obs["robot"].get("gripper_fingers_m"))
+    cube = next((obj for obj in obs["objects"] if obj.get("id") == cube_id), None)
+    event("close", held=obs.get("held"), fingers=obs["robot"].get("gripper_fingers_m"),
+          cube_aabb=None if cube is None else cube.get("aabb"),
+          cube_size=None if cube is None else (
+              np.subtract(cube["aabb"][1], cube["aabb"][0]).round(4).tolist()
+              if cube.get("aabb") else None))
     if (obs.get("held") or {}).get("state") != "GRASP_CANDIDATE":
         raise RuntimeError("Measured close failed to establish a grasp candidate")
 
@@ -117,18 +156,59 @@ def transfer(ep, target_color="red"):
     if (obs.get("held") or {}).get("state") != "HOLDING_CONFIRMED":
         raise RuntimeError("A physical hold was not confirmed by the first lift")
 
-    positions = [
-        ("lift_clear", [grasp[0], grasp[1], carry_z], 3.5),
-        ("transfer", [bin_center[0], bin_center[1], carry_z], 7.0),
-        ("lower", [bin_center[0], bin_center[1], bin_hi[2] + 0.075], 3.0),
-    ]
-    for stage, position, duration in positions:
-        preview = choose_pose(position, yaw, duration, seed=obs["robot"]["q"], stage=stage)
-        if preview is None:
+    def carry(target, stage, duration):
+        """Checked Cartesian steps. A straight line across the table can leave the workspace."""
+        nonlocal obs
+        goal = np.asarray(target, float)
+        preview = choose_pose(goal, yaw, duration, seed=obs["robot"]["q"], stage=stage)
+        if preview is not None:
+            obs = dispatch(preview, stage)
+            return
+        current = np.array(obs["robot"]["tcp_pose"][:3], float)
+        moved = False
+        for _ in range(8):
+            remain = goal - current
+            distance = float(np.linalg.norm(remain))
+            if distance <= 0.03:
+                break
+            preview = None
+            for dist in (0.08, 0.05, 0.03):
+                if dist > distance + 1e-6:
+                    continue
+                step = current + remain / distance * dist
+                preview = choose_pose(step.tolist(), yaw, 3.0, seed=obs["robot"]["q"], stage=stage)
+                if preview is not None:
+                    break
+            if preview is None:
+                break
+            obs = dispatch(preview, stage)
+            if (obs.get("held") or {}).get("state") != "HOLDING_CONFIRMED":
+                raise RuntimeError(f"Lost the observed grasp during {stage}")
+            current = np.array(obs["robot"]["tcp_pose"][:3], float)
+            moved = True
+        if not moved and float(np.linalg.norm(goal - current)) > 0.03:
             raise RuntimeError(f"No checked path for {stage}")
-        obs = dispatch(preview, stage)
-        if (obs.get("held") or {}).get("state") != "HOLDING_CONFIRMED":
-            raise RuntimeError(f"Lost the observed grasp during {stage}")
+
+    def over_opening(point):
+        margin = 0.03
+        return (float(bin_lo[0]) + margin <= point[0] <= float(bin_hi[0]) - margin and
+                float(bin_lo[1]) + margin <= point[1] <= float(bin_hi[1]) - margin)
+
+    carry([grasp[0], grasp[1], carry_z], "lift_clear", 3.5)
+    if (obs.get("held") or {}).get("state") != "HOLDING_CONFIRMED":
+        raise RuntimeError("Lost the observed grasp during lift_clear")
+    carry([bin_center[0], bin_center[1], carry_z], "transfer", 7.0)
+    if (obs.get("held") or {}).get("state") != "HOLDING_CONFIRMED":
+        raise RuntimeError("Lost the observed grasp during transfer")
+    carried = np.array(obs["robot"]["tcp_pose"][:3], float)
+    if not over_opening(carried):
+        raise RuntimeError(
+            "Checked carry did not reach the bin opening: "
+            f"tcp={carried.round(3).tolist()} bin={np.asarray(bin_lo).round(3).tolist()}"
+            f"..{np.asarray(bin_hi).round(3).tolist()}")
+    carry([carried[0], carried[1], bin_hi[2] + 0.075], "lower", 3.0)
+    if (obs.get("held") or {}).get("state") != "HOLDING_CONFIRMED":
+        raise RuntimeError("Lost the observed grasp during lower")
 
     ep.gripper(False)
     ep.hold(1.0)
