@@ -78,6 +78,21 @@ class GripperTest(unittest.TestCase):
         self.assertEqual(manager.commanded, 0.0)
         self.assertAlmostEqual(manager.joint_sum, 0.0497)
 
+    def test_one_jaw_short_of_open_cannot_skip_dispatch(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.0)
+        observed = sample(CUBE, (.025, .018), obj=None, when=1)
+        self.assertFalse(manager.recognize_open(Context(), observed))
+        self.assertIsNone(manager.commanded)
+
+    def test_small_total_gap_does_not_prove_both_jaws_closed(self):
+        manager = GripperManager(scene_with_cube(), clock=lambda: 0.0)
+        context = Context()
+        manager.begin_close(context, None)
+        for i in range(5):
+            view = manager.ingest(context, sample(CUBE, (0., .006), obj=None, when=i))
+        self.assertEqual(view["state"], JAMMED)
+        self.assertIsNone(view["confirmed"])
+
     def test_open_recognition_does_not_bypass_release_tracking(self):
         manager = GripperManager(scene_with_cube(), clock=lambda: 0.0)
         context = Context()

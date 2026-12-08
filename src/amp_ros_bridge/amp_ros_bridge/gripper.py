@@ -21,7 +21,8 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .collision import between_fingers, finger_opening, pose_parts
-from .gripper_model import GAP_CLOSED, HELD_BELOW, OPEN_JOINT_SUM_M, STROKE_M, normalized_reading
+from .gripper_model import GAP_CLOSED, HELD_BELOW, FINGER_OPEN, STROKE_M, normalized_reading
+from .gripper_motion import endpoint_reached
 from .planning_scene import INTEGRATED, Box, MotionBlocked, OperationCancelled, SceneError
 
 GRIP_WINDOW = 5
@@ -176,8 +177,7 @@ class GripperManager:
             return False
         if not isinstance(sample, GripperSample):
             raise SceneError("gripper observations must be a GripperSample")
-        _gap, joint_sum = finger_opening(sample.fingers)
-        if joint_sum < OPEN_JOINT_SUM_M:
+        if not endpoint_reached(sample.fingers, FINGER_OPEN):
             return False
         self.begin_open(context)
         self.ingest(context, sample)
@@ -336,7 +336,7 @@ class GripperManager:
             self.finger_stall = False
             self.state = CLOSING
             return
-        if self.reading > HELD_BELOW:
+        if endpoint_reached(sample.fingers, 0.0):
             self.state = CLOSED_EMPTY
             self.finger_stall = False
             self.candidate = None
@@ -344,6 +344,12 @@ class GripperManager:
             self.scene.release_permissions("failed_grasp")
             if self.target_id:
                 self.scene.retire_candidate(self.target_id)
+            return
+        if self.reading > HELD_BELOW:
+            # A small summed gap is not proof that both jaws reached the stop.
+            self.finger_stall = True
+            self.state = JAMMED
+            self._release_grasp_permissions("incomplete_empty_close")
             return
         if self.reading < 0.15:
             self.state = ERROR
@@ -367,7 +373,7 @@ class GripperManager:
         if self.state == RELEASED:
             return
         self.state = OPENING
-        opened = (self.joint_sum or 0) >= OPEN_JOINT_SUM_M
+        opened = endpoint_reached(sample.fingers, FINGER_OPEN)
         obj = self._find(sample, self.target_id) if self.target_id else None
         if opened and obj is None and (self.attachment or self.candidate or self.uncertain_release):
             self._uncertain_open()

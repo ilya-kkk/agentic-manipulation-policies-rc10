@@ -12,6 +12,7 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.serialization import serialize_message, deserialize_message
 from control_msgs.action import FollowJointTrajectory
+from control_msgs.msg import JointTolerance
 from moveit_msgs.msg import (CollisionObject, Constraints, JointConstraint, PlanningScene, PlanningSceneComponents,
                              RobotState, RobotTrajectory, AttachedCollisionObject)
 from moveit_msgs.srv import (ApplyPlanningScene, GetMotionPlan, GetPlanningScene, GetPositionFK, GetPositionIK,
@@ -356,7 +357,8 @@ class RC10(Node):
     def execute_plan(self, plan):
         return self._execute_plan(plan)
 
-    def _execute_plan(self, plan, *, validate_snapshot=None, dispatch_guard=None):
+    def _execute_plan(self, plan, *, validate_snapshot=None, dispatch_guard=None,
+                      goal_position_tolerance=None):
         """Only an internally supplied full-path validator enables an octomap recapture.
 
         Accept a new map *before* validating a frozen scene. An octomap-only
@@ -372,9 +374,18 @@ class RC10(Node):
             path = trajectory.joint_trajectory
             state = self.get_robot_state()
             js = state.joint_state
-            if not path.points or any(abs(js.position[js.name.index(n)]-p)>.01 for n,p in
-                                      zip(path.joint_names,path.points[0].positions)):
-                raise ValueError('Start state has changed')
+            gripper_path = set(path.joint_names) == set(COMMAND_JOINTS)
+            start_tolerance = .001 if gripper_path else .01
+            def check_start(sample):
+                if not path.points or any(
+                        abs(sample.position[sample.name.index(n)]-p) > start_tolerance
+                        for n,p in zip(path.joint_names,path.points[0].positions)):
+                    raise ValueError('Start state has changed')
+            check_start(js)
+            if goal_position_tolerance is not None and (
+                    not gripper_path or not math.isfinite(goal_position_tolerance)
+                    or not 0 < goal_position_tolerance < FINGER_OPEN):
+                raise ValueError('Invalid gripper goal position tolerance')
             self._require_fresh(plan, js, before_snapshot=validate_snapshot is not None)
             self.validate_path(trajectory, state)
             action = self.actions['arm' if set(path.joint_names)==set(ARM) else 'gripper']
@@ -398,6 +409,7 @@ class RC10(Node):
                     # This is the dispatch freshness read. Robot drift is fatal.
                     # Only an octomap revision can start another private check.
                     current_state = self.get_robot_state()
+                    check_start(current_state.joint_state)
                     current = self._scene_key()
                     if dispatch_guard is not None:
                         dispatch_guard()
@@ -413,13 +425,18 @@ class RC10(Node):
                     if not octomap_only or attempt + 1 == PRIVATE_VALIDATION_ATTEMPTS:
                         raise ValueError('Scene changed since planning: ' + ','.join(changed))
             else:
-                self._require_fresh(checked, self.get_robot_state().joint_state)
+                current_state = self.get_robot_state()
+                check_start(current_state.joint_state)
+                self._require_fresh(checked, current_state.joint_state)
             if time.monotonic() > self._deadline(plan):
                 raise ValueError('Plan expired before dispatch')
             if dispatch_guard is not None:
                 dispatch_guard()
             self._record_goal(path)
             goal = FollowJointTrajectory.Goal(trajectory=path)
+            if goal_position_tolerance is not None:
+                goal.goal_tolerance = [JointTolerance(name=n, position=float(goal_position_tolerance))
+                                       for n in path.joint_names]
         # follow() waits. Holding guard across that wait would block cancel().
         self._goals.follow(lambda: action.send_goal_async(goal))
         if validate_snapshot is not None:

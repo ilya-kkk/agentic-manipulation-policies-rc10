@@ -51,7 +51,9 @@ gripper_controller:
     constraints:
       goal_time: 2.0
       stopped_velocity_tolerance: 0.01
+      # Empty positioning must reach both jaw targets. The bridge explicitly
+      # supplies a separate bounded tolerance for a measured contact close.
       pgc_finger:
-        goal: 0.025
+        goal: 0.001
       pgc_finger_mimic:
-        goal: 0.025
+        goal: 0.001

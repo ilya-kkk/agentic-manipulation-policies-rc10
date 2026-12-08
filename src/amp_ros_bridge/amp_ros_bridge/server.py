@@ -46,6 +46,7 @@ from .gripper import (
     LIFT_CLEAR_M, OPEN_JOINT_SUM_M, GripperManager, GripperSample,
 )
 from .gripper_backend import SimGripperBackend
+from .gripper_motion import CONTACT_TOLERANCE_M, POSITION_TOLERANCE_M, endpoint_reached, span_single_point
 from .gripper_model import (
     CLOSED_EMPTY_READING, DEFAULT_FORCE_N, FINGER_VELOCITY_M_S, HELD_BELOW, PAD_LINKS, STROKE_M, normalized_reading,
 )
@@ -1842,7 +1843,7 @@ class Bridge:
         return {"ok": True, "plan_id": plan_id, "reused": False, "revalidated": revalidated,
                 "dispatched": dispatched, "message": self.last["message"], "observation": self.observe()}
 
-    def _execute_checked(self, plan, epoch, contact=None):
+    def _execute_checked(self, plan, epoch, contact=None, *, goal_position_tolerance=None):
         def cancellation_guard():
             if self.motion_epoch != epoch:
                 raise RuntimeError("cancelled")
@@ -1861,7 +1862,8 @@ class Bridge:
                 stamps, samples = controller_samples(trajectory, ARM)
                 rows = [[*r, *(measured[n] for n in FINGERS)] for r in samples]
             elif set(names) == set(COMMAND_JOINTS) and len(names) == len(COMMAND_JOINTS):
-                stamps, samples = controller_samples(trajectory, FINGERS)
+                stamps, samples = controller_samples(
+                    trajectory, FINGERS, step=.001, limits=(FINGER_VELOCITY_M_S,))
                 rows = [[*(measured[n] for n in ARM), *r] for r in samples]
             else:
                 raise ValueError("unsupported controller joints in saved trajectory")
@@ -1888,7 +1890,10 @@ class Bridge:
                 carried.validate(stamps, rows)
             guard()
 
-        return self.robot._execute_plan(plan, validate_snapshot=verify, dispatch_guard=cancellation_guard)
+        options = {} if goal_position_tolerance is None else {
+            "goal_position_tolerance": goal_position_tolerance}
+        return self.robot._execute_plan(
+            plan, validate_snapshot=verify, dispatch_guard=cancellation_guard, **options)
 
     def _dispatch(self, plan, epoch, contact=None):
         """Run the checked joint trajectory.
@@ -1940,30 +1945,19 @@ class Bridge:
     def _charge_plan(self, plan):
         self._budget(self._trajectory_duration(plan))
 
-    def _span_gripper_motion(self, plan, measured):
-        """Give a MoveIt gripper point a real travel time.
-
-        The gripper plan is often one sample at t=0. The controller then accepts
-        the goal on the 25 mm tolerance while only one jaw has moved.
-        """
+    def _span_gripper_motion(self, plan):
+        """Normalize an implicit single jaw knot before final path validation."""
         trajectory = deserialize_message(plan.payload, RobotTrajectory)
-        path = trajectory.joint_trajectory
-        if not path.points:
+        try:
+            changed = span_single_point(
+                trajectory.joint_trajectory, dict(plan.start), JointTrajectoryPoint)
+            controller_samples(trajectory, FINGERS, step=.001,
+                               limits=(FINGER_VELOCITY_M_S,))
+        except Exception:
+            self.robot.pending = None
+            raise
+        if not changed:
             return plan
-        last = path.points[-1]
-        duration = last.time_from_start.sec + last.time_from_start.nanosec * 1e-9
-        if duration >= 0.05:
-            return plan
-        start_positions = [float(measured[name]) for name in path.joint_names]
-        travel = max(abs(a - b) for a, b in zip(start_positions, last.positions))
-        if travel < 1e-4:
-            return plan
-        seconds = max(travel / FINGER_VELOCITY_M_S, 0.2)
-        start = JointTrajectoryPoint(positions=start_positions)
-        whole = int(seconds)
-        last.time_from_start.sec = whole
-        last.time_from_start.nanosec = int(round((seconds - whole) * 1_000_000_000))
-        path.points = [start, last]
         updated = replace(plan, payload=serialize_message(trajectory))
         self.robot.pending = updated
         return updated
@@ -2018,12 +2012,17 @@ class Bridge:
                 raise RuntimeError("cancelled")
             _, measured = self.q()
             measured_fingers = tuple(measured[name] for name in FINGERS)
-            if not closed:
+            if not closed and endpoint_reached(measured_fingers, OPEN):
+                # An already-open fast path must be based on fresh measurements,
+                # not a summed aperture or a re-timestamped cached JointState.
+                open_rows = self._finger_samples(time.monotonic())
+                measured = open_rows[-1]["position"]
+                measured_fingers = tuple(measured[name] for name in FINGERS)
                 tcp = tuple(self.geometry.query(measured, ARM)["tcp_pose"])
-                already_open = manager.recognize_open(
-                    operation,
-                    GripperSample(time.monotonic(), measured_fingers, tcp),
-                )
+                already_open = all(endpoint_reached(
+                    (row["position"][name] for name in FINGERS), OPEN) for row in open_rows)
+                already_open = already_open and manager.recognize_open(
+                    operation, GripperSample(open_rows[-1]["monotonic"], measured_fingers, tcp))
                 if already_open:
                     self.gripper_command = 0.0
                     self.gripper_backend.set_position(OPEN)
@@ -2066,8 +2065,10 @@ class Bridge:
                 contact_target if closed and selected is not None else (0.0 if closed else OPEN))
             self.gripper_backend.set_force(DEFAULT_FORCE_N)
             self.gripper_backend.set_speed(FINGER_VELOCITY_M_S)
+            positional = not closed or selected is None
+            goal_tolerance = POSITION_TOLERANCE_M if positional else CONTACT_TOLERANCE_M
             plan = self._span_gripper_motion(
-                self.robot.plan_joints(dict.fromkeys(COMMAND_JOINTS, target)), measured)
+                self.robot.plan_joints(dict.fromkeys(COMMAND_JOINTS, target)))
             trajectory_duration = self._trajectory_duration(plan)
             effective_duration = max(duration or 0.0, trajectory_duration)
             self._budget(effective_duration)
@@ -2075,14 +2076,17 @@ class Bridge:
                 raise RuntimeError("cancelled")
             self.gripper_command = float(closed)
             started = time.monotonic()
-            self._execute_checked(plan, epoch)
+            self.recorder.diagnostic("phases", event="gripper_goal", target_m=target,
+                                     position_tolerance_m=goal_tolerance, positional=positional,
+                                     planned_duration_s=trajectory_duration)
+            self._execute_checked(plan, epoch, goal_position_tolerance=goal_tolerance)
             self._settle_window(effective_duration, started, operation, epoch)
             rows = self._finger_samples(time.monotonic())
             self._invalidate_perception("gripper moved")
             wanted = (manager.target_id,) if manager.target_id else ()
             if not closed and self._held_geometry is not None:
                 pos = rows[-1]["position"]
-                if sum(pos[n] for n in FINGERS) >= OPEN_JOINT_SUM_M:
+                if endpoint_reached((pos[n] for n in FINGERS), OPEN):
                     tcp = self.geometry.query(pos, ARM)["tcp_pose"]
                     self._spatial().release_estimate(self._held_geometry, self._tcp_matrix(tcp))
             objects = self.refresh(wanted=wanted)
@@ -2108,6 +2112,17 @@ class Bridge:
                 pos.get(MASTER_JOINT), pos.get(FINGERS[1]),
                 (effort.get(MASTER_JOINT), effort.get(FINGERS[1])) if effort else None,
                 manager.state)
+            if positional and not all(endpoint_reached(
+                    (row["position"][name] for name in FINGERS), target) for row in rows):
+                raise ValueError(
+                    f"gripper endpoint not reached: target={target:.4f} m, "
+                    f"measured={[pos[n] for n in FINGERS]}, tolerance={POSITION_TOLERANCE_M} m")
+            if not closed and manager.state not in ("OPEN", "RELEASED"):
+                raise ValueError(f"open not confirmed: {manager.state}")
+            if closed and manager.state in ("CLOSING", "ERROR", "UNKNOWN"):
+                raise ValueError(f"close not settled: {manager.state}")
+            if closed and positional and manager.state != CLOSED_EMPTY:
+                raise ValueError(f"empty close not confirmed: {manager.state}")
         except Exception:
             self._invalidate_perception("gripper operation interrupted")
             if self.episodes.current(operation):
@@ -2121,10 +2136,14 @@ class Bridge:
         finally:
             if manage_activity and self.motion_epoch == epoch:
                 self.activity = "idle"
-        self.last = {"kind": "gripper", "status": "done", "n_steps": 1,
-                     "message": "closed" if closed else "opened"}
-        return {"ok": True, "message": self.last["message"], "observation": self.observe(),
-                "duration": effective_duration, "trajectory_duration": trajectory_duration}
+        message = "closed" if closed else "opened"
+        if closed and manager.state not in (CLOSED_EMPTY, GRASP_CANDIDATE, HOLDING_CONFIRMED):
+            # A completed close command is not evidence that a grasp succeeded.
+            message = f"close finished: {manager.state}"
+        self.last = {"kind": "gripper", "status": "done", "n_steps": 1, "message": message}
+        return {"ok": True, "message": message, "grasp_state": manager.state,
+                "observation": self.observe(), "duration": effective_duration,
+                "trajectory_duration": trajectory_duration}
 
     def _grasp_target(self):
         """Lease finger contact only for an observed object inside the open pads."""
