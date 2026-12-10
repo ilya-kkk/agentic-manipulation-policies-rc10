@@ -11,6 +11,30 @@ import numpy as np
 from robolab_harness.geometry import top_down, waypoint
 
 
+def top_down_contact_height(lo, hi, table_z):
+    """Test-authored top-down pinch, using observed bounds and modeled PGC.
+
+    TCP is near the distal pad center. For top_down, tool -Z points
+    upwards. The closest non-contact carriage face is 12.72 mm above
+    TCP; the pad extends 10.005 mm below TCP and 12.425 mm above it.
+    Keep the object top below the carriage, while the observed center
+    remains inside the contact window. Do not waive collisions.
+    """
+    lo, hi = np.asarray(lo, float), np.asarray(hi, float)
+    if (lo.shape != (3,) or hi.shape != (3,)
+            or not np.isfinite(np.r_[lo, hi, table_z]).all()
+            or np.any(hi <= lo)):
+        raise ValueError("invalid observed bounds for test pinch")
+    center_z = (lo[2] + hi[2]) / 2
+    clearance = .001
+    lower = max(center_z, hi[2] - .01272 + clearance,
+                float(table_z) + .010005 + clearance)
+    upper = center_z + .010005 - .0005
+    if lower > upper:
+        raise ValueError(f"no top-down pad-only pinch height: {lower:.6f} > {upper:.6f}")
+    return float(lower)
+
+
 def transfer(ep, target_color="red"):
     def event(stage, **data):
         print("AMP_TRANSFER " + json.dumps({"stage": stage, **data}), flush=True)
@@ -49,6 +73,7 @@ def transfer(ep, target_color="red"):
         if not objects:
             raise RuntimeError(f"No {color} {'bin' if container else 'cube'} in the perception pass")
         _, obj, lo, hi = max(objects, key=lambda row: row[0])
+        full_lo, full_hi = lo.copy(), hi.copy()
         if not container:
             raw = ep.object_points(obj["id"])
             points = np.asarray(raw[0] if isinstance(raw, tuple) else raw, dtype=float)[:, :3]
@@ -57,7 +82,7 @@ def transfer(ep, target_color="red"):
                 # Symmetric observed quantiles preserve the cube centre without
                 # using evaluator poses or a known scene coordinate.
                 lo, hi = np.percentile(points, [2, 98], axis=0)
-        return obj["id"], (lo + hi) / 2, lo, hi
+        return obj["id"], (lo + hi) / 2, lo, hi, full_lo, full_hi
 
     def accurate_solutions(ik):
         # amp.planning.ik POS_TOL_MM and ROT_TOL_DEG at the pinned revision.
@@ -99,18 +124,17 @@ def transfer(ep, target_color="red"):
               revision=obs.get("perception_seq"))
         return obs
 
-    cube_id, center, cube_lo, cube_hi = geometry(target_color)
-    bin_id, bin_center, bin_lo, bin_hi = geometry("green", container=True)
+    cube_id, center, cube_lo, cube_hi, full_lo, full_hi = geometry(target_color)
+    bin_id, bin_center, bin_lo, bin_hi, _, _ = geometry("green", container=True)
     event("detections", cube=cube_id, cube_aabb=[cube_lo.tolist(), cube_hi.tolist()],
           bin=bin_id, bin_center=bin_center.tolist())
     obs = ep.observe()
     if obs["robot"].get("gripper_gap_m", 0) < 0.048:
         raise RuntimeError("open aperture changed before first task motion")
     grasp = center.copy()
-    # The pad extends below the TCP. Preserve table clearance while pinching
-    # the upper half of the perceived cube.
-    # TCP is the center of the PGC contact patch, which extends about 11 mm below it.
-    grasp[2] = max(float(center[2]), float(cube_lo[2]) + 0.016)
+    grasp[2] = top_down_contact_height(full_lo, full_hi, obs["table_z"])
+    event("pinch_height", view="initial", observed_aabb=[full_lo.tolist(), full_hi.tolist()],
+          tcp_z=grasp[2], carriage_clearance_m=grasp[2]+.01272-full_hi[2])
     hover = grasp + [0.0, 0.0, 0.10]
     carry_z = max(grasp[2] + 0.15, bin_hi[2] + 0.12)
 
@@ -151,11 +175,25 @@ def transfer(ep, target_color="red"):
     # Re-estimate after the wrist camera has reached the hover. The initial
     # distant view can contain asymmetric edge samples; this is a fresh RGB-D
     # measurement, not an evaluator coordinate or a hidden motion correction.
-    refreshed_id, refreshed, refreshed_lo, _refreshed_hi = geometry(target_color)
+    refreshed_id, refreshed, refreshed_lo, _refreshed_hi, full_lo, full_hi = geometry(target_color)
     if refreshed_id != cube_id:
         raise RuntimeError("target identity changed between approach and descent")
     grasp = refreshed
-    grasp[2] = max(float(refreshed[2]), float(refreshed_lo[2]) + 0.016)
+    grasp[2] = top_down_contact_height(full_lo, full_hi, ep.observe()["table_z"])
+    event("pinch_height", view="hover", observed_aabb=[full_lo.tolist(), full_hi.tolist()],
+          tcp_z=grasp[2], carriage_clearance_m=grasp[2]+.01272-full_hi[2])
+
+    # Preflight the proposed descent AND contact phase on a private snapshot.
+    # The separate-action trial still executes the descent and close separately.
+    # This preview grants no live permissions and does not dispatch anything.
+    contact_probe = ep.preview([
+        waypoint(3.0, top_down(grasp, yaw), gripper=0),
+        waypoint(4.5, top_down(grasp, yaw), gripper=1),
+    ], interp="minjerk")
+    event("contact_probe", **{k: contact_probe.get(k) for k in
+                             ("ok", "plan_id", "issues", "diagnostics")})
+    if not contact_probe.get("ok"):
+        raise RuntimeError("pad-only contact preview refused at observed pinch height")
 
     preview = choose_pose(grasp, yaw, 3.0, seed=obs["robot"]["q"], stage="descend")
     if preview is None:
