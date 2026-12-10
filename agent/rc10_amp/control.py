@@ -158,13 +158,14 @@ class Task:
         self.configuration = None
         self.trial = {}
 
-    def add(self, kind, source, status, summary, detail=None):
+    def add(self, kind, source, status, summary, detail=None, stamp=None):
         global SEQ
         SEQ += 1
+        when = stamp if isinstance(stamp, (int, float)) and math.isfinite(stamp) else time.time()
         event = {
-            "id": SEQ, "t": time.time(), "task": self.id, "type": kind,
+            "id": SEQ, "t": when, "task": self.id, "type": kind,
             "source": source, "status": status, "summary": clip(summary, 400),
-            "detail": clip(detail or {}, 8000),
+            "detail": clip(detail or {}, 16000),
         }
         self.events.append(event)
         if len(self.events) > 4000:
@@ -223,11 +224,30 @@ def apply_trace(task, obj):
                                                   "cache_read_tokens", "cost_usd", "latency_s")}
     elif kind == "agent.llm.response":
         tools = []
+        texts = []
+        thinkings = []
         for block in data.get("content") or []:
-            if isinstance(block, dict) and block.get("type") == "tool_use":
+            if not isinstance(block, dict):
+                continue
+            btype = block.get("type")
+            if btype == "tool_use":
                 tools.append(block.get("name"))
+            elif btype == "text":
+                txt = (block.get("text") or "").strip()
+                if txt:
+                    texts.append(txt)
+            elif btype == "thinking":
+                th = (block.get("thinking") or "").strip()
+                if th and th != "[reasoning elided]":
+                    thinkings.append(th)
         summary = "model response" + (f": {', '.join(tools)}" if tools else "")
-        detail = {"stop_reason": data.get("stop_reason"), "tools": tools, "turn": data.get("turn")}
+        detail = {
+            "stop_reason": data.get("stop_reason"),
+            "tools": tools,
+            "turn": data.get("turn"),
+            "text": clip("\n\n".join(texts), 12000) if texts else "",
+            "thinking": clip("\n\n".join(thinkings), 16000) if thinkings else "",
+        }
     elif kind == "agent.llm.retry":
         if data.get("cost_usd") is not None:
             task.cost = round((task.cost or 0) + float(data["cost_usd"]), 6)
@@ -240,25 +260,45 @@ def apply_trace(task, obj):
         detail = {"error": clip(str(data.get("error") or ""), 500)}
     elif kind == "agent.tool.call":
         task.tool_calls += 1
-        code = ((data.get("input") or {}).get("code") or "")
+        inp = data.get("input") if isinstance(data.get("input"), dict) else {}
+        code = inp.get("code") or ""
         summary = f"tool {data.get('name')}"
-        detail = {"name": data.get("name"), "code": clip(code, 8000)}
+        detail = {
+            "turn": data.get("turn"),
+            "call_id": data.get("id"),
+            "name": data.get("name"),
+            "code": clip(code, 12000),
+            "input": clip({k: v for k, v in inp.items() if k != "code"}, 4000) if not code else {},
+        }
         if any(token in code for token in ("ep.observe", "ep.rgb", "ep.objects", "ep.cloud", "ep.annotate", "ep.views")):
             task.status = "observing"
     elif kind == "agent.tool.result":
         images = []
+        shown_list = []
         for shown in data.get("shown") or []:
             if isinstance(shown, dict) and shown.get("path"):
                 images.append(shown["path"])
+                shown_list.append({
+                    "path": shown["path"],
+                    "caption": shown.get("caption"),
+                    "w": shown.get("w"),
+                    "h": shown.get("h"),
+                })
         summary = f"tool result {data.get('name')}"
         if data.get("is_error"):
             summary += " failed"
             status = "error"
         detail = {
-            "name": data.get("name"), "error": data.get("error"),
-            "stdout": clip(data.get("stdout") or "", 4000),
-            "stderr": clip(data.get("stderr") or "", 2000),
-            "images": images, "duration_s": data.get("duration_s"),
+            "turn": data.get("turn"),
+            "call_id": data.get("id"),
+            "name": data.get("name"),
+            "is_error": bool(data.get("is_error")),
+            "error": data.get("error"),
+            "stdout": clip(data.get("stdout") or "", 8000),
+            "stderr": clip(data.get("stderr") or "", 4000),
+            "images": images,
+            "shown": shown_list,
+            "duration_s": data.get("duration_s"),
         }
     elif kind == "kernel.exec.begin":
         code = data.get("code") or ""
@@ -295,18 +335,30 @@ def apply_trace(task, obj):
     elif kind == "harness.amp1_basic.plan":
         task.status = "planning"
         summary = f"plan {data.get('call')} {'ok' if data.get('ok') else 'rejected'}"
-        detail = {"message": data.get("message"), "ok": data.get("ok"), "errors": data.get("errors")}
+        detail = {
+            "call": data.get("call"), "message": data.get("message"),
+            "ok": data.get("ok"), "errors": data.get("errors"),
+            "duration": data.get("duration"), "dur_s": data.get("dur_s"),
+        }
         if data.get("ok") is False:
             status = "error"
     elif kind == "harness.amp1_basic.execute":
         task.status = "executing" if data.get("ok") else task.status
         summary = f"motion {data.get('call')}: {data.get('message')}"
-        detail = {"ok": data.get("ok"), "message": data.get("message"), "call": data.get("call")}
+        detail = {
+            "ok": data.get("ok"), "message": data.get("message"),
+            "call": data.get("call"), "duration": data.get("duration"),
+            "dur_s": data.get("dur_s"), "args": clip(data.get("args") or {}, 1000),
+        }
         if data.get("ok") is False:
             status = "error"
     elif kind in ("harness.amp1_basic.look", "harness.amp1_basic.perceive", "agent.storyboard"):
         summary = kind.rsplit(".", 1)[-1]
-        detail = {"call": data.get("call")}
+        detail = {
+            "call": data.get("call"), "args": clip(data.get("args") or {}, 500),
+            "objects": data.get("objects"), "shape": data.get("shape"),
+            "cams": data.get("cams"), "step": data.get("step"), "dur_s": data.get("dur_s"),
+        }
         task.status = "observing"
     elif kind == "agent.limit":
         task.limit = detail = clip(data, 8000)
@@ -333,7 +385,7 @@ def apply_trace(task, obj):
             return
         summary = kind
         detail = {}
-    task.add(kind, source, status, summary, detail)
+    task.add(kind, source, status, summary, detail, stamp=obj.get("t"))
 
 
 def watch(task):

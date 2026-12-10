@@ -3,118 +3,260 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RC10 lab</title>
-  <link rel="stylesheet" href="/style.css?v=8">
+  <title>RC10 Studio · Agent Harness</title>
+  <link rel="stylesheet" href="/style.css?v=21">
 </head>
 <body>
   <header id="status">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <strong>RC10</strong>
+    </div>
     <span id="svc" class="pill bad">offline</span>
     <span id="phase" class="pill">Idle</span>
     <span id="episode" class="pill" data-state="unknown">Episode N/A</span>
     <span id="evaluation" class="pill eval pending" data-result="not_evaluated">not_evaluated</span>
-    <span id="model">model N/A</span>
-    <span id="elapsed">time N/A</span>
-    <span id="llm">llm N/A</span>
-    <span id="tools">tools N/A</span>
-    <span id="tokens">tokens N/A</span>
-    <span id="cost">cost N/A</span>
-    <span id="motions">moves N/A</span>
-    <span id="fps">3D N/A</span>
-    <span id="tcp">TCP N/A</span>
-    <span class="grow"></span>
-    <button type="button" id="show-live" class="on">Live</button>
-    <button type="button" id="show-history">History</button>
-  </header>
-  <main>
-    <div id="cams">
-      <figure data-cam="wrist"><img alt="Wrist"><figcaption><b>Wrist</b><i></i><button type="button" data-depth>Depth</button></figcaption></figure>
-      <figure data-cam="j1_mount"><img alt="J1 Mount"><figcaption><b>J1 Mount</b><i></i><button type="button" data-depth>Depth</button></figcaption></figure>
-      <figure data-cam="scene"><img alt="Scene"><figcaption><b>Scene</b><i></i><button type="button" data-depth>Depth</button></figcaption></figure>
+
+    <div class="telemetry-strip">
+      <span id="model" class="stat-chip">model N/A</span>
+      <span id="elapsed" class="stat-chip">time N/A</span>
+      <span id="motions" class="stat-chip">moves N/A</span>
+      <span id="llm" class="stat-chip">llm N/A</span>
+      <span id="tools" class="stat-chip">tools N/A</span>
+      <span id="tokens" class="stat-chip">tokens N/A</span>
+      <span id="cost" class="stat-chip">cost N/A</span>
+      <span id="fps" class="stat-chip subtle">3D N/A</span>
+      <span id="tcp" class="stat-chip subtle">TCP N/A</span>
     </div>
-    <div id="split" title="Resize cameras"></div>
+
+    <span class="grow"></span>
+
+    <button type="button" id="stop" class="stop-pill" data-action="episode-cancel" title="Cancel the active episode">Stop episode</button>
+    <nav class="mode-nav" aria-label="View mode">
+      <button type="button" id="show-live" class="on">Live</button>
+      <button type="button" id="show-history">History</button>
+    </nav>
+  </header>
+
+  <main id="workspace">
+    <div id="cams">
+      <div class="pane-head">
+        <span class="pane-title">Cameras</span>
+        <span class="pane-hint">Click to zoom</span>
+      </div>
+      <figure data-cam="wrist">
+        <img alt="Wrist">
+        <figcaption><b>Wrist</b><i></i><button type="button" data-depth>Depth</button></figcaption>
+      </figure>
+      <figure data-cam="j1_mount">
+        <img alt="J1 Mount">
+        <figcaption><b>J1 Mount</b><i></i><button type="button" data-depth>Depth</button></figcaption>
+      </figure>
+      <figure data-cam="scene">
+        <img alt="Scene">
+        <figcaption><b>Scene</b><i></i><button type="button" data-depth>Depth</button></figcaption>
+      </figure>
+    </div>
+
+    <div id="split" class="splitter" title="Изменить ширину колонки камер"></div>
+
     <section id="stage">
       <div id="view">
         <div id="view-note">Кубы двигаются как в симуляции. Стол и ящик стоят на месте.</div>
         <div id="view-tools">
-          <button type="button" id="reset" title="Reset view">Reset</button>
-          <button type="button" id="full" title="Fullscreen">Full</button>
-          <button type="button" id="cloud" title="Perception cloud">Cloud</button>
-          <button type="button" id="frusta" title="Camera axes">Cams</button>
+          <button type="button" id="reset" title="Сбросить ракурс">Reset</button>
+          <button type="button" id="full" title="На весь экран">Full</button>
+          <button type="button" id="cloud" title="Облако точек perception">Cloud</button>
+          <button type="button" id="frusta" title="Оси камер">Cams</button>
         </div>
       </div>
-      <div id="history-list" hidden>
-        <details id="benchmark"><summary>Benchmark · recorded rc10_evals attempts</summary>
-          <p>Repeated attempts are shown separately. Select Benchmark in Live to run a fixed seed; free prompts do not reset a scene or receive a benchmark score.</p>
-          <ul id="benchmark-attempts"></ul>
-        </details>
-        <p id="history-note">Предыдущие запуски. Старые эпизоды без записи камер открываются как лог.</p>
-        <div id="history-items"></div>
-      </div>
-      <form id="ask">
-        <div class="run-settings">
-        <select id="run-mode" aria-label="Run mode"><option value="free_prompt">Free prompt · live scene</option>
-          <option value="benchmark" disabled>Benchmark · seeded reset</option>
-          <option value="comparable" disabled>Comparable · archived Qwen run</option></select>
-        <select id="seed-pick" aria-label="Benchmark seed" hidden></select>
-        <select id="model-pick" aria-label="Model">
-          <option value="" selected>Server default</option>
-          <option value="gemini-4-argon">gemini-4-argon</option>
-          <option value="opus-5.5">opus-5.5</option>
-          <option value="qwen3.8-flash">qwen3.8-flash</option>
-        </select>
-        <select id="reasoning-pick" aria-label="Reasoning effort"><option value="">Default reasoning</option></select>
-        <small id="effective-settings" aria-live="polite">Loading run limits…</small>
-        </div>
-        <textarea id="prompt" rows="2" placeholder="Напиши, что сделать рукой, и нажми Run"></textarea>
-        <button type="submit" id="run">Run</button>
-        <button type="button" id="stop" data-action="episode-cancel" title="Cancel the episode">Stop episode</button>
-      </form>
+
       <div id="replay" hidden>
-        <button type="button" id="replay-start" title="Start">|&lt;</button>
-        <button type="button" id="replay-play">Play</button>
-        <button type="button" id="replay-end" title="End">&gt;|</button>
-        <div id="timeline">
-          <div id="motion-spans"></div>
-          <input id="replay-range" type="range" min="0" max="1000" value="0">
-          <div id="markers"></div>
+        <div class="replay-top">
+          <button type="button" id="replay-back" class="ghost-btn" title="Назад к списку прогонов">← Прогоны</button>
+          <div class="transport-group">
+            <button type="button" id="replay-start" class="icon-btn" title="В начало">|&lt;</button>
+            <button type="button" id="replay-play" class="play-btn">Play</button>
+            <button type="button" id="replay-end" class="icon-btn" title="В конец">&gt;|</button>
+          </div>
+          <span id="replay-clock" class="replay-clock">0:00 / 0:00</span>
+          <select id="replay-rate" aria-label="Speed" class="compact-select">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+          <div id="replay-prompt" class="replay-prompt-title"></div>
+          <button type="button" id="replay-download" class="ghost-btn">Download Agent Logs</button>
         </div>
-        <span id="replay-clock">0:00 / 0:00</span>
-        <select id="replay-rate" aria-label="Speed">
-          <option value="0.25">0.25x</option>
-          <option value="0.5">0.5x</option>
-          <option value="1" selected>1x</option>
-          <option value="2">2x</option>
-          <option value="4">4x</option>
-        </select>
-        <button type="button" id="replay-download">Download Agent Logs</button>
-        <div id="replay-prompt"></div>
-        <div id="replay-event">No recorded event at this time.</div>
-        <div id="replay-frame">No frame at this time.</div>
-        <div id="trial"></div>
-        <details id="reproduce"><summary>Reproducibility</summary>
-          <pre id="run-config"></pre>
-          <button type="button" id="repeat-draft">Prepare another free prompt</button>
-          <span id="repeat-note">Draft only. Free prompts do not restore the scene.</span>
+
+        <div id="timeline" class="wide-timeline">
+          <div id="timeline-track">
+            <div id="motion-spans" class="timeline-layer"></div>
+            <div id="timeline-segments" class="timeline-layer"></div>
+            <div id="timeline-playhead"></div>
+          </div>
+          <input id="replay-range" type="range" min="0" max="1000" value="0" aria-label="Scrub replay timeline">
+          <div id="timeline-tooltip" hidden></div>
+        </div>
+
+        <div class="timeline-ruler" id="timeline-ruler"></div>
+
+        <div id="timeline-stats" class="timeline-stats"></div>
+
+        <div class="replay-meta-bar">
+          <div id="replay-event" class="replay-cursor-info">No recorded event at this time.</div>
+          <div id="replay-frame" class="replay-cursor-frames">No frame at this time.</div>
+        </div>
+
+        <div id="trial" class="trial-strip"></div>
+
+        <details id="reproduce" class="reproduce-drawer">
+          <summary>Reproducibility &amp; Repeat</summary>
+          <div class="reproduce-body">
+            <div class="reproduce-actions">
+              <button type="button" id="repeat-draft" class="accent-btn">Prepare another free prompt</button>
+              <span id="repeat-note">Draft only. Free prompts do not restore the scene.</span>
+            </div>
+            <pre id="run-config"></pre>
+          </div>
         </details>
       </div>
     </section>
+
+    <div id="split-right" class="splitter" title="Изменить ширину панели чата"></div>
+
     <aside id="feed">
-      <section id="perception" data-state="absent">
-        <h2>Perception</h2>
-        <p id="perception-status">Perception data is absent.</p>
-        <dl>
-          <dt>revision</dt><dd id="perception-revision">absent</dd>
-          <dt>freshness</dt><dd id="perception-freshness">absent</dd>
-          <dt>objects</dt><dd id="perception-objects">none</dd>
-        </dl>
-      </section>
-      <div id="llm-frame">
-        <span>Frame sent to the model</span>
-        <img alt="" id="sent">
+      <div class="chat-top">
+        <div class="chat-top-row">
+          <div class="chat-heading">
+            <span class="chat-live-dot" id="chat-dot"></span>
+            <span id="chat-title">Agent Stream</span>
+          </div>
+          <div class="chat-top-actions">
+            <button type="button" id="toggle-blocks" class="tiny-btn" title="Свернуть или развернуть все блоки">Свернуть всё</button>
+          </div>
+        </div>
+
+        <section id="perception" data-state="absent">
+          <div class="perception-bar">
+            <span class="perception-badge">Perception</span>
+            <span id="perception-status">Perception data is absent.</span>
+            <span class="perception-kv">rev <b id="perception-revision">absent</b></span>
+            <span class="perception-kv">state <b id="perception-freshness">absent</b></span>
+          </div>
+          <div id="perception-objects" class="perception-objs">none</div>
+        </section>
       </div>
-      <ol id="events"></ol>
+
+      <div id="chat-scroll">
+        <div id="chat-empty" class="chat-empty">
+          <div class="empty-orb"></div>
+          <h3>Готов к управлению RC10</h3>
+          <p>Отправьте промпт снизу — здесь в реальном времени пойдут рассуждения модели, снимки камер, код в сэндбоксе и команды движения.</p>
+          <div class="empty-legend">
+            <span class="leg-chip think">Thinking</span>
+            <span class="leg-chip perceive">Perception</span>
+            <span class="leg-chip motion">Motion</span>
+            <span class="leg-chip reply">Ответ</span>
+          </div>
+        </div>
+        <div id="events" class="chat-stream" role="log" aria-live="polite"></div>
+      </div>
+
+      <button type="button" id="jump-bottom" class="jump-bottom" hidden>↓ К текущему шагу</button>
+
+      <form id="ask" class="composer-wrap">
+        <div class="composer-shell">
+          <div class="composer-context" id="composer-context">
+            <select id="run-mode" aria-label="Run mode" class="chip-select mode-chip">
+              <option value="free_prompt">Free prompt</option>
+              <option value="benchmark" disabled>Benchmark · seeded</option>
+              <option value="comparable" disabled>Comparable · Qwen</option>
+            </select>
+            <select id="seed-pick" aria-label="Benchmark seed" class="chip-select" hidden></select>
+            <small id="effective-settings" aria-live="polite">Loading run limits…</small>
+          </div>
+
+          <div class="composer-input-row">
+            <textarea id="prompt" rows="1" placeholder="Напишите, что сделать манипулятором…"></textarea>
+            <button type="submit" id="run" class="send-btn" aria-label="Отправить промпт" title="Отправить (Enter)">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="19" x2="12" y2="5"></line>
+                <polyline points="5 12 12 5 19 12"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <div class="composer-toolbar">
+            <div class="composer-picks">
+              <label class="picker-pill model-pill" title="Модель OpenRouter">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                  <polyline points="2 17 12 22 22 17"></polyline>
+                  <polyline points="2 12 12 17 22 12"></polyline>
+                </svg>
+                <select id="model-pick" aria-label="Model">
+                  <option value="" selected>Server default</option>
+                  <option value="gemini-4-argon">Gemini 4 Argon</option>
+                  <option value="opus-5.5">Claude Opus 5.5</option>
+                  <option value="qwen3.8-flash">Qwen 3.8 Flash</option>
+                </select>
+              </label>
+
+              <label class="picker-pill effort-pill" title="Уровень рассуждений (Reasoning)">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1M3 12h3m12 0h3M5.6 18.4l2.1-2.1m8.6-8.6l2.1-2.1"></path>
+                </svg>
+                <select id="reasoning-pick" aria-label="Reasoning effort">
+                  <option value="">Default reasoning</option>
+                </select>
+              </label>
+            </div>
+            <span class="composer-hint">Enter — старт · Shift+Enter — перенос</span>
+          </div>
+        </div>
+      </form>
     </aside>
+
+    <section id="history-list" hidden>
+      <div class="history-header">
+        <div>
+          <h2>Записанные прогоны</h2>
+          <p id="history-note">Выберите прогон, чтобы открыть синхронный 3D-реплей, камеры, таймлайн и полный чат работы модели.</p>
+        </div>
+        <div class="history-controls">
+          <input type="search" id="history-search" placeholder="Поиск по промпту, ID или модели…" aria-label="Поиск прогонов">
+          <div class="filter-pills" id="history-filters">
+            <button type="button" data-filter="all" class="on">Все</button>
+            <button type="button" data-filter="completed">Completed</button>
+            <button type="button" data-filter="full">С видео и 3D</button>
+            <button type="button" data-filter="failed">Ошибки / Отмены</button>
+          </div>
+        </div>
+      </div>
+
+      <details id="benchmark" class="benchmark-card">
+        <summary>Benchmark · записанные попытки rc10_evals</summary>
+        <p>Повторные прогоны отображаются отдельно. Выберите Benchmark в режиме Live для запуска фиксированного seed; обычные свободные промпты сцену не сбрасывают и оценку не получают.</p>
+        <ul id="benchmark-attempts"></ul>
+      </details>
+
+      <div id="history-items" class="history-grid"></div>
+    </section>
   </main>
-  <script type="module" src="/bundle.js?v=12"></script>
+
+  <div id="lightbox" class="lightbox" hidden>
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption"></span>
+        <button type="button" id="lightbox-close" aria-label="Закрыть">✕</button>
+      </div>
+      <img id="lightbox-img" alt="">
+    </div>
+  </div>
+
+  <script type="module" src="/bundle.js?v=21"></script>
 </body>
 </html>

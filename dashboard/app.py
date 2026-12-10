@@ -332,6 +332,17 @@ def history_frame(session_id: str, file: str):
     return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
 
 
+@app.get("/api/history/{session_id}/image")
+def history_episode_image(session_id: str, path: str):
+    try:
+        file_path = LIBRARY.episode_image_path(session_id, path)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="not found") from None
+    ext = file_path.suffix.lower()
+    media = "image/png" if ext == ".png" else "image/webp" if ext == ".webp" else "image/jpeg"
+    return FileResponse(file_path, media_type=media, headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/api/history/{session_id}/logs")
 def history_logs(session_id: str):
     try:

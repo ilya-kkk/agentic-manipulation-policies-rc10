@@ -12,6 +12,7 @@ from pathlib import Path
 
 SESSION_ID = re.compile(r"[0-9]{8}-[0-9]{6}")
 FRAME_FILE = re.compile(r"(wrist|j1_mount|scene)/\d{6}\.jpg")
+EPISODE_IMAGE = re.compile(r"images/[A-Za-z0-9_.-]+\.(png|jpg|jpeg|webp)")
 SECRET_WORD = ("key", "token", "secret", "authorization", "password", "credential")
 
 
@@ -167,6 +168,39 @@ def nearest(rows, stamp):
     return rows[lo - 1]
 
 
+def _extract_response_content(data):
+    tools, texts, thinkings = [], [], []
+    for block in (data.get("content") or []) if isinstance(data, dict) else []:
+        if not isinstance(block, dict):
+            continue
+        btype = block.get("type")
+        if btype == "tool_use":
+            tools.append(block.get("name"))
+        elif btype == "text":
+            txt = (block.get("text") or "").strip()
+            if txt:
+                texts.append(txt)
+        elif btype == "thinking":
+            th = (block.get("thinking") or "").strip()
+            if th and th != "[reasoning elided]":
+                thinkings.append(th)
+    return tools, "\n\n".join(texts), "\n\n".join(thinkings)
+
+
+def _extract_shown(data):
+    images, shown_list = [], []
+    for shown in (data.get("shown") or []) if isinstance(data, dict) else []:
+        if isinstance(shown, dict) and shown.get("path"):
+            images.append(shown["path"])
+            shown_list.append({
+                "path": shown["path"],
+                "caption": scrub(shown.get("caption"), 300),
+                "w": shown.get("w"),
+                "h": shown.get("h"),
+            })
+    return images, shown_list
+
+
 def trace_events(episode):
     rows = []
     for rel in ("trace/agent.jsonl", "trace/kernel.jsonl", "kernel_cwd/trace.jsonl"):
@@ -176,14 +210,47 @@ def trace_events(episode):
             if kind in {"agent.llm.thinking"}:
                 continue
             summary = kind
+            detail = scrub(data, 12000)
             if kind == "agent.run.begin":
                 summary = "task started"
+            elif kind == "agent.llm.response":
+                tools, text, thinking = _extract_response_content(data)
+                summary = "model response" + (f": {', '.join(str(t) for t in tools if t)}" if tools else "")
+                detail = {
+                    "turn": data.get("turn"),
+                    "stop_reason": scrub(data.get("stop_reason"), 200),
+                    "tools": scrub(tools, 400),
+                    "text": scrub(text, 12000) if text else "",
+                    "thinking": scrub(thinking, 16000) if thinking else "",
+                }
             elif kind == "agent.tool.call":
+                inp = data.get("input") if isinstance(data.get("input"), dict) else {}
+                code = inp.get("code") or ""
                 summary = f"tool {data.get('name') or ''}".strip()
+                detail = {
+                    "turn": data.get("turn"),
+                    "call_id": scrub(data.get("id"), 120),
+                    "name": scrub(data.get("name"), 120),
+                    "code": scrub(code, 12000),
+                    "input": scrub({k: v for k, v in inp.items() if k != "code"}, 4000) if not code else {},
+                }
             elif kind == "agent.tool.result":
+                images, shown_list = _extract_shown(data)
                 summary = f"tool result {data.get('name') or ''}".strip()
                 if data.get("is_error"):
                     summary += " failed"
+                detail = {
+                    "turn": data.get("turn"),
+                    "call_id": scrub(data.get("id"), 120),
+                    "name": scrub(data.get("name"), 120),
+                    "is_error": bool(data.get("is_error")),
+                    "error": scrub(data.get("error"), 4000),
+                    "stdout": scrub(data.get("stdout") or "", 8000),
+                    "stderr": scrub(data.get("stderr") or "", 4000),
+                    "images": scrub(images, 500),
+                    "shown": shown_list,
+                    "duration_s": data.get("duration_s"),
+                }
             elif kind == "kernel.exec.begin":
                 summary = "python"
             elif kind == "kernel.exec.result":
@@ -202,10 +269,83 @@ def trace_events(episode):
                 "source": obj.get("src") or "trace",
                 "status": "error" if data.get("is_error") or data.get("error") else (obj.get("lvl") or "info"),
                 "summary": scrub(summary, 400),
-                "detail": scrub(data),
+                "detail": detail,
             })
     rows.sort(key=lambda item: (item.get("t") is None, item.get("t") or 0))
     return rows
+
+
+def _enrich_from_episode(rows, episode_dir):
+    """Backfill recorded LLM text/thinking and tool shown-image captions from the linked episode trace."""
+    agent_trace = episode_dir / "trace" / "agent.jsonl"
+    if not agent_trace.is_file():
+        return rows
+    responses_by_turn = {}
+    calls_queue = []
+    results_queue = []
+    for obj in load_jsonl(agent_trace):
+        kind = obj.get("kind")
+        data = obj.get("data") if isinstance(obj.get("data"), dict) else {}
+        if kind == "agent.llm.response":
+            turn = data.get("turn")
+            tools, text, thinking = _extract_response_content(data)
+            if turn is not None:
+                responses_by_turn[turn] = {
+                    "tools": scrub(tools, 400),
+                    "text": scrub(text, 12000) if text else "",
+                    "thinking": scrub(thinking, 16000) if thinking else "",
+                }
+        elif kind == "agent.tool.call":
+            inp = data.get("input") if isinstance(data.get("input"), dict) else {}
+            code = inp.get("code") or ""
+            calls_queue.append({
+                "turn": data.get("turn"),
+                "call_id": scrub(data.get("id"), 120),
+                "code": scrub(code, 12000),
+                "input": scrub({k: v for k, v in inp.items() if k != "code"}, 4000) if not code else {},
+            })
+        elif kind == "agent.tool.result":
+            images, shown_list = _extract_shown(data)
+            results_queue.append({
+                "turn": data.get("turn"),
+                "call_id": scrub(data.get("id"), 120),
+                "is_error": bool(data.get("is_error")),
+                "images": scrub(images, 500),
+                "shown": shown_list,
+            })
+    call_idx = 0
+    res_idx = 0
+    enriched = []
+    for raw_row in rows:
+        row = dict(raw_row)
+        detail = dict(row.get("detail") or {})
+        rtype = row.get("type")
+        if rtype == "agent.llm.response":
+            extra = responses_by_turn.get(detail.get("turn"))
+            if extra:
+                if not detail.get("text") and extra["text"]:
+                    detail["text"] = extra["text"]
+                if not detail.get("thinking") and extra["thinking"]:
+                    detail["thinking"] = extra["thinking"]
+                if not detail.get("tools") and extra["tools"]:
+                    detail["tools"] = extra["tools"]
+        elif rtype == "agent.tool.call" and call_idx < len(calls_queue):
+            extra = calls_queue[call_idx]
+            call_idx += 1
+            for k in ("turn", "call_id", "code", "input"):
+                if not detail.get(k) and extra.get(k):
+                    detail[k] = extra[k]
+        elif rtype == "agent.tool.result" and res_idx < len(results_queue):
+            extra = results_queue[res_idx]
+            res_idx += 1
+            for k in ("turn", "call_id", "shown", "images"):
+                if not detail.get(k) and extra.get(k):
+                    detail[k] = extra[k]
+            if "is_error" not in detail:
+                detail["is_error"] = extra["is_error"]
+        row["detail"] = detail
+        enriched.append(row)
+    return enriched
 
 
 def trial_view(meta, runtime_status, session_id):
@@ -328,6 +468,26 @@ class Library:
         except (OSError, json.JSONDecodeError):
             return {}
 
+    def _preview_url(self, session_id, session_dir=None, episode_dir=None):
+        if session_dir is not None:
+            cams_root = session_dir / "cameras"
+            if cams_root.is_dir():
+                for cam in ("scene", "j1_mount", "wrist"):
+                    cam_dir = cams_root / cam
+                    if not cam_dir.is_dir():
+                        continue
+                    files = sorted(cam_dir.glob("*.jpg"))
+                    if files:
+                        mid = files[len(files) // 2].name
+                        return f"/api/history/{session_id}/frame?file={cam}/{mid}"
+        if episode_dir is not None:
+            img_dir = episode_dir / "images"
+            if img_dir.is_dir():
+                imgs = sorted(p for p in img_dir.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"})
+                if imgs:
+                    return f"/api/history/{session_id}/image?path=images/{imgs[0].name}"
+        return None
+
     def list_sessions(self, active_id=None):
         found = []
         linked = set()
@@ -338,8 +498,12 @@ class Library:
                 meta = self._read_meta(path)
                 if not meta:
                     continue
-                if meta.get("episode_id"):
-                    linked.add(meta["episode_id"])
+                ep_id = meta.get("episode_id")
+                ep_dir = None
+                if isinstance(ep_id, str) and SESSION_ID.fullmatch(ep_id):
+                    linked.add(ep_id)
+                    if (self.episodes / ep_id).is_dir():
+                        ep_dir = self.episodes / ep_id
                 status = meta.get("session_status") or "running"
                 error = meta.get("error")
                 elapsed = meta.get("elapsed_s")
@@ -356,6 +520,7 @@ class Library:
                     except json.JSONDecodeError:
                         record = {}
                 trial = trial_view(meta, status, path.name)
+                cfg = meta.get("configuration") if isinstance(meta.get("configuration"), dict) else {}
                 found.append({
                     "id": path.name,
                     "source": "session",
@@ -364,12 +529,22 @@ class Library:
                     "trial": trial,
                     "prompt": meta.get("prompt") or meta.get("instruction") or "",
                     "model": meta.get("model"),
+                    "reasoning_level": cfg.get("reasoning_level"),
+                    "run_mode": cfg.get("run_mode"),
                     "status": status,
                     "started": meta.get("started"),
                     "ended": meta.get("ended"),
                     "elapsed_s": elapsed,
                     "replay": "full" if (path / "state.jsonl").is_file() or (path / "frames.jsonl").is_file() else "log",
                     "frames": record.get("frames") or {},
+                    "preview": self._preview_url(path.name, session_dir=path, episode_dir=ep_dir),
+                    "llm_requests": meta.get("llm_requests"),
+                    "tool_calls": meta.get("tool_calls"),
+                    "motions": meta.get("motions"),
+                    "cost_usd": meta.get("cost_usd"),
+                    "input_tokens": meta.get("input_tokens"),
+                    "output_tokens": meta.get("output_tokens"),
+                    "thinking_tokens": meta.get("thinking_tokens"),
                     "error": error,
                 })
         if self.episodes.is_dir():
@@ -379,6 +554,10 @@ class Library:
                 if not (path / "trace" / "agent.jsonl").is_file() and not (path / "episode.json").is_file():
                     continue
                 item = episode_meta(path)
+                cfg = item.get("configuration") if isinstance(item.get("configuration"), dict) else {}
+                item["reasoning_level"] = cfg.get("reasoning_level")
+                item["run_mode"] = cfg.get("run_mode")
+                item["preview"] = self._preview_url(path.name, episode_dir=path)
                 item["trial"] = trial_view(item, item["status"], path.name)
                 item["evaluation_result"] = item["trial"]["evaluation_result"]
                 found.append(item)
@@ -457,11 +636,12 @@ class Library:
 
     def events(self, path, started=None):
         if (path / "agent_events.jsonl").is_file():
-            rows = load_jsonl(path / "agent_events.jsonl")
-            base = started
-            if base is None:
-                meta = self._read_meta(path)
-                base = meta.get("started")
+            rows = [dict(r) for r in load_jsonl(path / "agent_events.jsonl")]
+            meta = self._read_meta(path)
+            base = started if started is not None else meta.get("started")
+            ep_id = meta.get("episode_id")
+            if isinstance(ep_id, str) and SESSION_ID.fullmatch(ep_id) and (self.episodes / ep_id).is_dir():
+                rows = _enrich_from_episode(rows, self.episodes / ep_id)
             for row in rows:
                 row["rel"] = None if base is None or row.get("t") is None else round(row["t"] - base, 3)
             return rows
@@ -516,6 +696,22 @@ class Library:
         path = self.session_path(session_id)
         file_path = (path / "cameras" / rel).resolve()
         root = (path / "cameras").resolve()
+        if not str(file_path).startswith(str(root) + "/") or not file_path.is_file():
+            raise KeyError(rel)
+        return file_path
+
+    def episode_image_path(self, session_id, rel):
+        if not EPISODE_IMAGE.fullmatch(rel or ""):
+            raise KeyError(rel)
+        path = self.session_path(session_id)
+        ep_dir = path
+        if path.parent == self.sessions:
+            ep_id = self._read_meta(path).get("episode_id")
+            if not isinstance(ep_id, str) or not SESSION_ID.fullmatch(ep_id):
+                raise KeyError(rel)
+            ep_dir = self.episodes / ep_id
+        root = (ep_dir / "images").resolve()
+        file_path = (ep_dir / rel).resolve()
         if not str(file_path).startswith(str(root) + "/") or not file_path.is_file():
             raise KeyError(rel)
         return file_path

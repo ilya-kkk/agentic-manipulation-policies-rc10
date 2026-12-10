@@ -8,7 +8,7 @@ const LABELS = {
   idle: "Idle", starting: "Starting", observing: "Observing", thinking: "Thinking",
   planning: "Planning", executing: "Executing", completed: "Runtime completed", failed: "Failed",
   cancelling: "Cancelling", cancelled: "Cancelled", stop_unconfirmed: "Stop unconfirmed",
-  finishing: "Finishing", finished: "Finished",
+  finishing: "Finishing", finished: "Finished", evaluating: "Evaluating",
 };
 const RUNNING = new Set(["starting", "observing", "thinking", "planning", "executing", "cancelling", "evaluating"]);
 const EPISODE_LABELS = {
@@ -17,6 +17,15 @@ const EPISODE_LABELS = {
   finished: "Episode finished", failed: "Episode failed", finishing: "Episode finishing",
   idle: "Episode idle",
 };
+const MODEL_NAMES = {
+  "gemini-4-argon": "Gemini 4 Argon",
+  "google/gemini-4-argon": "Gemini 4 Argon",
+  "opus-5.5": "Claude Opus 5.5",
+  "anthropic/claude-opus-5.5": "Claude Opus 5.5",
+  "qwen3.8-flash": "Qwen 3.8 Flash",
+  "qwen/qwen3.8-flash": "Qwen 3.8 Flash",
+};
+
 let episodeExpect = null;
 let episodeExpectUntil = 0;
 
@@ -24,13 +33,18 @@ const view = document.querySelector("#view");
 const phaseEl = document.querySelector("#phase");
 const svcEl = document.querySelector("#svc");
 const eventsEl = document.querySelector("#events");
-const sentImg = document.querySelector("#sent");
+const chatScroll = document.querySelector("#chat-scroll");
+const chatEmpty = document.querySelector("#chat-empty");
+const chatDot = document.querySelector("#chat-dot");
+const chatTitle = document.querySelector("#chat-title");
+const jumpBottomBtn = document.querySelector("#jump-bottom");
 const runBtn = document.querySelector("#run");
 const promptEl = document.querySelector("#prompt");
 
+/* ==================== THREE.JS 3D STAGE ==================== */
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.setClearColor(0x14181d);
+renderer.setClearColor(0x0f131b);
 view.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -42,11 +56,11 @@ controls.target.copy(TARGET);
 controls.enableDamping = true;
 controls.update();
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const sun = new THREE.DirectionalLight(0xffffff, 1.15);
 sun.position.set(2.2, -1.4, 3.2);
 scene.add(sun);
-const grid = new THREE.GridHelper(1.8, 18, 0x3a4450, 0x242b33);
+const grid = new THREE.GridHelper(1.8, 18, 0x334155, 0x1e2634);
 grid.rotation.x = Math.PI / 2;
 scene.add(grid);
 
@@ -112,15 +126,15 @@ function paintGhost(root) {
     const list = Array.isArray(node.material) ? node.material : [node.material];
     const painted = list.map((material) => {
       const copy = material.clone();
-      copy.color.setHex(0xff6a00);
+      copy.color.setHex(0x34d399);
       if (copy.emissive) {
-        copy.emissive.setHex(0xff6a00);
+        copy.emissive.setHex(0x10b981);
         copy.emissiveIntensity = 0.45;
       }
       copy.map = null;
       copy.vertexColors = false;
       copy.transparent = true;
-      copy.opacity = 0.45;
+      copy.opacity = 0.42;
       copy.depthWrite = false;
       copy.needsUpdate = true;
       return copy;
@@ -167,12 +181,6 @@ function applyJoints(target, joints) {
   }
 }
 
-function poseObject(obj, pose, rpy) {
-  obj.position.set(pose[0], pose[1], pose[2]);
-  if (rpy) obj.rotation.set(rpy[0], rpy[1], rpy[2], "XYZ");
-  else obj.quaternion.set(pose[3], pose[4], pose[5], pose[6]);
-}
-
 function solid(shape, color, opacity) {
   const d = shape.dimensions || [];
   let geo = null;
@@ -215,7 +223,7 @@ function rebuildPlanning(payload) {
   attachedMeshes.length = 0;
   for (const obj of payload.objects || []) {
     for (const shape of obj.shapes || []) {
-      const mesh = solid(shape, 0x8fb4d6, 0.45);
+      const mesh = solid(shape, 0x38bdf8, 0.38);
       if (mesh) {
         mesh.name = obj.id;
         planningGroup.add(mesh);
@@ -227,7 +235,7 @@ function rebuildPlanning(payload) {
     const link = robot.getObjectByName(obj.link);
     if (!link) continue;
     for (const shape of obj.shapes || []) {
-      const mesh = solid(shape, 0xd2c07a, 0.8);
+      const mesh = solid(shape, 0x34d399, 0.8);
       if (!mesh) continue;
       link.add(mesh);
       attachedMeshes.push(mesh);
@@ -242,7 +250,7 @@ function showPath(traj) {
   if ((traj.tcp || []).length) {
     const pts = traj.tcp.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    pathGroup.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xe0a15a })));
+    pathGroup.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x34d399 })));
   }
   if (ghost && traj.goal_q && traj.names) {
     const joints = {};
@@ -259,7 +267,7 @@ function showCameras(poses) {
     if (!pose) continue;
     const origin = new THREE.Vector3(pose[0], pose[1], pose[2]);
     const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion(pose[3], pose[4], pose[5], pose[6])).normalize();
-    camGroup.add(new THREE.ArrowHelper(dir, origin, 0.18, 0x7eb6ff));
+    camGroup.add(new THREE.ArrowHelper(dir, origin, 0.18, 0x38bdf8));
   }
 }
 
@@ -280,6 +288,7 @@ async function refreshScene() {
   showCameras(payload.cameras);
 }
 
+/* ==================== TELEMETRY & HEALTH ==================== */
 function connectTelemetry() {
   const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/telemetry`);
   ws.onmessage = (ev) => {
@@ -338,8 +347,10 @@ async function pollHealth() {
 
 function setPhase(status) {
   phaseEl.textContent = LABELS[status] || status || "Idle";
-  phaseEl.className = "pill" + (RUNNING.has(status) ? " run" : status === "failed" ? " bad" : "");
-  runBtn.disabled = RUNNING.has(status);
+  const active = RUNNING.has(status);
+  phaseEl.className = "pill" + (active ? " run" : status === "failed" ? " bad" : "");
+  runBtn.disabled = active;
+  chatDot.classList.toggle("active", active && mode === "live");
 }
 
 function setEpisode(status) {
@@ -399,7 +410,9 @@ function showTrial(info) {
     const span = document.createElement("span");
     span.dataset.field = name;
     if (name === "evaluation") span.dataset.result = evaluation;
-    span.textContent = `${name} ${fieldText(name === "evaluation" ? evaluation : value)}`;
+    const text = `${name} ${fieldText(name === "evaluation" ? evaluation : value)}`;
+    span.textContent = text;
+    span.title = text;
     box.appendChild(span);
   }
 }
@@ -442,7 +455,20 @@ async function refreshPerception() {
 }
 
 function metric(id, text) {
-  document.querySelector(id).textContent = text;
+  const el = document.querySelector(id);
+  if (el) el.textContent = text;
+}
+
+function prettyModel(raw) {
+  if (!raw) return "N/A";
+  return MODEL_NAMES[raw] || String(raw).replace(/^[^/]+\//, "");
+}
+
+function fmtTokens(n) {
+  if (!n) return "0";
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
+  return String(n);
 }
 
 function showTask(next) {
@@ -463,48 +489,761 @@ function showTask(next) {
     setPhase(next.status);
   }
   const effort = next.configuration?.reasoning_level;
-  metric("#model", `model ${next.model || "N/A"}${effort ? ` · ${effort}` : ""}`);
+  metric("#model", `${prettyModel(next.model)}${effort ? ` · ${effort}` : ""}`);
   metric("#elapsed", `time ${next.elapsed_s != null ? next.elapsed_s.toFixed(1) + "s" : "N/A"}`);
-  metric("#llm", `llm ${next.llm_requests != null ? next.llm_requests : "N/A"}`);
+  metric("#llm", `turns ${next.llm_requests != null ? next.llm_requests : "N/A"}`);
   metric("#tools", `tools ${next.tool_calls != null ? next.tool_calls : "N/A"}`);
-  const tokens = (next.input_tokens || next.output_tokens) ? `${next.input_tokens}/${next.output_tokens}` : "N/A";
-  metric("#tokens", `tokens ${tokens}`);
-  metric("#cost", next.cost_usd == null ? "cost N/A" : `cost $${Number(next.cost_usd).toFixed(4)}`);
+  const tokens = (next.input_tokens || next.output_tokens)
+    ? `${fmtTokens(next.input_tokens)}/${fmtTokens(next.output_tokens)}`
+    : "N/A";
+  metric("#tokens", `tok ${tokens}`);
+  metric("#cost", next.cost_usd == null ? "cost N/A" : `$${Number(next.cost_usd).toFixed(4)}`);
   metric("#motions", `moves ${next.motions != null ? next.motions : "N/A"}`);
   showEvaluation(next.evaluation_result);
 }
 
-function addEvent(ev) {
-  if (document.getElementById("ev-" + ev.id)) return;
-  const li = document.createElement("li");
-  li.id = "ev-" + ev.id;
-  if (ev.status === "error" || ev.status === "warn") li.classList.add("error");
-  const when = new Date(ev.t * 1000);
-  const clock = when.toLocaleTimeString();
-  const lag = Math.max(0, Date.now() - when.getTime());
-  li.innerHTML = `<time>${clock}</time> <span class="src">${ev.source || ""} · ${ev.type || ""} · ${lag} ms</span><span class="sum"></span>`;
-  li.querySelector(".sum").textContent = ev.summary || ev.type;
-  const pre = document.createElement("pre");
-  pre.textContent = JSON.stringify(ev.detail || {}, null, 2);
-  li.appendChild(pre);
-  const images = (ev.detail && (ev.detail.images || [])) || [];
-  for (const rel of images) {
-    if (typeof rel !== "string" || !task) continue;
-    const img = document.createElement("img");
-    img.className = "shot";
-    img.src = `/api/tasks/${task.id}/file?path=${encodeURIComponent(rel)}`;
-    li.appendChild(img);
-    sentImg.src = img.src;
-  }
-  li.addEventListener("click", () => li.classList.toggle("open"));
-  eventsEl.appendChild(li);
-  eventsEl.scrollTop = eventsEl.scrollHeight;
+/* ==================== TIME FORMATTERS ==================== */
+function clock(seconds) {
+  const safe = Math.max(0, Number(seconds) || 0);
+  const mins = Math.floor(safe / 60);
+  const secs = Math.floor(safe % 60);
+  return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
+function padClock(seconds) {
+  const safe = Math.max(0, Number(seconds) || 0);
+  const mins = Math.floor(safe / 60);
+  const secs = Math.floor(safe % 60);
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+/* ==================== LIGHTBOX ==================== */
+const lightbox = document.querySelector("#lightbox");
+const lightboxImg = document.querySelector("#lightbox-img");
+const lightboxCap = document.querySelector("#lightbox-caption");
+
+function openLightbox(src, caption) {
+  lightboxImg.src = src;
+  lightboxCap.textContent = caption || "Frame sent to LLM";
+  lightbox.hidden = false;
+}
+function closeLightbox() {
+  lightbox.hidden = true;
+  lightboxImg.removeAttribute("src");
+}
+document.querySelector("#lightbox-close").onclick = closeLightbox;
+lightbox.addEventListener("click", (ev) => {
+  if (ev.target === lightbox) closeLightbox();
+});
+window.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && !lightbox.hidden) closeLightbox();
+});
+
+/* ==================== HARNESS CHAT STREAM ENGINE ==================== */
+const MOTION_CODE_RE = /\bep\.(move_to|execute|home|gripper|preview|plan|stop)\b/;
+const MOTION_EXEC_RE = /\bep\.(move_to|execute|home|gripper)\b/;
+const PERCEIVE_CODE_RE = /\b(ep\.(observe|rgb|depth|objects|cloud|annotate|views)|show\s*\()\b/;
+
+const streamState = {
+  isLive: true,
+  baseTime: null,
+  sessionId: null,
+  seenIds: new Set(),
+  userShown: false,
+  thinkingByTurn: new Map(),
+  pendingTool: null,
+  activeTurnCards: [],
+};
+
+function resetStream({ isLive, baseTime = null, sessionId = null, prompt = "" }) {
+  streamState.isLive = isLive;
+  streamState.baseTime = baseTime;
+  streamState.sessionId = sessionId;
+  streamState.seenIds.clear();
+  streamState.userShown = false;
+  streamState.thinkingByTurn.clear();
+  streamState.pendingTool = null;
+  streamState.activeTurnCards = [];
+  eventsEl.replaceChildren();
+  jumpBottomBtn.hidden = true;
+  chatEmpty.hidden = Boolean(prompt);
+  if (prompt) renderUserPrompt(prompt, 0);
+}
+
+function eventRelSeconds(ev) {
+  if (ev.rel != null && Number.isFinite(Number(ev.rel))) return Math.max(0, Number(ev.rel));
+  if (ev.t != null && Number.isFinite(Number(ev.t))) {
+    if (streamState.baseTime == null) streamState.baseTime = Number(ev.t);
+    return Math.max(0, Number(ev.t) - streamState.baseTime);
+  }
+  return 0;
+}
+
+function imageUrlFor(relPath) {
+  if (!relPath) return "";
+  if (streamState.isLive && task) {
+    return `/api/tasks/${encodeURIComponent(task.id)}/file?path=${encodeURIComponent(relPath)}`;
+  }
+  if (!streamState.isLive && streamState.sessionId) {
+    return `/api/history/${encodeURIComponent(streamState.sessionId)}/image?path=${encodeURIComponent(relPath)}`;
+  }
+  return "";
+}
+
+function isNearBottom() {
+  return chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight < 90;
+}
+
+function scrollChatToBottom(force = false) {
+  if (force || (streamState.isLive && isNearBottom())) {
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+    jumpBottomBtn.hidden = true;
+  } else if (streamState.isLive && eventsEl.children.length > 0) {
+    jumpBottomBtn.hidden = false;
+  }
+}
+
+/* Auto-collapse previous live auto-opened blocks once a newer turn pushes them upward */
+function retirePreviousAutoCards(keepSet = new Set()) {
+  if (!streamState.isLive) return;
+  const remaining = [];
+  for (const card of streamState.activeTurnCards) {
+    if (keepSet.has(card)) {
+      remaining.push(card);
+      continue;
+    }
+    if (card.dataset.autoOpen === "1" && !card.dataset.manual) {
+      card.classList.remove("open");
+      delete card.dataset.autoOpen;
+    }
+  }
+  streamState.activeTurnCards = remaining;
+}
+
+/* Also collapse auto-opened live cards that scroll completely above the viewport top, compensating scrollTop */
+chatScroll.addEventListener("scroll", () => {
+  jumpBottomBtn.hidden = !streamState.isLive || isNearBottom() || !eventsEl.children.length;
+  if (!streamState.isLive) return;
+  const topEdge = chatScroll.getBoundingClientRect().top;
+  for (const card of chatScroll.querySelectorAll(".chat-card.open[data-auto-open='1']")) {
+    if (card.dataset.manual) continue;
+    const rect = card.getBoundingClientRect();
+    if (rect.bottom < topEdge - 12) {
+      const prevH = card.offsetHeight;
+      card.classList.remove("open");
+      delete card.dataset.autoOpen;
+      const delta = prevH - card.offsetHeight;
+      if (delta > 0) chatScroll.scrollTop = Math.max(0, chatScroll.scrollTop - delta);
+    }
+  }
+});
+
+jumpBottomBtn.onclick = () => {
+  chatScroll.scrollTop = chatScroll.scrollHeight;
+  jumpBottomBtn.hidden = true;
+};
+
+document.querySelector("#toggle-blocks").onclick = (ev) => {
+  const cards = [...eventsEl.querySelectorAll(".chat-card.collapsible")];
+  if (!cards.length) return;
+  const anyOpen = cards.some((c) => c.classList.contains("open"));
+  for (const card of cards) {
+    card.classList.toggle("open", !anyOpen);
+    card.dataset.manual = "1";
+    delete card.dataset.autoOpen;
+  }
+  ev.currentTarget.textContent = anyOpen ? "Развернуть всё" : "Свернуть всё";
+};
+
+function createChatRow(relSec) {
+  chatEmpty.hidden = true;
+  const row = document.createElement("div");
+  row.className = "chat-row";
+  row.dataset.rel = relSec == null ? "" : String(relSec);
+  const ts = document.createElement("time");
+  ts.className = "chat-ts";
+  ts.textContent = padClock(relSec || 0);
+  ts.title = `Время от старта: ${padClock(relSec || 0)}`;
+  ts.addEventListener("click", () => {
+    if (mode === "replay" && relSec != null) seek(relSec);
+  });
+  row.appendChild(ts);
+  eventsEl.appendChild(row);
+  return row;
+}
+
+function makeCollapsibleCard({ kind, badgeText, title, meta = "", open = false, autoOpen = false, relSec = 0 }) {
+  const row = createChatRow(relSec);
+  const card = document.createElement("div");
+  card.className = `chat-card collapsible kind-${kind}${open ? " open" : ""}`;
+  if (autoOpen && open) {
+    card.dataset.autoOpen = "1";
+    streamState.activeTurnCards.push(card);
+  }
+  const head = document.createElement("button");
+  head.type = "button";
+  head.className = "card-head";
+
+  const pill = document.createElement("span");
+  pill.className = "kind-pill";
+  pill.textContent = badgeText;
+
+  const titleEl = document.createElement("span");
+  titleEl.className = "card-title";
+  titleEl.textContent = title;
+
+  const metaEl = document.createElement("span");
+  metaEl.className = "card-meta";
+  metaEl.textContent = meta;
+
+  const chev = document.createElement("span");
+  chev.className = "card-chev";
+  chev.textContent = "▾";
+
+  head.append(pill, titleEl, metaEl, chev);
+  const body = document.createElement("div");
+  body.className = "card-body";
+
+  head.addEventListener("click", () => {
+    card.classList.toggle("open");
+    card.dataset.manual = "1";
+    delete card.dataset.autoOpen;
+    if (mode === "replay" && relSec != null) seek(relSec);
+  });
+
+  card.append(head, body);
+  row.appendChild(card);
+  return { row, card, head, pill, titleEl, metaEl, body };
+}
+
+function renderUserPrompt(text, relSec = 0) {
+  if (!text || streamState.userShown) return;
+  streamState.userShown = true;
+  const row = createChatRow(relSec);
+  const card = document.createElement("div");
+  card.className = "chat-card kind-user";
+  const label = document.createElement("div");
+  label.className = "user-label";
+  label.textContent = "Промпт";
+  const content = document.createElement("div");
+  content.className = "user-text";
+  content.textContent = text;
+  card.append(label, content);
+  row.appendChild(card);
+}
+
+function renderReplyText(text, relSec) {
+  const row = createChatRow(relSec);
+  const card = document.createElement("div");
+  card.className = "chat-card kind-reply";
+  card.textContent = text;
+  card.addEventListener("click", () => {
+    if (mode === "replay" && relSec != null) seek(relSec);
+  });
+  row.appendChild(card);
+}
+
+function renderReportCard(report, relSec) {
+  const row = createChatRow(relSec);
+  const card = document.createElement("div");
+  card.className = "chat-card kind-report";
+  const title = document.createElement("div");
+  title.className = "report-title";
+  let outcome = "";
+  let bodyText = "";
+  if (report && typeof report === "object") {
+    outcome = report.outcome_belief ? ` · ${report.outcome_belief}` : "";
+    const parts = [];
+    for (const [k, v] of Object.entries(report)) {
+      if (v == null || v === "" || k === "outcome_belief") continue;
+      parts.push(`${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`);
+    }
+    bodyText = parts.join("\n\n") || JSON.stringify(report, null, 2);
+  } else {
+    bodyText = String(report || "Agent submitted final report.");
+  }
+  title.textContent = `Итоговый отчёт модели${outcome}`;
+  const body = document.createElement("div");
+  body.className = "report-body";
+  body.textContent = bodyText;
+  card.append(title, body);
+  row.appendChild(card);
+}
+
+function renderErrorCard(summary, detailText, relSec) {
+  const row = createChatRow(relSec);
+  const card = document.createElement("div");
+  card.className = "chat-card kind-error";
+  const strong = document.createElement("strong");
+  strong.textContent = summary;
+  card.appendChild(strong);
+  if (detailText) {
+    const pre = document.createElement("div");
+    pre.style.marginTop = "4px";
+    pre.style.fontSize = "11.5px";
+    pre.style.opacity = "0.9";
+    pre.style.whiteSpace = "pre-wrap";
+    pre.textContent = detailText;
+    card.appendChild(pre);
+  }
+  row.appendChild(card);
+}
+
+function summarizeCode(code, fallback) {
+  if (!code) return fallback;
+  const lines = code.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  const keyLine = lines.find((l) => MOTION_CODE_RE.test(l) || PERCEIVE_CODE_RE.test(l)) || lines[0] || fallback;
+  return keyLine.length > 72 ? keyLine.slice(0, 69) + "…" : keyLine;
+}
+
+function classifyTool(name, code, shownList, subEvents) {
+  const hasShown = shownList && shownList.length > 0;
+  const hasMotionExec = MOTION_EXEC_RE.test(code || "") || subEvents.some((s) => s.kind === "execute");
+  const hasMotionPlan = MOTION_CODE_RE.test(code || "") || subEvents.some((s) => s.kind === "plan" || s.kind === "execute");
+  const hasPerceive = name === "look" || PERCEIVE_CODE_RE.test(code || "") || hasShown || subEvents.some((s) => s.kind === "perceive");
+
+  if (hasMotionPlan) {
+    return {
+      kind: "motion",
+      badge: hasMotionExec ? "Motion" : "Motion · Plan",
+      alsoPerceptionImages: hasShown,
+    };
+  }
+  if (hasPerceive) {
+    return {
+      kind: "perception",
+      badge: "Perception",
+      alsoPerceptionImages: false,
+    };
+  }
+  return {
+    kind: "code",
+    badge: "Sandbox",
+    alsoPerceptionImages: false,
+  };
+}
+
+function populateShotsGallery(container, shownList) {
+  if (!shownList || !shownList.length) return;
+  let gallery = container.querySelector(".llm-shots");
+  if (!gallery) {
+    gallery = document.createElement("div");
+    gallery.className = "llm-shots";
+    container.prepend(gallery);
+  }
+  gallery.replaceChildren();
+  for (const item of shownList) {
+    const path = typeof item === "string" ? item : item.path;
+    const url = imageUrlFor(path);
+    if (!url) continue;
+    const caption = (typeof item === "object" && item.caption) || path.split("/").pop();
+    const dims = (typeof item === "object" && item.w && item.h) ? `${item.w}×${item.h}` : "LLM input";
+    const wrap = document.createElement("div");
+    wrap.className = "shot-card";
+    const img = document.createElement("img");
+    img.loading = "lazy";
+    img.src = url;
+    img.alt = caption;
+    const cap = document.createElement("div");
+    cap.className = "shot-caption";
+    const capText = document.createElement("span");
+    capText.textContent = caption;
+    const capDim = document.createElement("i");
+    capDim.textContent = dims;
+    cap.append(capText, capDim);
+    wrap.append(img, cap);
+    wrap.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      openLightbox(url, `${caption} (${dims})`);
+    });
+    gallery.appendChild(wrap);
+  }
+}
+
+function updateToolCardUI(toolEntry) {
+  const { ui, name, code, shown, stdout, stderr, error, isError, durationS, subEvents } = toolEntry;
+  const cls = classifyTool(name, code, shown, subEvents);
+
+  ui.card.classList.remove("kind-motion", "kind-perception", "kind-code");
+  ui.card.classList.add(`kind-${cls.kind}`);
+  ui.card.classList.toggle("has-error", Boolean(isError));
+  ui.pill.textContent = cls.badge;
+
+  let title = summarizeCode(code, toolEntry.summaryFallback || name || "python");
+  const execStep = subEvents.find((s) => s.kind === "execute");
+  if (execStep && execStep.text) {
+    title = execStep.text;
+  } else if (cls.kind === "perception" && shown.length) {
+    const firstCap = shown[0].caption || shown[0].path.split("/").pop();
+    title = shown.length > 1 ? `${firstCap} (+${shown.length - 1} кадра в LLM)` : `Кадр в LLM: ${firstCap}`;
+  }
+  ui.titleEl.textContent = title;
+
+  const metaParts = [];
+  if (shown.length && cls.kind === "perception") metaParts.push(`${shown.length} img`);
+  if (durationS != null) metaParts.push(`${Number(durationS).toFixed(2)}s`);
+  if (isError) metaParts.push("ошибка");
+  ui.metaEl.textContent = metaParts.join(" · ");
+
+  ui.body.replaceChildren();
+
+  /* 1. If pure Perception card, put LLM images right at the top! */
+  if (cls.kind === "perception" && shown.length) {
+    populateShotsGallery(ui.body, shown);
+  }
+
+  /* 2. Sub-step pills (e.g. executed trajectory / MoveIt preview feedback) */
+  if (subEvents.length) {
+    const stepsBox = document.createElement("div");
+    stepsBox.className = "sub-steps";
+    const seenTexts = new Set();
+    for (const step of subEvents) {
+      if (seenTexts.has(step.text)) continue;
+      seenTexts.add(step.text);
+      if (seenTexts.size > 8) break;
+      const chip = document.createElement("span");
+      chip.className = `sub-step${step.kind === "plan" ? " plan" : ""}${step.kind === "perceive" ? " perceive" : ""}${step.bad ? " bad" : ""}`;
+      chip.textContent = step.text;
+      stepsBox.appendChild(chip);
+    }
+    ui.body.appendChild(stepsBox);
+  }
+
+  /* 3. Executed Sandbox Python Code */
+  if (code) {
+    const codeBox = document.createElement("div");
+    codeBox.className = "code-block";
+    const lbl = document.createElement("div");
+    lbl.className = "block-label";
+    lbl.innerHTML = `<span>Sandbox Python</span><span>${name || "python"}</span>`;
+    const pre = document.createElement("pre");
+    pre.textContent = code;
+    codeBox.append(lbl, pre);
+    ui.body.appendChild(codeBox);
+  }
+
+  /* 4. Execution Result (stdout / stderr / error) */
+  const outParts = [];
+  if (stdout) outParts.push(stdout.trimEnd());
+  if (stderr) outParts.push(`[stderr]\n${stderr.trimEnd()}`);
+  if (error) outParts.push(`[error]\n${typeof error === "string" ? error : JSON.stringify(error)}`);
+  if (outParts.length) {
+    const outBox = document.createElement("div");
+    outBox.className = `out-block${isError ? " is-err" : ""}`;
+    const lbl = document.createElement("div");
+    lbl.className = "block-label";
+    lbl.innerHTML = `<span>Результат выполнения</span><span>${isError ? "failed" : "ok"}</span>`;
+    const pre = document.createElement("pre");
+    pre.textContent = outParts.join("\n\n");
+    outBox.append(lbl, pre);
+    ui.body.appendChild(outBox);
+  } else if (!code && !shown.length && !subEvents.length) {
+    const emptyNote = document.createElement("div");
+    emptyNote.style.fontSize = "11.5px";
+    emptyNote.style.color = "var(--dim)";
+    emptyNote.textContent = toolEntry.summaryFallback || "Выполнено без текстового вывода.";
+    ui.body.appendChild(emptyNote);
+  }
+
+  /* 5. If a Motion script ALSO sent camera frames to the LLM, render a separate Perception Frame card right below! */
+  if (cls.alsoPerceptionImages && shown.length && !toolEntry.separatePerceptionRendered) {
+    toolEntry.separatePerceptionRendered = true;
+    const firstCap = shown[0].caption || shown[0].path.split("/").pop();
+    const pTitle = shown.length > 1 ? `${firstCap} (+${shown.length - 1} кадра в LLM)` : `Кадр в LLM: ${firstCap}`;
+    const pUi = makeCollapsibleCard({
+      kind: "perception",
+      badgeText: "Perception",
+      title: pTitle,
+      meta: `${shown.length} img`,
+      open: streamState.isLive,
+      autoOpen: streamState.isLive,
+      relSec: toolEntry.relSec,
+    });
+    populateShotsGallery(pUi.body, shown);
+  }
+}
+
+function ingestEvent(ev) {
+  const key = ev.id != null ? String(ev.id) : `${ev.t}-${ev.type}-${ev.summary}`;
+  if (streamState.seenIds.has(key)) return;
+  streamState.seenIds.add(key);
+
+  const type = ev.type || "";
+  const detail = ev.detail || {};
+  const rel = eventRelSeconds(ev);
+  const keepScroll = isNearBottom();
+
+  /* User prompt fallback from agent.run.begin */
+  if (type === "agent.run.begin") {
+    if (!streamState.userShown && detail.instruction) {
+      renderUserPrompt(detail.instruction, 0);
+    }
+    return;
+  }
+
+  /* Live Thinking Start */
+  if (type === "agent.llm.request") {
+    retirePreviousAutoCards();
+    const turn = detail.turn;
+    if (turn != null && !streamState.thinkingByTurn.has(turn)) {
+      const entry = {
+        turn,
+        startRel: rel,
+        startStamp: ev.t,
+        thinkingText: "",
+        ui: null,
+      };
+      if (streamState.isLive) {
+        entry.ui = makeCollapsibleCard({
+          kind: "thinking",
+          badgeText: "Thinking",
+          title: `Turn ${turn} · модель думает…`,
+          meta: "",
+          open: false,
+          autoOpen: false,
+          relSec: rel,
+        });
+      }
+      streamState.thinkingByTurn.set(turn, entry);
+    }
+    scrollChatToBottom(keepScroll);
+    return;
+  }
+
+  /* LLM Response: Thinking + Direct Text to User */
+  if (type === "agent.llm.response") {
+    const turn = detail.turn;
+    const thinking = (detail.thinking || "").trim();
+    const text = (detail.text || "").trim();
+    let entry = turn != null ? streamState.thinkingByTurn.get(turn) : null;
+    const dur = (entry && entry.startStamp && ev.t) ? Math.max(0, ev.t - entry.startStamp) : null;
+
+    if (thinking) {
+      if (!entry) {
+        entry = { turn, startRel: rel, thinkingText: thinking, ui: null };
+        if (turn != null) streamState.thinkingByTurn.set(turn, entry);
+      }
+      entry.thinkingText = thinking;
+      const previewLine = thinking.split("\n").find((l) => l.trim()) || `Рассуждение · Turn ${turn || ""}`;
+      const cleanPreview = previewLine.replace(/^\*\*|\*\*$/g, "").trim();
+      if (!entry.ui) {
+        entry.ui = makeCollapsibleCard({
+          kind: "thinking",
+          badgeText: "Thinking",
+          title: cleanPreview,
+          meta: dur != null ? `${dur.toFixed(1)}s` : (turn ? `turn ${turn}` : ""),
+          open: false,
+          autoOpen: false,
+          relSec: entry.startRel ?? rel,
+        });
+      } else {
+        entry.ui.titleEl.textContent = cleanPreview;
+        if (dur != null) entry.ui.metaEl.textContent = `${dur.toFixed(1)}s`;
+      }
+      const prose = document.createElement("div");
+      prose.className = "thinking-prose";
+      prose.textContent = thinking;
+      entry.ui.body.replaceChildren(prose);
+    } else if (entry && entry.ui && !entry.thinkingText) {
+      /* Remove temporary live spinner if model emitted no thinking text */
+      entry.ui.row.remove();
+      entry.ui = null;
+    }
+
+    if (text) {
+      renderReplyText(text, rel);
+    }
+    scrollChatToBottom(keepScroll);
+    return;
+  }
+
+  /* Attach token stats to Thinking pill if available */
+  if (type === "agent.llm.usage") {
+    const turn = detail.turn;
+    const entry = turn != null ? streamState.thinkingByTurn.get(turn) : null;
+    if (entry && entry.ui) {
+      const parts = [];
+      if (detail.latency_s != null) parts.push(`${Number(detail.latency_s).toFixed(1)}s`);
+      if (detail.thinking_tokens) parts.push(`${detail.thinking_tokens} tok`);
+      if (parts.length) entry.ui.metaEl.textContent = parts.join(" · ");
+    }
+    return;
+  }
+
+  /* Tool Call Begins */
+  if (type === "agent.tool.call") {
+    const name = detail.name || "";
+    if (name === "submit_report") return;
+    retirePreviousAutoCards();
+    if (name === "finish_episode") {
+      const ui = makeCollapsibleCard({
+        kind: "motion",
+        badgeText: "Finish",
+        title: "Завершение эпизода (finish_episode)",
+        meta: "",
+        open: false,
+        autoOpen: false,
+        relSec: rel,
+      });
+      const note = document.createElement("div");
+      note.style.fontSize = "12px";
+      note.style.color = "var(--text-soft)";
+      note.textContent = "Модель завершила выполнение действий и переходит к финальному отчёту.";
+      ui.body.appendChild(note);
+      streamState.pendingTool = null;
+      scrollChatToBottom(keepScroll);
+      return;
+    }
+
+    const code = detail.code || "";
+    const initCls = classifyTool(name, code, [], []);
+    const ui = makeCollapsibleCard({
+      kind: initCls.kind,
+      badgeText: initCls.badge,
+      title: summarizeCode(code, ev.summary || `tool ${name}`),
+      meta: streamState.isLive ? "выполняется…" : "",
+      open: streamState.isLive,
+      autoOpen: streamState.isLive,
+      relSec: rel,
+    });
+    const toolEntry = {
+      callId: detail.call_id || null,
+      turn: detail.turn,
+      name,
+      code,
+      shown: [],
+      stdout: "",
+      stderr: "",
+      error: null,
+      isError: false,
+      durationS: null,
+      subEvents: [],
+      relSec: rel,
+      summaryFallback: ev.summary,
+      ui,
+      separatePerceptionRendered: false,
+    };
+    streamState.pendingTool = toolEntry;
+    updateToolCardUI(toolEntry);
+    scrollChatToBottom(keepScroll);
+    return;
+  }
+
+  /* Sub-events inside an active tool execution (MoveIt plan, motion execute, perception) */
+  if (type === "harness.amp1_basic.execute" || type === "harness.amp1_basic.plan" ||
+      type === "harness.amp1_basic.perceive" || type === "harness.amp1_basic.look") {
+    if (streamState.pendingTool) {
+      if (type === "harness.amp1_basic.execute") {
+        streamState.pendingTool.subEvents.push({
+          kind: "execute",
+          bad: detail.ok === false,
+          text: `${detail.call || "move"}: ${detail.message || (detail.ok ? "ok" : "failed")}`,
+        });
+      } else if (type === "harness.amp1_basic.plan") {
+        streamState.pendingTool.subEvents.push({
+          kind: "plan",
+          bad: detail.ok === false,
+          text: `plan ${detail.call || "preview"}: ${detail.ok ? "ok" : (detail.message || "rejected")}`,
+        });
+      } else if (type === "harness.amp1_basic.perceive" || type === "harness.amp1_basic.look") {
+        const cam = detail.args && detail.args.cam ? ` (${detail.args.cam})` : "";
+        const objs = Array.isArray(detail.objects) ? ` · ${detail.objects.length} obj` : "";
+        streamState.pendingTool.subEvents.push({
+          kind: "perceive",
+          bad: false,
+          text: `${detail.call || type.rsplit?.(".", 1)?.[1] || "observe"}${cam}${objs}`,
+        });
+      }
+      updateToolCardUI(streamState.pendingTool);
+      scrollChatToBottom(keepScroll);
+    }
+    return;
+  }
+
+  /* Tool Result Completes */
+  if (type === "agent.tool.result") {
+    const name = detail.name || "";
+    if (name === "submit_report" || name === "finish_episode") return;
+
+    const shownList = Array.isArray(detail.shown) && detail.shown.length
+      ? detail.shown
+      : (Array.isArray(detail.images) ? detail.images.map((p) => ({ path: p })) : []);
+
+    let target = streamState.pendingTool;
+    if (target && detail.call_id && target.callId && detail.call_id !== target.callId) {
+      target = null;
+    }
+
+    if (!target) {
+      /* Standalone tool result (e.g. minimal session trace without separate tool.call) */
+      const cls = classifyTool(name, "", shownList, []);
+      const ui = makeCollapsibleCard({
+        kind: cls.kind,
+        badgeText: cls.badge,
+        title: ev.summary || `tool result ${name}`,
+        meta: "",
+        open: streamState.isLive,
+        autoOpen: streamState.isLive,
+        relSec: rel,
+      });
+      target = {
+        callId: detail.call_id || null,
+        turn: detail.turn,
+        name,
+        code: "",
+        shown: [],
+        stdout: "",
+        stderr: "",
+        error: null,
+        isError: false,
+        durationS: null,
+        subEvents: [],
+        relSec: rel,
+        summaryFallback: ev.summary || `tool result ${name}`,
+        ui,
+        separatePerceptionRendered: false,
+      };
+    }
+
+    target.shown = shownList;
+    target.stdout = detail.stdout || target.stdout;
+    target.stderr = detail.stderr || target.stderr;
+    target.error = detail.error || target.error;
+    target.isError = Boolean(detail.is_error || ev.status === "error" || detail.error);
+    target.durationS = detail.duration_s ?? target.durationS;
+    updateToolCardUI(target);
+    streamState.pendingTool = null;
+    scrollChatToBottom(keepScroll);
+    return;
+  }
+
+  /* Final Agent Report */
+  if (type === "agent.report") {
+    retirePreviousAutoCards();
+    renderReportCard(detail.report, rel);
+    scrollChatToBottom(keepScroll);
+    return;
+  }
+
+  /* Explicit Errors, Limits & Retries */
+  if (type === "agent.limit") {
+    renderErrorCard("Достигнут лимит выполнения", detail.limit || JSON.stringify(detail), rel);
+    scrollChatToBottom(keepScroll);
+    return;
+  }
+  if (type === "agent.llm.error" || type === "agent.llm.retry" || type === "benchmark.error" ||
+      type === "error" || (type === "supervisor.log" && ev.status === "error")) {
+    const errDetail = detail.error || detail.traceback || detail.message || "";
+    renderErrorCard(ev.summary || "Ошибка выполнения", errDetail, rel);
+    scrollChatToBottom(keepScroll);
+  }
+}
+
+/* ==================== LIVE EVENTS & RESTORE ==================== */
 function connectEvents(id) {
   if (source) source.close();
   source = new EventSource(`/api/tasks/${id}/events/stream`);
-  source.onmessage = (msg) => addEvent(JSON.parse(msg.data));
+  source.onmessage = (msg) => ingestEvent(JSON.parse(msg.data));
   source.addEventListener("task", (msg) => showTask(JSON.parse(msg.data)));
   source.onerror = () => {
     if (task && !RUNNING.has(task.status)) source.close();
@@ -520,6 +1259,12 @@ async function restore(restorePrompt = true) {
     return;
   }
   showTask(body.task);
+  resetStream({
+    isLive: true,
+    baseTime: body.task.started || null,
+    sessionId: body.task.id,
+    prompt: body.task.instruction || "",
+  });
   if (restorePrompt) {
     await optionsReady;
     const config = body.task.configuration;
@@ -542,6 +1287,7 @@ async function restore(restorePrompt = true) {
   connectEvents(body.task.id);
 }
 
+/* ==================== 3D VIEW CONTROLS & CAMERAS ==================== */
 document.querySelector("#reset").onclick = () => {
   camera.position.copy(HOME);
   controls.target.copy(TARGET);
@@ -562,6 +1308,7 @@ document.querySelector("#frusta").onclick = (ev) => {
   ev.currentTarget.classList.toggle("on", frustaOn);
   sceneToken = "";
 };
+
 async function refreshCloud() {
   if (!cloudOn) return;
   const res = await fetch("/api/cloud");
@@ -605,6 +1352,7 @@ for (const fig of document.querySelectorAll("#cams figure")) {
   arm();
 }
 
+/* ==================== COMPOSER: MODEL, REASONING & PROMPT ==================== */
 const modelPick = document.querySelector("#model-pick");
 const effortPick = document.querySelector("#reasoning-pick");
 const modePick = document.querySelector("#run-mode");
@@ -612,16 +1360,33 @@ const seedPick = document.querySelector("#seed-pick");
 let runOptions = null;
 let freeDraft = "";
 let draftLimits = null;
+
+function autoGrowPrompt() {
+  promptEl.style.height = "auto";
+  promptEl.style.height = `${Math.min(150, Math.max(30, promptEl.scrollHeight))}px`;
+}
+promptEl.addEventListener("input", autoGrowPrompt);
+promptEl.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && !ev.shiftKey) {
+    ev.preventDefault();
+    document.querySelector("#ask").requestSubmit();
+  }
+});
+
 function showLimits(config) {
   const recipe = modePick.value === "comparable" && runOptions?.comparable;
-  const saved = config && ["turn_limit", "wall_s", "budget_usd"].every(k => Number.isFinite(config[k])) ?
-    {turn_limit: config.turn_limit, wall_s: config.wall_s, budget_usd: config.budget_usd} : null;
+  const saved = config && ["turn_limit", "wall_s", "budget_usd"].every((k) => Number.isFinite(config[k]))
+    ? { turn_limit: config.turn_limit, wall_s: config.wall_s, budget_usd: config.budget_usd }
+    : null;
   draftLimits = recipe?.limits || saved || runOptions?.limits || null;
   const summary = document.querySelector("#effective-settings");
-  summary.textContent = draftLimits ? `amp1_basic · ${recipe ? "Alibaba only" : "provider auto"} · ${draftLimits.turn_limit} turns · ${draftLimits.wall_s} s · $${draftLimits.budget_usd}` : "Server limits unavailable";
+  summary.textContent = draftLimits
+    ? `amp1_basic · ${recipe ? "Alibaba only" : "provider auto"} · ${draftLimits.turn_limit} turns · ${draftLimits.wall_s} s · $${draftLimits.budget_usd}`
+    : "Server limits unavailable";
   if (recipe) summary.textContent += ` · seed ${recipe.seed} · draft until Reset & run`;
   if (recipe && !runOptions?.benchmark?.available) summary.textContent += " · benchmark evaluator unavailable";
 }
+
 function updateRunMode() {
   const comparable = modePick.value === "comparable";
   const scored = comparable || modePick.value === "benchmark";
@@ -635,57 +1400,101 @@ function updateRunMode() {
     effortPick.value = recipe.reasoning;
   }
   promptEl.readOnly = scored;
-  promptEl.value = comparable ? recipe.instruction : scored ? runOptions.benchmark.slots.find(s => s.seed === Number(seedPick.value)).instruction : freeDraft;
-  runBtn.textContent = scored ? "Reset & run" : "Run";
+  promptEl.value = comparable
+    ? recipe.instruction
+    : scored
+      ? runOptions.benchmark.slots.find((s) => s.seed === Number(seedPick.value)).instruction
+      : freeDraft;
+  autoGrowPrompt();
+  runBtn.title = scored ? "Reset & run" : "Отправить (Enter)";
 }
+
 modePick.onchange = () => { updateRunMode(); showLimits(); };
 seedPick.onchange = updateRunMode;
+
 function updateEfforts() {
   const key = modelPick.value || runOptions?.default_model;
   const spec = runOptions?.models?.[key];
   effortPick.replaceChildren(new Option("Default reasoning", ""));
   for (const level of spec?.levels || []) {
-    effortPick.add(new Option(`Reasoning: ${level}`, level));
+    effortPick.add(new Option(level, level));
   }
   if (spec) effortPick.value = (!modelPick.value && runOptions.default_reasoning) || spec.default;
 }
 modelPick.onchange = updateEfforts;
-const optionsReady = fetch("/api/run-options").then(async res => {
+
+const optionsReady = fetch("/api/run-options").then(async (res) => {
   if (res.ok) {
     runOptions = await res.json();
     modePick.options[2].disabled = !runOptions.comparable;
     if (runOptions.benchmark?.available && runOptions.benchmark.slots?.length) {
-      for (const slot of runOptions.benchmark.slots) seedPick.add(new Option(`${slot.scene_id} · seed ${slot.seed}`, slot.seed));
+      for (const slot of runOptions.benchmark.slots) {
+        seedPick.add(new Option(`${slot.scene_id} · seed ${slot.seed}`, slot.seed));
+      }
       modePick.options[1].disabled = false;
     }
-    if (runOptions.default_model) modelPick.options[0].text = `Default: ${runOptions.default_model}`;
+    if (runOptions.models) {
+      const currentVal = modelPick.value;
+      modelPick.replaceChildren(new Option(
+        runOptions.default_model ? `Auto (${prettyModel(runOptions.default_model)})` : "Server default",
+        "",
+      ));
+      for (const key of Object.keys(runOptions.models)) {
+        modelPick.add(new Option(prettyModel(key), key));
+      }
+      if ([...modelPick.options].some((o) => o.value === currentVal)) modelPick.value = currentVal;
+    } else if (runOptions.default_model) {
+      modelPick.options[0].text = `Auto (${prettyModel(runOptions.default_model)})`;
+    }
     updateEfforts();
     showLimits();
   }
-}).catch(() => {}); // Older supervisors still support their own defaults.
+}).catch(() => {});
 
 document.querySelector("#ask").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const instruction = promptEl.value.trim();
   if (!instruction || runBtn.disabled) return;
   runBtn.disabled = true;
-  const model = document.querySelector("#model-pick").value;
+  const model = modelPick.value;
   const recipe = modePick.value === "comparable" && runOptions?.comparable;
   const res = await fetch("/api/tasks", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...(recipe ? {experiment: recipe.id, seed: recipe.seed} :
-      modePick.value === "benchmark" ? {seed: Number(seedPick.value)} : {instruction}),
-      ...(draftLimits ? {limits: draftLimits} : {}), model: model || null, reasoning: effortPick.value || null,
-      run_mode: recipe ? "benchmark" : modePick.value }),
+    body: JSON.stringify({
+      ...(recipe ? { experiment: recipe.id, seed: recipe.seed }
+        : modePick.value === "benchmark" ? { seed: Number(seedPick.value) } : { instruction }),
+      ...(draftLimits ? { limits: draftLimits } : {}),
+      model: model || null,
+      reasoning: effortPick.value || null,
+      run_mode: recipe ? "benchmark" : modePick.value,
+    }),
   });
   const body = await res.json();
   if (!res.ok) {
     runBtn.disabled = false;
-    addEvent({ id: "local-" + Date.now(), t: Date.now() / 1000, source: "dashboard", type: "error", status: "error", summary: body.detail || body.message || "run refused", detail: body });
+    ingestEvent({
+      id: "local-" + Date.now(),
+      t: Date.now() / 1000,
+      source: "dashboard",
+      type: "error",
+      status: "error",
+      summary: body.detail || body.message || "Запуск отклонён",
+      detail: body,
+    });
     return;
   }
-  eventsEl.replaceChildren();
+  if (modePick.value === "free_prompt") {
+    freeDraft = "";
+    promptEl.value = "";
+    autoGrowPrompt();
+  }
+  resetStream({
+    isLive: true,
+    baseTime: body.started || Date.now() / 1000,
+    sessionId: body.id,
+    prompt: body.instruction || instruction,
+  });
   showTask(body);
   connectEvents(body.id);
 });
@@ -712,6 +1521,51 @@ document.querySelector("#stop").onclick = async () => {
   }
 };
 
+/* ==================== RESIZABLE LEFT & RIGHT PANELS ==================== */
+const savedCams = localStorage.getItem("rc10-cam-col");
+if (savedCams) document.documentElement.style.setProperty("--cams", savedCams);
+const savedChat = localStorage.getItem("rc10-chat-col");
+if (savedChat) document.documentElement.style.setProperty("--chat-w", savedChat);
+
+const splitLeft = document.querySelector("#split");
+splitLeft.addEventListener("pointerdown", (ev) => {
+  splitLeft.classList.add("drag");
+  splitLeft.setPointerCapture(ev.pointerId);
+  const onMove = (point) => {
+    const mainEl = document.querySelector("main");
+    const rect = mainEl.getBoundingClientRect();
+    const width = Math.min(rect.width * 0.36, Math.max(180, point.clientX - rect.left));
+    const value = `${Math.round(width)}px`;
+    document.documentElement.style.setProperty("--cams", value);
+    localStorage.setItem("rc10-cam-col", value);
+  };
+  splitLeft.addEventListener("pointermove", onMove);
+  splitLeft.addEventListener("pointerup", () => {
+    splitLeft.classList.remove("drag");
+    splitLeft.removeEventListener("pointermove", onMove);
+  }, { once: true });
+});
+
+const splitRight = document.querySelector("#split-right");
+splitRight.addEventListener("pointerdown", (ev) => {
+  splitRight.classList.add("drag");
+  splitRight.setPointerCapture(ev.pointerId);
+  const onMove = (point) => {
+    const mainEl = document.querySelector("main");
+    const rect = mainEl.getBoundingClientRect();
+    const width = Math.min(rect.width * 0.58, Math.max(320, rect.right - point.clientX));
+    const value = `${Math.round(width)}px`;
+    document.documentElement.style.setProperty("--chat-w", value);
+    localStorage.setItem("rc10-chat-col", value);
+  };
+  splitRight.addEventListener("pointermove", onMove);
+  splitRight.addEventListener("pointerup", () => {
+    splitRight.classList.remove("drag");
+    splitRight.removeEventListener("pointermove", onMove);
+  }, { once: true });
+});
+
+/* ==================== POLLING LOOPS ==================== */
 pollHealth();
 restore();
 refreshScene();
@@ -726,59 +1580,21 @@ setInterval(async () => {
   if (res.ok) showTask(await res.json());
 }, 1000);
 
-const savedCams = localStorage.getItem("rc10-cam-col");
-if (savedCams) document.documentElement.style.setProperty("--cams", savedCams);
-const split = document.querySelector("#split");
-split.addEventListener("pointerdown", (ev) => {
-  split.classList.add("drag");
-  split.setPointerCapture(ev.pointerId);
-  const move = (point) => {
-    const mainEl = document.querySelector("main");
-    const rect = mainEl.getBoundingClientRect();
-    const pad = parseFloat(getComputedStyle(mainEl).paddingLeft) || 0;
-    const width = Math.min(rect.width * 0.4, Math.max(180, point.clientX - rect.left - pad));
-    const value = `${Math.round(width)}px`;
-    document.documentElement.style.setProperty("--cams", value);
-    localStorage.setItem("rc10-cam-col", value);
-  };
-  const onMove = (point) => move(point);
-  split.addEventListener("pointermove", onMove);
-  split.addEventListener("pointerup", () => {
-    split.classList.remove("drag");
-    split.removeEventListener("pointermove", onMove);
-  }, { once: true });
-});
-
+/* ==================== HISTORY & WIDE SEGMENTED REPLAY ==================== */
 const viewNote = document.querySelector("#view-note");
 const viewNoteText = viewNote.textContent;
 const historyList = document.querySelector("#history-list");
 const historyItems = document.querySelector("#history-items");
+const historySearch = document.querySelector("#history-search");
+const historyFilters = document.querySelector("#history-filters");
 const replayBar = document.querySelector("#replay");
 const askForm = document.querySelector("#ask");
-const feed = document.querySelector("#feed");
+
+let allSessions = [];
+let activeHistoryFilter = "all";
 let replay = null;
 let sampleSeq = 0;
 const shownFrames = {};
-
-function clock(seconds) {
-  const safe = Math.max(0, seconds || 0);
-  const mins = Math.floor(safe / 60);
-  const secs = Math.floor(safe % 60);
-  return `${mins}:${String(secs).padStart(2, "0")}`;
-}
-
-function markerKind(ev) {
-  const type = ev.type || "";
-  const summary = (ev.summary || "").toLowerCase();
-  const detail = JSON.stringify(ev.detail || {});
-  if (ev.status === "error" || type.includes("error")) return "error";
-  if (summary.includes("retry") || type.includes("retry")) return "retry";
-  if (type === "supervisor.exit" || type === "agent.run.end") return "end";
-  if (type === "harness.amp1_basic.execute" || /api\/plan\/execute|api\/home|api\/gripper/.test(detail)) return "motion";
-  if (type === "agent.tool.call" || type === "kernel.exec.begin") return "tool";
-  if (type === "agent.tool.result" || type === "kernel.exec.result") return "done";
-  return null;
-}
 
 function freezeCameras() {
   for (const fig of document.querySelectorAll("#cams figure")) {
@@ -789,11 +1605,15 @@ function freezeCameras() {
 
 function setMode(next) {
   mode = next;
+  document.body.classList.toggle("is-history", next === "history");
+  document.body.classList.toggle("is-replay", next === "replay");
   document.querySelector("#show-live").classList.toggle("on", next === "live");
   document.querySelector("#show-history").classList.toggle("on", next !== "live");
+  chatTitle.textContent = next === "replay" ? "Replay · Чат прогона" : "Agent Stream";
   if (next === "replay") {
     phaseEl.textContent = "Replay";
     phaseEl.className = "pill";
+    chatDot.classList.remove("active");
     freezeCameras();
   }
   historyList.hidden = next !== "history";
@@ -808,57 +1628,179 @@ function showLive(restorePrompt = true) {
   viewNote.hidden = false;
   viewNote.textContent = viewNoteText;
   for (const cam of Object.values(liveCameras)) cam.arm();
-  eventsEl.replaceChildren();
+  resetStream({ isLive: true });
   if (source) source.close();
   restore(restorePrompt);
   refreshScene().catch(() => {});
   refreshPerception().catch(() => {});
 }
 
-async function showHistory() {
-  setMode("history");
+function renderHistoryCards() {
   historyItems.replaceChildren();
-  const res = await fetch("/api/history");
-  const body = await res.json();
-  const sessions = body.sessions || [];
-  if (!sessions.length) {
-    historyItems.textContent = "Записей пока нет.";
+  const q = (historySearch.value || "").trim().toLowerCase();
+  const filtered = allSessions.filter((item) => {
+    const runtime = (item.trial && item.trial.runtime_status) || item.status || "unknown";
+    if (activeHistoryFilter === "completed" && runtime !== "completed") return false;
+    if (activeHistoryFilter === "full" && item.replay !== "full") return false;
+    if (activeHistoryFilter === "failed" && runtime === "completed") return false;
+    if (q) {
+      const hay = `${item.id} ${item.prompt || ""} ${item.model || ""} ${runtime}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.style.color = "var(--dim)";
+    empty.style.padding = "24px 4px";
+    empty.textContent = allSessions.length ? "Ничего не найдено по фильтру." : "Записей пока нет.";
+    historyItems.appendChild(empty);
     return;
   }
-  for (const item of sessions) {
-    const row = document.createElement("div");
-    row.className = "session";
-    const when = item.started ? new Date(item.started * 1000).toLocaleString() : "N/A";
-    const dur = item.elapsed_s != null ? `${Number(item.elapsed_s).toFixed(1)}s` : "N/A";
-    row.innerHTML = `<div><b></b><div class="prompt"></div><div class="meta"></div></div>`;
+
+  for (const item of filtered) {
+    const card = document.createElement("article");
+    card.className = "session";
     const trial = item.trial || {};
     const evaluation = trial.evaluation_result || item.evaluation_result || "not_evaluated";
     const runtime = trial.runtime_status || item.status || "unknown";
-    row.dataset.runtime = runtime;
-    row.dataset.evaluation = evaluation;
-    row.querySelector("b").textContent = item.id;
-    row.querySelector(".prompt").textContent = item.prompt || "(без текста)";
-    const meta = row.querySelector(".meta");
-    meta.append(`runtime ${runtime} · ${trial.termination_reason || item.termination_reason || "unknown"} · ${when} · ${dur}${item.replay === "log" ? " · log only" : ""} · `);
+    card.dataset.runtime = runtime;
+    card.dataset.evaluation = evaluation;
+
+    const when = item.started ? new Date(item.started * 1000).toLocaleString() : "N/A";
+    const dur = item.elapsed_s != null ? clock(item.elapsed_s) : "N/A";
+
+    /* Thumbnail header */
+    const thumb = document.createElement("div");
+    thumb.className = "session-thumb";
+    if (item.preview) {
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.src = item.preview;
+      img.alt = item.id;
+      img.addEventListener("error", () => img.remove());
+      thumb.appendChild(img);
+    } else {
+      const ph = document.createElement("div");
+      ph.className = "thumb-placeholder";
+      ph.textContent = item.replay === "full" ? "3D + Телеметрия" : "Текстовый лог агента";
+      thumb.appendChild(ph);
+    }
+
+    const topOv = document.createElement("div");
+    topOv.className = "thumb-overlay-top";
+    const modeTag = document.createElement("span");
+    modeTag.className = `thumb-badge${item.replay === "full" ? " full-badge" : ""}`;
+    modeTag.textContent = item.replay === "full" ? "3D + Камеры" : "Только чат";
+    const durTag = document.createElement("span");
+    durTag.className = "thumb-badge";
+    durTag.textContent = dur;
+    topOv.append(modeTag, durTag);
+    thumb.appendChild(topOv);
+
+    if (item.motions || item.cost_usd != null) {
+      const botOv = document.createElement("div");
+      botOv.className = "thumb-overlay-bot";
+      if (item.motions) {
+        const mBadge = document.createElement("span");
+        mBadge.className = "thumb-badge";
+        mBadge.style.color = "#6ee7b7";
+        mBadge.textContent = `${item.motions} moves`;
+        botOv.appendChild(mBadge);
+      }
+      if (item.cost_usd != null) {
+        const cBadge = document.createElement("span");
+        cBadge.className = "thumb-badge";
+        cBadge.textContent = `$${Number(item.cost_usd).toFixed(3)}`;
+        botOv.appendChild(cBadge);
+      }
+      thumb.appendChild(botOv);
+    }
+
+    /* Card body */
+    const body = document.createElement("div");
+    body.className = "session-body";
+
+    const topLine = document.createElement("div");
+    topLine.className = "session-top-line";
+    const idBold = document.createElement("b");
+    idBold.textContent = item.id;
+    const dateSpan = document.createElement("span");
+    dateSpan.textContent = when;
+    topLine.append(idBold, dateSpan);
+
+    const promptDiv = document.createElement("div");
+    promptDiv.className = "prompt";
+    promptDiv.textContent = item.prompt || "(без текста промпта)";
+
+    const chips = document.createElement("div");
+    chips.className = "session-chips";
+
+    if (item.model) {
+      const mChip = document.createElement("span");
+      mChip.className = "s-chip";
+      mChip.textContent = `${prettyModel(item.model)}${item.reasoning_level ? ` · ${item.reasoning_level}` : ""}`;
+      chips.appendChild(mChip);
+    }
+
+    const rtChip = document.createElement("span");
+    rtChip.className = `s-chip rt-${runtime}`;
+    rtChip.textContent = `runtime ${runtime}`;
+    chips.appendChild(rtChip);
+
     const badge = document.createElement("span");
-    badge.className = "eval" + (evaluation === "not_evaluated" ? " pending" : "");
+    const evalOk = evaluation === "pass" || evaluation === "success";
+    badge.className = "eval" + (evaluation === "not_evaluated" ? " pending" : evalOk ? " pill ok" : "");
     badge.dataset.result = evaluation;
     badge.textContent = evaluation;
-    meta.appendChild(badge);
+    chips.appendChild(badge);
+
+    const footer = document.createElement("div");
+    footer.className = "session-footer";
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const reason = trial.termination_reason || item.termination_reason || "unknown";
+    const turnsPart = item.llm_requests ? ` · ${item.llm_requests} turns` : "";
+    meta.textContent = `${reason}${turnsPart}`;
+
     const download = document.createElement("button");
     download.type = "button";
-    download.textContent = "Download Agent Logs";
+    download.className = "session-dl";
+    download.textContent = "Logs .zip";
+    download.title = "Download Agent Logs";
     download.onclick = (ev) => {
       ev.stopPropagation();
       window.location = `/api/history/${item.id}/logs`;
     };
-    row.appendChild(download);
-    row.addEventListener("click", () => openReplay(item.id));
-    historyItems.appendChild(row);
+    footer.append(meta, download);
+
+    body.append(topLine, promptDiv, chips, footer);
+    card.append(thumb, body);
+    card.addEventListener("click", () => openReplay(item.id));
+    historyItems.appendChild(card);
   }
 }
 
-document.querySelector("#benchmark").ontoggle = async ev => {
+historySearch.addEventListener("input", renderHistoryCards);
+historyFilters.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("button[data-filter]");
+  if (!btn) return;
+  activeHistoryFilter = btn.dataset.filter;
+  for (const b of historyFilters.querySelectorAll("button")) b.classList.toggle("on", b === btn);
+  renderHistoryCards();
+});
+
+async function showHistory() {
+  setMode("history");
+  historyItems.textContent = "Загрузка прогонов…";
+  const res = await fetch("/api/history");
+  const body = await res.json();
+  allSessions = body.sessions || [];
+  renderHistoryCards();
+}
+
+document.querySelector("#benchmark").ontoggle = async (ev) => {
   if (!ev.target.open) return;
   const list = document.querySelector("#benchmark-attempts");
   list.textContent = "Loading recorded attempts…";
@@ -880,7 +1822,9 @@ document.querySelector("#benchmark").ontoggle = async ev => {
     }
     if (!attempts.length) list.textContent = "No recorded attempts in artifacts/evaluation/trials.";
     if (unreadable) list.append(` ${unreadable} unreadable record(s).`);
-  } catch { list.textContent = "Recorded attempts unavailable."; }
+  } catch {
+    list.textContent = "Recorded attempts unavailable.";
+  }
 };
 
 function stopPlayback() {
@@ -890,71 +1834,232 @@ function stopPlayback() {
   if (button) button.textContent = "Play";
 }
 
-function renderReplayEvents() {
-  eventsEl.replaceChildren();
-  for (const ev of replay.events) {
-    const li = document.createElement("li");
-    li.dataset.rel = ev.rel == null ? "" : String(ev.rel);
-    if (ev.status === "error" || ev.status === "warn") li.classList.add("error");
-    const when = ev.rel == null ? "" : clock(ev.rel);
-    li.innerHTML = `<time>${when}</time> <span class="src"></span><span class="sum"></span>`;
-    li.querySelector(".src").textContent = `${ev.source || ""} · ${ev.type || ""}`;
-    li.querySelector(".sum").textContent = ev.summary || ev.type;
-    const pre = document.createElement("pre");
-    pre.textContent = JSON.stringify(ev.detail || {}, null, 2);
-    li.appendChild(pre);
-    li.addEventListener("click", () => {
-      li.classList.toggle("open");
-      if (ev.rel != null) seek(ev.rel);
-    });
-    eventsEl.appendChild(li);
-  }
-}
+/* Build Wide Color-Coded Segmented Timeline & Run Statistics */
+function buildReplayTimeline() {
+  const segBox = document.querySelector("#timeline-segments");
+  const motionBox = document.querySelector("#motion-spans");
+  const rulerBox = document.querySelector("#timeline-ruler");
+  const statsBox = document.querySelector("#timeline-stats");
+  segBox.replaceChildren();
+  motionBox.replaceChildren();
+  rulerBox.replaceChildren();
+  statsBox.replaceChildren();
 
-function renderMotion() {
-  const box = document.querySelector("#motion-spans");
-  const range = document.querySelector("#replay-range");
-  box.replaceChildren();
   const duration = replay.duration || 0;
-  const pieces = ["#2a313a 0%"];
-  if (!duration) {
-    range.style.setProperty("--track", "#2a313a");
-    return;
+  for (const frac of [0, 0.25, 0.5, 0.75, 1]) {
+    const tick = document.createElement("span");
+    tick.textContent = padClock(duration * frac);
+    rulerBox.appendChild(tick);
   }
+
+  const segments = [];
+  let thinkSec = 0;
+  let motionSec = 0;
+  let perceiveCount = 0;
+  let imageCount = 0;
+  let replyCount = 0;
+  let errorCount = 0;
+
+  let pendingReqRel = null;
+  let pendingReqTurn = null;
+  let openTool = null;
+
+  for (const ev of replay.events) {
+    const rel = ev.rel != null ? Math.max(0, Number(ev.rel)) : null;
+    if (rel == null) continue;
+    const type = ev.type || "";
+    const detail = ev.detail || {};
+
+    if (type === "agent.llm.request") {
+      pendingReqRel = rel;
+      pendingReqTurn = detail.turn;
+    } else if (type === "agent.llm.response") {
+      const start = pendingReqRel != null ? pendingReqRel : Math.max(0, rel - 1.2);
+      const end = Math.max(start + 0.25, rel);
+      thinkSec += Math.max(0, rel - (pendingReqRel ?? rel));
+      segments.push({
+        kind: "think",
+        start,
+        end,
+        label: `Thinking · Turn ${detail.turn || pendingReqTurn || ""}`,
+      });
+      pendingReqRel = null;
+      if ((detail.text || "").trim()) {
+        replyCount += 1;
+        segments.push({
+          kind: "reply",
+          start: rel,
+          end: rel + Math.max(0.4, duration * 0.012),
+          label: `Ответ модели: ${detail.text.trim().slice(0, 56)}`,
+        });
+      }
+    } else if (type === "agent.report") {
+      replyCount += 1;
+      segments.push({
+        kind: "reply",
+        start: rel,
+        end: rel + Math.max(0.5, duration * 0.015),
+        label: "Итоговый отчёт модели",
+      });
+    } else if (type === "agent.tool.call") {
+      openTool = {
+        start: rel,
+        name: detail.name || "python",
+        code: detail.code || "",
+        subEvents: [],
+      };
+    } else if (type === "harness.amp1_basic.execute" && openTool) {
+      openTool.subEvents.push({ kind: "execute" });
+    } else if (type === "harness.amp1_basic.plan" && openTool) {
+      openTool.subEvents.push({ kind: "plan" });
+    } else if ((type === "harness.amp1_basic.perceive" || type === "harness.amp1_basic.look") && openTool) {
+      openTool.subEvents.push({ kind: "perceive" });
+    } else if (type === "agent.tool.result") {
+      const shown = Array.isArray(detail.shown) && detail.shown.length
+        ? detail.shown
+        : (Array.isArray(detail.images) ? detail.images : []);
+      const dur = Number(detail.duration_s) || 0;
+      const start = openTool ? openTool.start : Math.max(0, rel - dur);
+      const end = Math.max(start + 0.25, rel);
+      const cls = classifyTool(
+        detail.name || (openTool && openTool.name) || "",
+        (openTool && openTool.code) || "",
+        shown,
+        (openTool && openTool.subEvents) || [],
+      );
+      const segKind = cls.kind === "perception" ? "perceive" : cls.kind;
+      if (segKind === "perceive" || shown.length) {
+        perceiveCount += 1;
+        imageCount += shown.length;
+      }
+      if (segKind === "motion") {
+        motionSec += Math.max(dur, end - start);
+      }
+      segments.push({
+        kind: segKind,
+        start,
+        end,
+        label: `${cls.badge}: ${summarizeCode(openTool && openTool.code, ev.summary || detail.name || "tool")}`,
+      });
+      if (detail.is_error || ev.status === "error") {
+        errorCount += 1;
+        segments.push({
+          kind: "error",
+          start: Math.max(start, rel - Math.max(0.3, duration * 0.008)),
+          end: rel + Math.max(0.3, duration * 0.008),
+          label: `Ошибка: ${ev.summary || detail.name || "tool error"}`,
+        });
+      }
+      openTool = null;
+    } else if (ev.status === "error" || type.includes("error") || type === "agent.llm.retry") {
+      errorCount += 1;
+      segments.push({
+        kind: "error",
+        start: rel,
+        end: rel + Math.max(0.4, duration * 0.01),
+        label: ev.summary || type,
+      });
+    }
+  }
+
+  /* Physical measured arm/gripper joint movement spans from state.jsonl */
+  let measuredMotionSec = 0;
   for (const span of replay.motion || []) {
-    const start = Number(span[0]) || 0;
-    const end = Number(span[1]) || start;
-    const from = Math.min(100, (start / duration) * 100);
-    const to = Math.min(100, Math.max(from + 0.8, (end / duration) * 100));
-    pieces.push(`#2a313a ${from}%`, `#e0a15a ${from}%`, `#e0a15a ${to}%`, `#2a313a ${to}%`);
-    const bar = document.createElement("i");
-    bar.style.left = `${from}%`;
-    bar.style.width = `${to - from}%`;
-    bar.title = `движение ${clock(start)}–${clock(end)}`;
-    box.appendChild(bar);
+    const s = Number(span[0]) || 0;
+    const e = Number(span[1]) || s;
+    measuredMotionSec += Math.max(0, e - s);
+    if (duration > 0) {
+      const from = Math.min(100, (s / duration) * 100);
+      const to = Math.min(100, Math.max(from + 0.6, (e / duration) * 100));
+      const bar = document.createElement("i");
+      bar.style.left = `${from}%`;
+      bar.style.width = `${to - from}%`;
+      motionBox.appendChild(bar);
+      segments.push({
+        kind: "motion",
+        start: s,
+        end: e,
+        label: `Движение манипулятора (${padClock(s)}–${padClock(e)})`,
+      });
+    }
   }
-  pieces.push("#2a313a 100%");
-  range.style.setProperty("--track", `linear-gradient(90deg, ${pieces.join(", ")})`);
+
+  replay.segments = segments;
+
+  if (duration > 0) {
+    for (const seg of segments) {
+      const from = Math.min(99.4, Math.max(0, (seg.start / duration) * 100));
+      const rawWidth = ((seg.end - seg.start) / duration) * 100;
+      const width = Math.min(100 - from, Math.max(0.65, rawWidth));
+      const el = document.createElement("div");
+      el.className = `t-seg ${seg.kind}`;
+      el.style.left = `${from}%`;
+      el.style.width = `${width}%`;
+      segBox.appendChild(el);
+    }
+  }
+
+  /* Render Legend & Rich Run Statistics chips */
+  const addStat = (swatchKind, text) => {
+    const chip = document.createElement("span");
+    chip.className = "t-stat";
+    if (swatchKind) {
+      const sw = document.createElement("span");
+      sw.className = `t-swatch ${swatchKind}`;
+      chip.appendChild(sw);
+    }
+    chip.append(text);
+    statsBox.appendChild(chip);
+  };
+
+  addStat("think", `Thinking ${thinkSec.toFixed(1)}s`);
+  addStat("perceive", `Perception ${perceiveCount}×${imageCount ? ` (${imageCount} img)` : ""}`);
+  const dispMotion = measuredMotionSec > 0 ? measuredMotionSec : motionSec;
+  addStat("motion", `Motion ${dispMotion.toFixed(1)}s`);
+  if (replyCount) addStat("reply", `Ответы ${replyCount}`);
+  if (errorCount) addStat("error", `Ошибки ${errorCount}`);
+
+  const usage = replay.info.usage || {};
+  const totals = replay.info.runtime_totals || {};
+  const inTok = usage.input_tokens || totals.input_tokens || 0;
+  const outTok = usage.output_tokens || totals.output_tokens || 0;
+  const cost = usage.cost_usd ?? totals.cost_usd;
+  if (inTok || outTok) addStat(null, `Tokens ${fmtTokens(inTok)} in / ${fmtTokens(outTok)} out`);
+  if (cost != null) addStat(null, `Cost $${Number(cost).toFixed(4)}`);
+
+  const obs = replay.info.first_observations || {};
+  if (obs.first_motion_s != null) addStat(null, `1st move ${obs.first_motion_s}s`);
+  if (obs.first_holding_s != null) addStat(null, `Grasp ${obs.first_holding_s}s`);
 }
 
-function renderMarkers() {
-  const box = document.querySelector("#markers");
-  box.replaceChildren();
-  const duration = replay.duration || 0;
-  if (!duration) return;
+/* Interactive hover tooltip over the wide segmented bar */
+const timelineEl = document.querySelector("#timeline");
+const tooltipEl = document.querySelector("#timeline-tooltip");
+timelineEl.addEventListener("pointermove", (ev) => {
+  if (!replay || !replay.duration) return;
+  const rect = timelineEl.getBoundingClientRect();
+  const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
+  const tHover = ratio * replay.duration;
+  const hit = [...(replay.segments || [])].reverse().find(
+    (s) => tHover >= s.start - 0.15 && tHover <= Math.max(s.end, s.start + replay.duration * 0.012),
+  );
+  tooltipEl.hidden = false;
+  tooltipEl.style.left = `${Math.min(92, Math.max(8, ratio * 100))}%`;
+  tooltipEl.textContent = hit ? `${padClock(tHover)} · ${hit.label}` : padClock(tHover);
+});
+timelineEl.addEventListener("pointerleave", () => {
+  tooltipEl.hidden = true;
+});
+
+function renderReplayEvents() {
+  resetStream({
+    isLive: false,
+    baseTime: replay.info.started || null,
+    sessionId: replay.id,
+    prompt: replay.info.prompt || "",
+  });
   for (const ev of replay.events) {
-    const kind = markerKind(ev);
-    if (!kind || ev.rel == null) continue;
-    const mark = document.createElement("button");
-    mark.type = "button";
-    mark.className = kind;
-    mark.style.left = `${Math.min(100, (ev.rel / duration) * 100)}%`;
-    mark.title = ev.summary || kind;
-    mark.addEventListener("click", (event) => {
-      event.stopPropagation();
-      seek(ev.rel);
-    });
-    box.appendChild(mark);
+    ingestEvent(ev);
   }
 }
 
@@ -989,15 +2094,20 @@ function applySample(sample) {
     }
     label.textContent = replay.playing ? "play" : "pause";
   }
+
   const rel = replay.t;
   let current = null;
-  for (const li of eventsEl.children) {
-    const at = li.dataset.rel === "" ? null : Number(li.dataset.rel);
+  for (const row of eventsEl.children) {
+    const at = row.dataset.rel === "" ? null : Number(row.dataset.rel);
     const on = at != null && at <= rel + 0.05;
-    li.classList.toggle("now", on);
-    if (on) current = li;
+    row.classList.toggle("now", on);
+    row.classList.remove("active-cursor");
+    if (on) current = row;
   }
-  if (current) current.scrollIntoView({ block: "nearest" });
+  if (current) {
+    current.classList.add("active-cursor");
+    if (replay.playing) current.scrollIntoView({ block: "nearest" });
+  }
   paintReplaySelection();
 }
 
@@ -1011,7 +2121,7 @@ function paintReplaySelection() {
     current = ev;
   }
   if (!current) eventEl.textContent = "No recorded event at this time.";
-  else eventEl.textContent = `${clock(current.rel)} · ${current.type || "event"} · ${current.summary || current.type || ""}`;
+  else eventEl.textContent = `${padClock(current.rel)} · ${current.type || "event"} · ${current.summary || current.type || ""}`;
   const frames = [];
   for (const fig of document.querySelectorAll("#cams figure")) {
     const file = shownFrames[fig.dataset.cam];
@@ -1040,10 +2150,13 @@ async function pullSample() {
 
 function paintClock() {
   const duration = replay ? replay.duration : 0;
-  document.querySelector("#replay-clock").textContent = `${clock(replay ? replay.t : 0)} / ${clock(duration)}`;
+  const cur = replay ? replay.t : 0;
+  document.querySelector("#replay-clock").textContent = `${padClock(cur)} / ${padClock(duration)}`;
+  const pct = duration > 0 ? Math.min(100, Math.max(0, (cur / duration) * 100)) : 0;
+  document.querySelector("#timeline-playhead").style.left = `${pct}%`;
   const range = document.querySelector("#replay-range");
   if (document.activeElement !== range) {
-    range.value = duration ? String(Math.round((replay.t / duration) * 1000)) : "0";
+    range.value = duration ? String(Math.round((cur / duration) * 1000)) : "0";
   }
 }
 
@@ -1066,31 +2179,55 @@ async function openReplay(id) {
   const eventBody = eventRes.ok ? await eventRes.json() : { events: [] };
   for (const key of Object.keys(shownFrames)) delete shownFrames[key];
   replay = {
-    id, info, events: eventBody.events || [],
+    id,
+    info,
+    events: eventBody.events || [],
     motion: info.motion || [],
+    segments: [],
     duration: Number(info.duration_s) || Number(info.elapsed_s) || 0,
-    t: 0, playing: false, rate: 1, anchor: performance.now(), t0: 0,
+    t: 0,
+    playing: false,
+    rate: 1,
+    anchor: performance.now(),
+    t0: 0,
   };
   setMode("replay");
   showTrial(info);
+
+  /* Populate top telemetry chips with this recorded session's stats */
+  const effort = info.configuration?.reasoning_level;
+  metric("#model", `${prettyModel(info.model)}${effort ? ` · ${effort}` : ""}`);
+  metric("#elapsed", `time ${info.elapsed_s != null ? Number(info.elapsed_s).toFixed(1) + "s" : "N/A"}`);
+  const totals = info.runtime_totals || {};
+  const usage = info.usage || {};
+  metric("#llm", `turns ${totals.turns ?? "N/A"}`);
+  metric("#tools", `tools ${totals.tool_calls ?? "N/A"}`);
+  const inTok = usage.input_tokens || totals.input_tokens || 0;
+  const outTok = usage.output_tokens || totals.output_tokens || 0;
+  metric("#tokens", (inTok || outTok) ? `tok ${fmtTokens(inTok)}/${fmtTokens(outTok)}` : "tokens N/A");
+  const cost = usage.cost_usd ?? totals.cost_usd;
+  metric("#cost", cost == null ? "cost N/A" : `$${Number(cost).toFixed(4)}`);
+
   const config = info.configuration;
   const draft = document.querySelector("#repeat-draft");
   document.querySelector("#run-config").textContent = JSON.stringify({
-    configuration: config || "Not recorded", usage: info.usage, totals: info.runtime_totals
+    configuration: config || "Not recorded",
+    usage: info.usage,
+    totals: info.runtime_totals,
   }, null, 2);
   await optionsReady;
   const bench = config?.run_mode === "benchmark";
   const sameSlot = bench && runOptions?.benchmark?.available &&
-    runOptions.benchmark.slots?.some(s => s.seed === config.benchmark?.seed && s.policy === config.benchmark?.policy);
+    runOptions.benchmark.slots?.some((s) => s.seed === config.benchmark?.seed && s.policy === config.benchmark?.policy);
   const canRepeat = info.source === "session" && (!config?.experiment || config.experiment === runOptions?.comparable?.id) &&
     (config?.run_mode === "free_prompt" || sameSlot) &&
-    runOptions?.models?.[config.model_choice]?.levels.includes(config.reasoning_level);
-  draft.textContent = bench ? "Prepare same benchmark, seed and model" :
-    canRepeat ? "Reuse prompt, model and reasoning" : "Copy displayed prompt only";
+    runOptions?.models?.[config?.model_choice]?.levels.includes(config?.reasoning_level);
+  draft.textContent = bench ? "Prepare same benchmark, seed and model"
+    : canRepeat ? "Reuse prompt, model and reasoning" : "Copy displayed prompt only";
   draft.disabled = !info.prompt || (bench && !canRepeat);
-  document.querySelector("#repeat-note").textContent = bench ?
-    "Draft only. Reset & run restores the measured seeded start and launches a new scored attempt." :
-    "Draft only. The live scene and runtime are not restored.";
+  document.querySelector("#repeat-note").textContent = bench
+    ? "Draft only. Reset & run restores the measured seeded start and launches a new scored attempt."
+    : "Draft only. The live scene and runtime are not restored.";
   draft.onclick = () => {
     showLive(false);
     modePick.value = bench ? (config.experiment && config.experiment === runOptions?.comparable?.id ? "comparable" : "benchmark") : "free_prompt";
@@ -1103,24 +2240,24 @@ async function openReplay(id) {
     showLimits(canRepeat ? config : null);
     promptEl.focus();
   };
+
   document.querySelector("#replay-event").textContent = "No recorded event at this time.";
   document.querySelector("#replay-frame").textContent = "No frame at this time.";
   viewNote.hidden = info.replay === "full";
   if (info.replay !== "full") {
     viewNote.hidden = false;
-    viewNote.textContent = "В этой записи есть только лог. Камеры и суставы не сохранялись, сцена не перематывается.";
+    viewNote.textContent = "В этой записи есть только чат/лог агента. Камеры и суставы не сохранялись.";
   }
   const logOnly = info.replay !== "full";
   document.querySelector("#replay-range").disabled = logOnly;
-  document.querySelector("#replay-prompt").textContent = logOnly
-    ? `В этой записи нет камер и позы руки, таймлайн её не двигает. ${info.prompt || ""}`
-    : (info.prompt || "");
+  document.querySelector("#replay-prompt").textContent = info.prompt || info.id;
   document.querySelector("#replay-play").textContent = "Play";
   document.querySelector("#replay-rate").value = "1";
+
   renderReplayEvents();
-  renderMotion();
-  renderMarkers();
+  buildReplayTimeline();
   paintClock();
+
   const sceneRes = await fetch("/api/scene");
   if (sceneRes.ok) {
     const sceneBody = await sceneRes.json();
@@ -1150,6 +2287,7 @@ requestAnimationFrame(tickReplay);
 
 document.querySelector("#show-live").onclick = () => showLive();
 document.querySelector("#show-history").onclick = () => showHistory().catch(() => {});
+document.querySelector("#replay-back").onclick = () => showHistory().catch(() => {});
 document.querySelector("#replay-play").onclick = () => {
   if (!replay) return;
   replay.playing = !replay.playing;
