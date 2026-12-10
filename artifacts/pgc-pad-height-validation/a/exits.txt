@@ -1,0 +1,10 @@
+py_compile=0
+test_contact_height=0
+test_fixture_json=0
+test_composite=0
+test_gripper=0
+test_pgc_geometry=0
+test_gripper_motion=0
+test_pgc_model=0
+test_collision=0
+test_planning_scene=0

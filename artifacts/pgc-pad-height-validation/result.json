@@ -1,0 +1,82 @@
+{
+  "tested_commit": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
+  "branch": "review/pgc-measured-motion-6bb2807",
+  "production_code_changed": false,
+  "paid_llm_calls": 0,
+  "gates": {
+    "A_offline_units_and_syntax": "PASS",
+    "A_urdf_and_top_down_constants": "PASS",
+    "A_runtime_stock_dart_and_effort_controller": "PASS",
+    "B_seed1_pinch_height_and_contact_probe": "PASS",
+    "B_seed1_descend_and_contact_close": "PASS",
+    "B_seed1_first_lift": "FAIL",
+    "B_seed1_hold_carry_release": "NOT TESTED",
+    "C_dependent_acceptance_composite_and_other_seeds": "NOT TESTED",
+    "C_technical_preflight_admission": "PASS",
+    "C_technical_preflight_bin_transfer": "FAIL",
+    "C_safe_ready_open": "PASS",
+    "C_dashboard_and_sim_running": "PASS"
+  },
+  "runtime_identity": {
+    "commit_sha": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
+    "source_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
+    "mounted_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
+    "apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
+    "sdk_sha256": "5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963",
+    "stock_dart_sha256": "cb4f008188d1ea13cba9b43470c9d46cf819e8df0e4fdc818fa1e4f81b396426"
+  },
+  "seed1_runs": {
+    "telemetry_run_215855": {
+      "dir": "artifacts/pgc-pad-height-validation/b/runs/bin-transfer-seed-1-20261210-215855",
+      "pinch_tcp_z_m": 0.329099,
+      "contact_probe_ok": true,
+      "selected": "col:obj3",
+      "target_m": 0.020797,
+      "steady_fb_pos_m": [0.020969, 0.020983],
+      "steady_gap_m": 0.043652,
+      "steady_out_eff_n": [-0.422, -0.265],
+      "peak_abs_fb_vel_m_s": [0.0357, 0.0357],
+      "peak_abs_out_eff_n": [2.732, 2.411],
+      "physical_contact_with_cube": false,
+      "grasp_state": "GRASP_CANDIDATE",
+      "first_lift_error": "Collision on planned trajectory: table-col:obj3 (arm, waypoint 0, t=0.000s)",
+      "table_col_obj3_depth_m": 0.00025506615638773433
+    },
+    "physical_pinch_run_221002": {
+      "dir": "artifacts/pgc-pad-height-validation/b/physical-pinch-run/run",
+      "pinch_tcp_z_m": 0.329098,
+      "contact_probe_ok": true,
+      "selected": "col:obj3",
+      "target_m": 0.018039,
+      "steady_fb_pos_m": [0.019132, 0.019167],
+      "steady_gap_m": 0.03999965,
+      "steady_out_eff_n": [-2.335, -2.115],
+      "object_displacement_m": 0.001009,
+      "physical_contact_with_cube": true,
+      "grasp_state": "GRASP_CANDIDATE",
+      "first_lift_error": "Collision on planned trajectory: table-col:obj3 (arm, waypoint 0, t=0.000s)",
+      "table_col_obj3_depth_m": 0.00045307278633166526
+    }
+  },
+  "first_unresolved_failure": {
+    "stage": "B_seed1_first_lift",
+    "error": "RuntimeError: No checked first lift",
+    "preview_issue": "Collision on planned trajectory: table-col:obj3 (arm, waypoint 0, t=0.000s)",
+    "cause": "Post-close observed col:obj3 AABB lo_z (0.299745 m / 0.299547 m) sits 0.255-0.453 mm below MoveIt nominal table top (0.300000 m); attaching col:obj3 for verification_lift preview puts the start state in collision with table."
+  },
+  "secondary_findings": [
+    "Post-descend fresh_aabb inflation (46.24 mm in run 215855 vs 40 mm true cube) can place target_m at 20.80 mm (gap 43.65 mm), stopping in air without physical cube contact while still entering GRASP_CANDIDATE (< 43.70 mm HELD_BELOW).",
+    "After an interrupted GRASP_CANDIDATE pinch, _end_grasp_episode clears pad ACM; subsequent ep.gripper(False) fails with MoveIt error 99999 due to start-state pad/col:obj3 overlap."
+  ],
+  "preflight_checks": {
+    "openrouter_protocol": "PASS",
+    "sandbox_sdk": "PASS",
+    "sandbox_isolation": "PASS",
+    "sensor_transport": "PASS",
+    "collision_live": "FAIL",
+    "bin_transfer": "FAIL",
+    "scene_reset": "PASS"
+  },
+  "ui_admission_ok": true,
+  "dashboard_url": "http://127.0.0.1:8080"
+}

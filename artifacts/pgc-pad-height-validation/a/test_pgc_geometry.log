@@ -1,0 +1,7 @@
+test_approximate_collision_boxes_match_urdf (__main__.GeometryTest.test_approximate_collision_boxes_match_urdf) ... ok
+test_pad_and_carriage_clearance_for_both_jaws (__main__.GeometryTest.test_pad_and_carriage_clearance_for_both_jaws) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.126s
+
+OK

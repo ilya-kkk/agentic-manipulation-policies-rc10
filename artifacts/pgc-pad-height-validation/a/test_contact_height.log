@@ -1,0 +1,8 @@
+test_archived_observed_box (__main__.ContactHeightTests.test_archived_observed_box) ... ok
+test_invalid_bounds (__main__.ContactHeightTests.test_invalid_bounds) ... ok
+test_tall_body_without_feasible_center_window_is_refused (__main__.ContactHeightTests.test_tall_body_without_feasible_center_window_is_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK

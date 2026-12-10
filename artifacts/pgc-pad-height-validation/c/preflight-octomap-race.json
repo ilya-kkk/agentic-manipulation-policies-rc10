@@ -1,0 +1,106 @@
+{
+  "runtime": {
+    "source_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
+    "mounted_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
+    "commit_sha": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
+    "bridge_apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
+    "mode": "AMP-compatible",
+    "bridge_configuration": {
+      "max_motion_commands": 50,
+      "max_motion_seconds": 120.0,
+      "workspace_box": [
+        0.38,
+        1.05,
+        -0.48,
+        0.48,
+        0.3,
+        0.7
+      ],
+      "plan_ttl_s": 60.0
+    },
+    "apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
+    "sdk_sha256": "5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963",
+    "agent_sha256": "4f0c1f595d5f8cf1a9c2058251a025ac7c3d9645e19a2e9e2e8667bc17952260",
+    "sandbox": {
+      "backend": "bwrap",
+      "uid_gid": null,
+      "supervisor_uid": 0
+    },
+    "harness": "amp1_basic",
+    "docker_images": {
+      "rc10": "sha256:b0737bd676ffbf234bd801d60a050e04a71a2fb4d5f381c8fbd1afaaf44ffe73",
+      "amp-bridge": "sha256:b0737bd676ffbf234bd801d60a050e04a71a2fb4d5f381c8fbd1afaaf44ffe73",
+      "amp-agent": "sha256:f5fb1078908c6dacdedae1b7965b6810ac8c9055f45a2b3b69d6cbffae892979",
+      "amp-dashboard": "sha256:efc3f2310c416e29fea8c03e1effc146e88756ac94ec255003b13618968a3653"
+    },
+    "baked_sha": {
+      "rc10": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
+      "amp-bridge": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
+      "amp-agent": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
+      "amp-dashboard": "5fd07b5523c37c136eb35f4529f94c6b05a44008"
+    },
+    "mounted_git_sha_at_deployment": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
+    "isolation_sha256": "380a8a46c6a0d114e69968f563bce2755e6710e50360d6c7aebaa999c883a673"
+  },
+  "docker_images": {
+    "rc10": "sha256:b0737bd676ffbf234bd801d60a050e04a71a2fb4d5f381c8fbd1afaaf44ffe73",
+    "amp-agent": "sha256:f5fb1078908c6dacdedae1b7965b6810ac8c9055f45a2b3b69d6cbffae892979",
+    "amp-bridge": "sha256:b0737bd676ffbf234bd801d60a050e04a71a2fb4d5f381c8fbd1afaaf44ffe73",
+    "amp-dashboard": "sha256:efc3f2310c416e29fea8c03e1effc146e88756ac94ec255003b13618968a3653"
+  },
+  "checks": {
+    "openrouter_protocol": "PASS",
+    "sandbox_sdk": "FAIL",
+    "sandbox_isolation": "PASS",
+    "sensor_transport": "PASS",
+    "collision_live": "PASS",
+    "bin_transfer": "FAIL",
+    "scene_reset": "PASS"
+  },
+  "reasons": {
+    "sandbox_sdk": "robolab_harness.client.HarnessError: Scene changed since planning: octomap; arm stopped at tcp [0.871, -0.077, 1.075] [409 api/plan/execute]",
+    "bin_transfer": "RuntimeError: No checked first lift"
+  },
+  "sandbox_security": {
+    "privileged": false,
+    "cap_drop": [
+      "ALL"
+    ],
+    "security_opt": [
+      "apparmor:unconfined",
+      "seccomp:unconfined",
+      "no-new-privileges:true"
+    ],
+    "network_mode": "container:b23e276fea756430dde92decab3ec9f1605ff841d1fcaf590bb3def04201f14d"
+  },
+  "initial_reset": {
+    "confirmed": true,
+    "reason": "scene already matched the description",
+    "commanded": false,
+    "position_error_m": {
+      "cube_red": 0.00020080844482844862,
+      "cube_green": 0.00020080844482844862,
+      "cube_blue": 0.00020080844482844862
+    },
+    "orientation_error_rad": {
+      "cube_red": 0.0,
+      "cube_green": 0.0,
+      "cube_blue": 0.0
+    }
+  },
+  "final_reset": {
+    "confirmed": true,
+    "reason": "scene already matched the description",
+    "commanded": false,
+    "position_error_m": {
+      "cube_red": 0.001028805205286208,
+      "cube_green": 0.00020080844482844862,
+      "cube_blue": 0.00020080844482844862
+    },
+    "orientation_error_rad": {
+      "cube_red": 3.4110317058144843e-07,
+      "cube_green": 0.0,
+      "cube_blue": 0.0
+    }
+  }
+}

@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/ws/tests/amp_contract/collision_live.py", line 99, in <module>
+    main()
+  File "/ws/tests/amp_contract/collision_live.py", line 74, in main
+    assert ignored.collision_free == [True]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

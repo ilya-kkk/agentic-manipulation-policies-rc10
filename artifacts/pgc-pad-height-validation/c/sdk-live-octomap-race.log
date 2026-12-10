@@ -1,0 +1,35 @@
+amp1_basic version 7, sandbox SDK SHA-256 5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963
+PASS sandbox SDK hash
+{"camera_names": ["j1_mount", "scene", "wrist"], "cloud_points": 9355, "objects": ["obj1", "obj2", "obj3", "obj4"], "perception_notes": ["0 robot points removed", "4 objects from 437204 points in 691 ms", "Apple perception revision 1 freshness ok pin d887c5f2accb258a633cd6d3db308adc677a7a27."]}
+PASS cameras, Apple perception and isolation
+{"ik": {"ok": true, "reachable": true, "solutions": [{"q": [1.438595336605875e-17, -6.316102264502514e-15, 5.75812773269096e-14, -3.881586645634353e-13, -1.1696846833122452e-15, -2.799463532679414e-12], "pos_err_mm": 0.0, "rot_err_deg": 0.0, "limit_margin_rad": 3.1415, "singular": true, "dist_from_seed_rad": 0.0}, {"q": [-0.38587597976697013, 0.03814131646236339, -0.0395683395114903, 3.1415, 0.38582675371117486, 3.074515171695058], "pos_err_mm": 273.9404, "rot_err_deg": 1.6969, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.42972}, {"q": [0.37670998296173197, -0.04401172234805141, 0.026354607768714733, -3.1416, -0.3758227460246991, -3.0793204176127515], "pos_err_mm": 274.6946, "rot_err_deg": 1.4942, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.43144}, {"q": [-0.21435748587164405, 0.04422022571882431, 0.03532697305713055, 3.1415, 0.2141644992328774, -3.1416], "pos_err_mm": 279.7871, "rot_err_deg": 0.5041, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 4.4535}]}, "ik_batch": [{"reachable": true, "solutions": [{"q": [1.438595336605875e-17, -6.316102264502514e-15, 5.75812773269096e-14, -3.881586645634353e-13, -1.1696846833122452e-15, -2.799463532679414e-12], "pos_err_mm": 0.0, "rot_err_deg": 0.0, "limit_margin_rad": 3.1415, "singular": true, "dist_from_seed_rad": 0.0}]}, {"reachable": false, "solutions": [{"q": [0.636252141816983, -1.006302338926542, -0.007911307137437013, -0.8005008507758434, 1.6225150112447397, 1.021952489546928], "pos_err_mm": 2777.3144, "rot_err_deg": 14.4184, "limit_margin_rad": 1.51898, "singular": false, "dist_from_seed_rad": 2.39484}]}], "check": {"ok": true, "q": [1.438595336605875e-17, -6.316102264502514e-15, 5.75812773269096e-14, -3.881586645634353e-13, -1.1696846833122452e-15, -2.799463532679414e-12], "reachable": true, "in_limits": true, "singular": true, "collision_free": true, "contacts": [], "min_clearance_m": null, "arm_inside": {}}, "held_object": "obj1"}
+PASS IK and collision checks
+FINGER after home [0.024964288804279332, 0.02500000000001271]
+FINGER after execute [0.02496428879129983, 0.025000000000012425]
+Traceback (most recent call last):
+  File "<stdin>", line 384, in <module>
+  File "<stdin>", line 378, in main
+  File "<stdin>", line 94, in run
+RuntimeError: exact preview selection and measured arm motion failed: Traceback (most recent call last):
+  File "<cell 4>", line 35, in <module>
+    moved_back = ep.move_to(pose, 2)
+                 ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-ufhakk5q/sdk/robolab_harness/_trace.py", line 188, in wrapper
+    result = fn(*args, **kw)
+             ^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-ufhakk5q/sdk/robolab_harness/client.py", line 716, in move_to
+    return self.execute(pv, wait=wait)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-ufhakk5q/sdk/robolab_harness/_trace.py", line 188, in wrapper
+    result = fn(*args, **kw)
+             ^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-ufhakk5q/sdk/robolab_harness/client.py", line 691, in execute
+    r = self._post("api/plan/execute", {"plan_id": plan_id})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-ufhakk5q/sdk/robolab_harness/client.py", line 379, in _post
+    reply = self._request("POST", path, body, **kw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-ufhakk5q/sdk/robolab_harness/client.py", line 362, in _request
+    raise cls(str(msg), e.code, path, reply) from None
+robolab_harness.client.HarnessError: Scene changed since planning: octomap; arm stopped at tcp [0.871, -0.077, 1.075] [409 api/plan/execute]
+

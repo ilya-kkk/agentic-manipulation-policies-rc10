@@ -1,0 +1,14 @@
+test_both_jaws_required (__main__.GripperMotionTest.test_both_jaws_required) ... ok
+test_implicit_multi_knot_start_is_rejected (__main__.GripperMotionTest.test_implicit_multi_knot_start_is_rejected) ... ok
+test_longer_requested_duration_is_preserved (__main__.GripperMotionTest.test_longer_requested_duration_is_preserved) ... ok
+test_multi_knot_is_not_replaced_by_a_shortcut (__main__.GripperMotionTest.test_multi_knot_is_not_replaced_by_a_shortcut) ... ok
+test_nonzero_derivatives_are_not_discarded (__main__.GripperMotionTest.test_nonzero_derivatives_are_not_discarded) ... ok
+test_planner_cannot_leave_one_jaw_at_open_on_close (__main__.GripperMotionTest.test_planner_cannot_leave_one_jaw_at_open_on_close) ... ok
+test_planner_target_uses_joint_names_and_planning_tolerance (__main__.GripperMotionTest.test_planner_target_uses_joint_names_and_planning_tolerance) ... ok
+test_zero_time_close_becomes_bounded_cubic (__main__.GripperMotionTest.test_zero_time_close_becomes_bounded_cubic) ... ok
+test_zero_travel_noop (__main__.GripperMotionTest.test_zero_travel_noop) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK

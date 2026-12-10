@@ -1,0 +1,26 @@
+amp1_basic version 7, sandbox SDK SHA-256 5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963
+PASS sandbox SDK hash
+{"camera_names": ["j1_mount", "scene", "wrist"], "cloud_points": 13782, "objects": ["obj1", "obj2", "obj3", "obj4", "obj5"], "perception_notes": ["194032 robot points removed", "5 objects from 924511 points in 1878 ms", "Apple perception revision 1 freshness ok pin d887c5f2accb258a633cd6d3db308adc677a7a27."]}
+PASS cameras, Apple perception and isolation
+{"ik": {"ok": true, "reachable": true, "solutions": [{"q": [-0.6384775649082697, -0.3697194116742463, 1.4672631830031817, -2.8754100588938676, 1.5708060691129015, -0.6384604467918018], "pos_err_mm": 0.0, "rot_err_deg": 0.0, "limit_margin_rad": 0.26619, "singular": false, "dist_from_seed_rad": 0.0}, {"q": [-0.6384846746823757, -1.7543548529528992, -1.990452324722422, -1.8068853844929633, -1.5707982438175048, 2.5030934318085016], "pos_err_mm": 0.0038, "rot_err_deg": 0.0014, "limit_margin_rad": 0.63841, "singular": false, "dist_from_seed_rad": 5.89523}, {"q": [3.031419113856508, -0.0776593301446251, -1.990450720206194, -0.3419996894023452, 1.570790009289383, 3.031436373819099], "pos_err_mm": 0.0051, "rot_err_deg": 0.0001, "limit_margin_rad": 0.11006, "singular": false, "dist_from_seed_rad": 6.73762}, {"q": [3.1138538505165227, 1.7465230983190503, 2.01248423935037, 1.8369233290497549, 1.5830476072776083, -3.1416], "pos_err_mm": 46.5418, "rot_err_deg": 1.7363, "limit_margin_rad": 0.0, "singular": false, "dist_from_seed_rad": 6.87951}]}, "ik_batch": [{"reachable": true, "solutions": [{"q": [-0.6384775649082697, -0.3697194116742463, 1.4672631830031817, -2.8754100588938676, 1.5708060691129015, -0.6384604467918018], "pos_err_mm": 0.0, "rot_err_deg": 0.0, "limit_margin_rad": 0.26619, "singular": false, "dist_from_seed_rad": 0.0}]}, {"reachable": false, "solutions": [{"q": [0.636252141816983, -1.006302338926542, -0.007911307137437013, -0.8005008507758434, 1.6225150112447397, 1.021952489546928], "pos_err_mm": 2777.3144, "rot_err_deg": 14.4184, "limit_margin_rad": 1.51898, "singular": false, "dist_from_seed_rad": 3.35726}]}], "check": {"ok": true, "q": [-0.6384775649082697, -0.3697194116742463, 1.4672631830031817, -2.8754100588938676, 1.5708060691129015, -0.6384604467918018], "reachable": true, "in_limits": true, "singular": false, "collision_free": false, "contacts": [{"link": "obj3", "obstacle": "left_finger_pad", "clearance_m": null, "moveit_depth_m": 0.0028295082657306576}], "min_clearance_m": null, "arm_inside": {}}, "held_object": "obj1"}
+PASS IK and collision checks
+Traceback (most recent call last):
+  File "<stdin>", line 384, in <module>
+  File "<stdin>", line 378, in main
+  File "<stdin>", line 94, in run
+RuntimeError: exact preview selection and measured arm motion failed: Traceback (most recent call last):
+  File "<cell 4>", line 2, in <module>
+    ep.home()
+  File "/tmp/rc10-sdk-contract-i8imi0_1/sdk/robolab_harness/_trace.py", line 188, in wrapper
+    result = fn(*args, **kw)
+             ^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-i8imi0_1/sdk/robolab_harness/client.py", line 731, in home
+    r = self._post("api/home", {"duration": float(duration)})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-i8imi0_1/sdk/robolab_harness/client.py", line 379, in _post
+    reply = self._request("POST", path, body, **kw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-i8imi0_1/sdk/robolab_harness/client.py", line 362, in _request
+    raise cls(str(msg), e.code, path, reply) from None
+robolab_harness.client.HarnessError: MoveIt error 99999:  [400 api/home]
+

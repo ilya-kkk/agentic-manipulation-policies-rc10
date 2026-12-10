@@ -1,0 +1,23 @@
+rc= 1
+
+Traceback (most recent call last):
+  File "<stdin>", line 385, in <module>
+  File "<stdin>", line 94, in run
+RuntimeError: post-pinch-reset failed: Traceback (most recent call last):
+  File "<cell 1>", line 9, in <module>
+    result = cmd(*args)
+             ^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-s2z6am68/sdk/robolab_harness/_trace.py", line 188, in wrapper
+    result = fn(*args, **kw)
+             ^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-s2z6am68/sdk/robolab_harness/client.py", line 721, in gripper
+    r = self._post("api/gripper", {"closed": bool(closed), "duration": float(duration)})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-s2z6am68/sdk/robolab_harness/client.py", line 379, in _post
+    reply = self._request("POST", path, body, **kw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rc10-sdk-contract-s2z6am68/sdk/robolab_harness/client.py", line 362, in _request
+    raise cls(str(msg), e.code, path, reply) from None
+robolab_harness.client.HarnessError: MoveIt error 99999:  [400 api/gripper]
+
+

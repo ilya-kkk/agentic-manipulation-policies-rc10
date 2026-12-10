@@ -1,0 +1,11 @@
+test_backend_rejects_an_independent_force_outside_the_catalog (__main__.ModelTest.test_backend_rejects_an_independent_force_outside_the_catalog) ... ok
+test_both_physical_joints_are_commanded_and_planned (__main__.ModelTest.test_both_physical_joints_are_commanded_and_planned) ... ok
+test_client_names_match_the_jaw_model (__main__.ModelTest.test_client_names_match_the_jaw_model) ... ok
+test_effort_candidate_changes_only_simulated_gripper_control (__main__.ModelTest.test_effort_candidate_changes_only_simulated_gripper_control) ... ok
+test_linear_apple_gap_reconstructs_both_physical_stops (__main__.ModelTest.test_linear_apple_gap_reconstructs_both_physical_stops) ... ok
+test_open_gap_is_fifty_millimetres_of_travel_plus_the_closed_residual (__main__.ModelTest.test_open_gap_is_fifty_millimetres_of_travel_plus_the_closed_residual) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.037s
+
+OK

@@ -1,0 +1,36 @@
+test_a_correct_close_is_only_a_candidate (__main__.GripperTest.test_a_correct_close_is_only_a_candidate) ... ok
+test_a_nearby_object_is_not_holding_confirmed (__main__.GripperTest.test_a_nearby_object_is_not_holding_confirmed) ... ok
+test_cancel_and_timeout_restore_the_permission (__main__.GripperTest.test_cancel_and_timeout_restore_the_permission) ... ok
+test_cancel_during_action_restores_contact_without_waiting_for_samples (__main__.GripperTest.test_cancel_during_action_restores_contact_without_waiting_for_samples) ... ok
+test_candidate_center_must_be_on_stock_tip_patch (__main__.GripperTest.test_candidate_center_must_be_on_stock_tip_patch) ... ok
+test_close_is_refused_without_a_cancellation_event (__main__.GripperTest.test_close_is_refused_without_a_cancellation_event) ... ok
+test_closing_past_the_object_does_not_confirm (__main__.GripperTest.test_closing_past_the_object_does_not_confirm) ... ok
+test_command_and_measurement_stay_separate_on_an_empty_close (__main__.GripperTest.test_command_and_measurement_stay_separate_on_an_empty_close) ... ok
+test_constant_aperture_with_moving_jaws_is_not_a_stall (__main__.GripperTest.test_constant_aperture_with_moving_jaws_is_not_a_stall) ... ok
+test_controller_failure_restores_or_blocks (__main__.GripperTest.test_controller_failure_restores_or_blocks) ... ok
+test_empty_close_without_a_semantic_target_requires_five_distinct_measurements (__main__.GripperTest.test_empty_close_without_a_semantic_target_requires_five_distinct_measurements) ... ok
+test_episode_end_after_an_empty_close_leaves_the_object_protected (__main__.GripperTest.test_episode_end_after_an_empty_close_leaves_the_object_protected) ... ok
+test_episode_end_keeps_a_confirmed_hold (__main__.GripperTest.test_episode_end_keeps_a_confirmed_hold) ... ok
+test_grasp_loss_when_the_object_stops_following_the_tcp (__main__.GripperTest.test_grasp_loss_when_the_object_stops_following_the_tcp) ... ok
+test_jam_is_not_a_hold (__main__.GripperTest.test_jam_is_not_a_hold) ... ok
+test_lift_confirms_and_a_later_matching_move_keeps_the_hold (__main__.GripperTest.test_lift_confirms_and_a_later_matching_move_keeps_the_hold) ... ok
+test_lift_without_motion_does_not_confirm (__main__.GripperTest.test_lift_without_motion_does_not_confirm) ... ok
+test_measured_open_is_recognized_without_a_motion_command (__main__.GripperTest.test_measured_open_is_recognized_without_a_motion_command) ... ok
+test_occluded_release_is_not_confirmed_or_forgotten_on_cancel (__main__.GripperTest.test_occluded_release_is_not_confirmed_or_forgotten_on_cancel) ... ok
+test_one_jaw_short_of_open_cannot_skip_dispatch (__main__.GripperTest.test_one_jaw_short_of_open_cannot_skip_dispatch) ... ok
+test_open_command_does_not_drop_a_pinched_object (__main__.GripperTest.test_open_command_does_not_drop_a_pinched_object) ... ok
+test_open_recognition_does_not_bypass_release_tracking (__main__.GripperTest.test_open_recognition_does_not_bypass_release_tracking) ... ok
+test_partially_open_measurement_still_requires_dispatch (__main__.GripperTest.test_partially_open_measurement_still_requires_dispatch) ... ok
+test_release_at_support_requires_both_observed_faces_clear (__main__.GripperTest.test_release_at_support_requires_both_observed_faces_clear) ... ok
+test_release_detaches_and_restores_the_acm (__main__.GripperTest.test_release_detaches_and_restores_the_acm) ... ok
+test_rotating_lift_requires_the_offset_center_to_rotate_with_tcp (__main__.GripperTest.test_rotating_lift_requires_the_offset_center_to_rotate_with_tcp) ... ok
+test_small_total_gap_does_not_prove_both_jaws_closed (__main__.GripperTest.test_small_total_gap_does_not_prove_both_jaws_closed) ... ok
+test_stall_with_no_selected_target_cannot_create_anonymous_candidate (__main__.GripperTest.test_stall_with_no_selected_target_cannot_create_anonymous_candidate) ... ok
+test_unknown_support_height_cannot_establish_clearance (__main__.GripperTest.test_unknown_support_height_cannot_establish_clearance) ... ok
+test_unpublished_restore_blocks_later_motion (__main__.GripperTest.test_unpublished_restore_blocks_later_motion) ... ok
+test_visible_upper_face_is_not_evidence_of_bottom_clearance (__main__.GripperTest.test_visible_upper_face_is_not_evidence_of_bottom_clearance) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 0.016s
+
+OK

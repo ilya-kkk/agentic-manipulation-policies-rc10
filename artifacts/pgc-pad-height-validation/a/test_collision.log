@@ -1,0 +1,18 @@
+test_attached_object_is_in_the_check_and_held_false_is_only_a_copy (__main__.CollisionTest.test_attached_object_is_in_the_check_and_held_false_is_only_a_copy) ... ok
+test_execution_refuses_ignore_and_a_blocked_scene (__main__.CollisionTest.test_execution_refuses_ignore_and_a_blocked_scene) ... ok
+test_forget_does_not_remove_protection (__main__.CollisionTest.test_forget_does_not_remove_protection) ... ok
+test_free_space_grid_goes_around_the_obstacle (__main__.CollisionTest.test_free_space_grid_goes_around_the_obstacle) ... ok
+test_held_id_parents_the_copy_only (__main__.CollisionTest.test_held_id_parents_the_copy_only) ... ok
+test_ignore_and_held_leave_the_live_acm_alone (__main__.CollisionTest.test_ignore_and_held_leave_the_live_acm_alone) ... ok
+test_known_obstacle_blocks_the_cartesian_path_and_stays (__main__.CollisionTest.test_known_obstacle_blocks_the_cartesian_path_and_stays) ... ok
+test_limits_and_unreachable_tcp_do_not_invent_clearance (__main__.CollisionTest.test_limits_and_unreachable_tcp_do_not_invent_clearance) ... ok
+test_moveit_contact_depth_is_not_reported_as_clearance (__main__.CollisionTest.test_moveit_contact_depth_is_not_reported_as_clearance) ... ok
+test_moving_the_obstacle_invalidates_the_saved_snapshot (__main__.CollisionTest.test_moving_the_obstacle_invalidates_the_saved_snapshot) ... ok
+test_perception_object_changes_the_answer (__main__.CollisionTest.test_perception_object_changes_the_answer) ... ok
+test_self_collision_respects_adjacent_pairs (__main__.CollisionTest.test_self_collision_respects_adjacent_pairs) ... ok
+test_separated_boxes_are_not_contacts (__main__.GeometryTest.test_separated_boxes_are_not_contacts) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 3.613s
+
+OK
