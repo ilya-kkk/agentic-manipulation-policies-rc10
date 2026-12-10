@@ -1,1 +1,6 @@
-{"empty": [true, true], "held": [false], "ignore": [true], "contacts": [["fixture_left_wall", "fixture_payload"], ["fixture_right_wall", "fixture_payload"]], "live_scene_unchanged": true, "q": [0.310013210915355, -0.4499253967756788, 0.7499333773126855, -7.259300804196593e-05, 0.4000129072265575, -5.853660603078325e-05]}
+Traceback (most recent call last):
+  File "/ws/tests/amp_contract/collision_live.py", line 99, in <module>
+    main()
+  File "/ws/tests/amp_contract/collision_live.py", line 92, in main
+    raise AssertionError("all candidate narrow-passage empty-gripper poses collided")
+AssertionError: all candidate narrow-passage empty-gripper poses collided
