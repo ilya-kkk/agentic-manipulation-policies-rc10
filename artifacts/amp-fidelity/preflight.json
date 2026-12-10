@@ -1,8 +1,8 @@
 {
   "runtime": {
-    "source_sha256": "654f48a63dc36b05c7428e1b211e0a9e3cb12d1af5c39b2bb822a4763565508d",
-    "mounted_sha256": "654f48a63dc36b05c7428e1b211e0a9e3cb12d1af5c39b2bb822a4763565508d",
-    "commit_sha": "c71d5c68a9809b194aa31fb1a9d32536d1c63298",
+    "source_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
+    "mounted_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
+    "commit_sha": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
     "bridge_apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
     "mode": "AMP-compatible",
     "bridge_configuration": {
@@ -28,25 +28,25 @@
     },
     "harness": "amp1_basic",
     "docker_images": {
-      "rc10": "sha256:3a15f04dd26d8ebd5910654ef2656b3ab5b6277d190156c4b2c27d7b5bd34f77",
-      "amp-bridge": "sha256:3a15f04dd26d8ebd5910654ef2656b3ab5b6277d190156c4b2c27d7b5bd34f77",
-      "amp-agent": "sha256:50d211129889b1359cc7c69c96bcb0eb373d55d51271184b4ebab59cb55abcd0",
-      "amp-dashboard": "sha256:9e51ba3eb3b0ae2283d2024838441b3e65c83bea330b0cca3e443b992e83a094"
+      "rc10": "sha256:5fe4d90ea0f335c8a2031e5de083afc253e8b522e78331dc9d749cb67b647c81",
+      "amp-bridge": "sha256:5fe4d90ea0f335c8a2031e5de083afc253e8b522e78331dc9d749cb67b647c81",
+      "amp-agent": "sha256:0f9d154eef3686b5667ff65816455c325db2d59cd585aade75d793f645d20fb9",
+      "amp-dashboard": "sha256:4b92546dda7a94c4012b14175e02923de9e641420351e9875a41bda3dc546388"
     },
     "baked_sha": {
-      "rc10": null,
-      "amp-bridge": null,
-      "amp-agent": "c71d5c68a9809b194aa31fb1a9d32536d1c63298",
-      "amp-dashboard": "c71d5c68a9809b194aa31fb1a9d32536d1c63298"
+      "rc10": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
+      "amp-bridge": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
+      "amp-agent": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
+      "amp-dashboard": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c"
     },
-    "mounted_git_sha_at_deployment": "c71d5c68a9809b194aa31fb1a9d32536d1c63298",
-    "isolation_sha256": "b9a241020a886f92770fe37d778d6d4366e66f879a290c0da7c754c25659ff3b"
+    "mounted_git_sha_at_deployment": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
+    "isolation_sha256": "2b50dbaa4d4f4cf15661ac61a40045263edeeaac85260564df265694bea96a5f"
   },
   "docker_images": {
-    "rc10": "sha256:3a15f04dd26d8ebd5910654ef2656b3ab5b6277d190156c4b2c27d7b5bd34f77",
-    "amp-agent": "sha256:50d211129889b1359cc7c69c96bcb0eb373d55d51271184b4ebab59cb55abcd0",
-    "amp-bridge": "sha256:3a15f04dd26d8ebd5910654ef2656b3ab5b6277d190156c4b2c27d7b5bd34f77",
-    "amp-dashboard": "sha256:9e51ba3eb3b0ae2283d2024838441b3e65c83bea330b0cca3e443b992e83a094"
+    "rc10": "sha256:5fe4d90ea0f335c8a2031e5de083afc253e8b522e78331dc9d749cb67b647c81",
+    "amp-agent": "sha256:0f9d154eef3686b5667ff65816455c325db2d59cd585aade75d793f645d20fb9",
+    "amp-bridge": "sha256:5fe4d90ea0f335c8a2031e5de083afc253e8b522e78331dc9d749cb67b647c81",
+    "amp-dashboard": "sha256:4b92546dda7a94c4012b14175e02923de9e641420351e9875a41bda3dc546388"
   },
   "checks": {
     "openrouter_protocol": "PASS",
@@ -58,7 +58,7 @@
     "scene_reset": "PASS"
   },
   "reasons": {
-    "bin_transfer": "robolab_harness.client.HarnessError: observed contact target has no registered world box: col:obj3 [400 api/gripper]"
+    "bin_transfer": "robolab_harness.client.HarnessError: MoveIt error 99999:  [400 api/gripper]"
   },
   "sandbox_security": {
     "privileged": false,
@@ -70,16 +70,16 @@
       "seccomp:unconfined",
       "no-new-privileges:true"
     ],
-    "network_mode": "container:24ea189e8fcf6eb540f14efca4ed399fe549c33e8d5cdbcbd5e0cfd97e47863f"
+    "network_mode": "container:02f1ea6ec5616ae6eb2366b9fcb0eef90ee0c9a24e6f563fd29451d31456bf0f"
   },
   "initial_reset": {
     "confirmed": true,
     "reason": "scene already matched the description",
     "commanded": false,
     "position_error_m": {
-      "cube_red": 0.00020080844482844862,
-      "cube_green": 0.00020080844482844862,
-      "cube_blue": 0.00020080844482844862
+      "cube_red": 0.00020042648953266795,
+      "cube_green": 0.00020042648953261244,
+      "cube_blue": 0.00020042648953261244
     },
     "orientation_error_rad": {
       "cube_red": 0.0,
@@ -92,9 +92,9 @@
     "reason": "scene already matched the description",
     "commanded": false,
     "position_error_m": {
-      "cube_red": 0.00020080844482844862,
-      "cube_green": 0.00020080844482844862,
-      "cube_blue": 0.00020080844482844862
+      "cube_red": 0.00020042648953266795,
+      "cube_green": 0.00020042648953261244,
+      "cube_blue": 0.00020042648953261244
     },
     "orientation_error_rad": {
       "cube_red": 0.0,
