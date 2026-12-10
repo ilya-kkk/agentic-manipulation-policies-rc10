@@ -1,0 +1,1154 @@
+{
+  "case": "D",
+  "variant": "table",
+  "seed": 1,
+  "target": "cube_red",
+  "runtime": "failed",
+  "verdict": "fail",
+  "errors": [
+    "Traceback (most recent call last):\n  File \"/home/user/Documents/ChatGPT/rc10_amp/tests/amp_contract/composite_trials.py\", line 275, in attempt\n    fixture.sdk(\"sdk\", program + f\"\\nEVENT_FILE = {EVENT_PATH!r}\\nexercise(ep, {case!r}, {variant!r})\\n\")\n  File \"/home/user/Documents/ChatGPT/rc10_amp/tests/amp_contract/composite_trials.py\", line 115, in sdk\n    self.command(label, [\"amp-agent\", \"python\", \"-\"], source, timeout=525)\n  File \"/home/user/Documents/ChatGPT/rc10_amp/tests/amp_contract/composite_trials.py\", line 82, in command\n    subprocess.run(args, cwd=ROOT, input=source, text=True, stdout=out,\n  File \"/usr/lib/python3.12/subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['docker', 'compose', '-p', 'rc10_amp', 'exec', '-T', 'amp-agent', 'python', '-']' returned non-zero exit status 1.\n"
+  ],
+  "initial": {
+    "reset": {
+      "confirmed": true,
+      "reason": "measured poses match the scene description",
+      "commanded": true,
+      "position_error_m": {
+        "cube_red": 0.0002014269948160674,
+        "cube_green": 0.0002054833123289468,
+        "cube_blue": 0.00022487108074598083
+      },
+      "orientation_error_rad": {
+        "cube_red": 0.0,
+        "cube_green": 0.0,
+        "cube_blue": 0.0
+      }
+    },
+    "poses": {
+      "cube_red": {
+        "position": [
+          0.59,
+          -0.23,
+          0.3199985730051839
+        ],
+        "orientation": [
+          5.404986214781881e-18,
+          -5.055431303145077e-19,
+          -1.3863905785004348e-18,
+          1.0
+        ]
+      },
+      "cube_green": {
+        "position": [
+          0.7,
+          -0.19,
+          0.3199975728888927
+        ],
+        "orientation": [
+          1.923893827654765e-18,
+          3.0020028673595006e-18,
+          -2.062179478836477e-18,
+          1.0
+        ]
+      },
+      "cube_blue": {
+        "position": [
+          0.79,
+          -0.3,
+          0.3199904030763241
+        ],
+        "orientation": [
+          5.3347056845956715e-18,
+          2.568724689630618e-18,
+          -4.64859240184531e-18,
+          1.0
+        ]
+      }
+    }
+  },
+  "robot_before": {
+    "q": [
+      1.7205338273170646e-05,
+      -0.44999874756786734,
+      0.7500198507331897,
+      -3.429508815738661e-05,
+      0.4000316469881067,
+      -2.5160344038309773e-05
+    ],
+    "ready_q": [
+      0.0,
+      -0.45,
+      0.75,
+      0.0,
+      0.4,
+      0.0
+    ],
+    "fingers": [
+      0.024999999946917744,
+      0.024877155222792963
+    ],
+    "tcp": [
+      0.871156734808295,
+      -0.0771870462200918,
+      1.0632339228118912
+    ],
+    "ready_open": true
+  },
+  "final": {
+    "outcome": {
+      "object_position_m": [
+        0.59,
+        -0.23,
+        0.3199995735104673
+      ],
+      "object_orientation_xyzw": [
+        5.378686204130801e-18,
+        -9.240871985850239e-19,
+        -2.105287125007581e-18,
+        1.0
+      ],
+      "tcp_position_m": [
+        0.871156734808295,
+        -0.0771870462200918,
+        1.0632339228118912
+      ],
+      "finger_gap_m": 0.05157715527776275
+    },
+    "settled_samples": 2,
+    "settled_s": 0.6
+  },
+  "robot_after": {
+    "q": [
+      1.7205338273170623e-05,
+      -0.44999874756786734,
+      0.7500198507331897,
+      -3.429508815738242e-05,
+      0.4000316469881067,
+      -2.516034403830665e-05
+    ],
+    "ready_q": [
+      0.0,
+      -0.45,
+      0.75,
+      0.0,
+      0.4,
+      0.0
+    ],
+    "fingers": [
+      0.024999999863372663,
+      0.024877155441351065
+    ],
+    "tcp": [
+      0.871156734808295,
+      -0.0771870462200918,
+      1.0632339228118912
+    ],
+    "ready_open": true
+  },
+  "goals": [],
+  "events": [
+    {
+      "stage": "geometry",
+      "wall_ns": 1796927558827648219,
+      "id": "obj3",
+      "lo": [
+        0.5729987955093384,
+        -0.2448056322336197,
+        0.3070709490776062
+      ],
+      "hi": [
+        0.6112710523605347,
+        -0.20120978891849517,
+        0.3408151865005493
+      ]
+    },
+    {
+      "stage": "request",
+      "wall_ns": 1796927558828909228,
+      "label": "approach-check",
+      "waypoints": [
+        {
+          "t": 1.0,
+          "pos": [
+            0.8711567348082948,
+            -0.07718704622009179,
+            1.0632339228118912
+          ],
+          "quat": [
+            0.6512847984472196,
+            0.492618471110482,
+            0.27537808555276827,
+            -0.5072692216462853
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 8.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            -0.3826834323650898,
+            0.9238795325112867,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 11.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            -0.5000000000000001,
+            0.8660254037844386,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 14.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            -0.6087614290087207,
+            0.7933533402912352,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 17.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            -0.7071067811865475,
+            0.7071067811865476,
+            0.0
+          ],
+          "gripper": 0
+        }
+      ]
+    },
+    {
+      "stage": "preview",
+      "wall_ns": 1796927562119448364,
+      "label": "approach-check",
+      "ok": false,
+      "plan_id": null,
+      "issues": [
+        {
+          "severity": "error",
+          "kind": "velocity",
+          "message": "path exceeds joint speed or acceleration limits",
+          "status": "FAIL",
+          "t": 2.263888888888889,
+          "quantity": "acceleration",
+          "joint": "joint_4",
+          "value": -1.3285125199681114,
+          "limit": 1.2,
+          "duration_scale": 2.3555984318615786,
+          "peaks": {
+            "velocity": {
+              "t": 3.0416666666666665,
+              "joint": "joint_4",
+              "value": -1.5311389807100262,
+              "limit": 0.65,
+              "ratio": 2.3555984318615786,
+              "waypoint": 1
+            },
+            "acceleration": {
+              "t": 2.5555555555555554,
+              "joint": "joint_4",
+              "value": -1.59220934020993,
+              "limit": 1.2,
+              "ratio": 1.3268411168416083,
+              "waypoint": 1
+            }
+          },
+          "waypoint": 1
+        }
+      ],
+      "diagnostics": {
+        "kinematics": {
+          "status": "PASS"
+        },
+        "timing": {
+          "status": "FAIL",
+          "t": 2.263888888888889,
+          "quantity": "acceleration",
+          "joint": "joint_4",
+          "value": -1.3285125199681114,
+          "limit": 1.2,
+          "duration_scale": 2.3555984318615786,
+          "peaks": {
+            "velocity": {
+              "t": 3.0416666666666665,
+              "joint": "joint_4",
+              "value": -1.5311389807100262,
+              "limit": 0.65,
+              "ratio": 2.3555984318615786,
+              "waypoint": 1
+            },
+            "acceleration": {
+              "t": 2.5555555555555554,
+              "joint": "joint_4",
+              "value": -1.59220934020993,
+              "limit": 1.2,
+              "ratio": 1.3268411168416083,
+              "waypoint": 1
+            }
+          },
+          "waypoint": 1
+        },
+        "stages": [
+          {
+            "phase": "arm",
+            "start_t": 0.0,
+            "end_t": 1.0,
+            "waypoint": 0,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 1.0,
+            "end_t": 8.0,
+            "waypoint": 1,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 8.0,
+            "end_t": 11.0,
+            "waypoint": 2,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 11.0,
+            "end_t": 14.0,
+            "waypoint": 3,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 14.0,
+            "end_t": 17.0,
+            "waypoint": 4,
+            "status": "NOT CHECKED"
+          }
+        ],
+        "contact_model": "local MoveIt prediction; grasp and release require measured evidence"
+      },
+      "min_duration": 40.04517334164684
+    },
+    {
+      "stage": "request",
+      "wall_ns": 1796927562119973915,
+      "label": "approach-check",
+      "waypoints": [
+        {
+          "t": 1.0,
+          "pos": [
+            0.8711567348082948,
+            -0.07718704622009179,
+            1.0632339228118912
+          ],
+          "quat": [
+            0.6512847984472196,
+            0.492618471110482,
+            0.27537808555276827,
+            -0.5072692216462853
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 8.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            1.0,
+            -3.061616997868383e-17,
+            0.0
+          ],
+          "gripper": 0
+        }
+      ]
+    },
+    {
+      "stage": "preview",
+      "wall_ns": 1796927563425732945,
+      "label": "approach-check",
+      "ok": false,
+      "plan_id": null,
+      "issues": [
+        {
+          "severity": "error",
+          "kind": "planning_error",
+          "message": "unreachable Cartesian sample at waypoint 1, fraction 0.792",
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 6.5440000000000005
+        }
+      ],
+      "diagnostics": {
+        "kinematics": {
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 6.5440000000000005
+        },
+        "timing": {
+          "status": "NOT CHECKED"
+        },
+        "stages": [
+          {
+            "phase": "arm",
+            "start_t": 0.0,
+            "end_t": 1.0,
+            "waypoint": 0,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 1.0,
+            "end_t": 8.0,
+            "waypoint": 1,
+            "status": "NOT CHECKED"
+          }
+        ],
+        "contact_model": "local MoveIt prediction; grasp and release require measured evidence"
+      },
+      "min_duration": null
+    },
+    {
+      "stage": "request",
+      "wall_ns": 1796927563426373369,
+      "label": "approach-check",
+      "waypoints": [
+        {
+          "t": 1.0,
+          "pos": [
+            0.8711567348082948,
+            -0.07718704622009179,
+            1.0632339228118912
+          ],
+          "quat": [
+            0.6512847984472196,
+            0.492618471110482,
+            0.27537808555276827,
+            -0.5072692216462853
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 8.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            -3.061616997868383e-17,
+            1.0,
+            0.0
+          ],
+          "gripper": 0
+        }
+      ]
+    },
+    {
+      "stage": "preview",
+      "wall_ns": 1796927563912873174,
+      "label": "approach-check",
+      "ok": false,
+      "plan_id": null,
+      "issues": [
+        {
+          "severity": "error",
+          "kind": "planning_error",
+          "message": "joint jump at waypoint 1, fraction 0.306",
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 3.142
+        }
+      ],
+      "diagnostics": {
+        "kinematics": {
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 3.142
+        },
+        "timing": {
+          "status": "NOT CHECKED"
+        },
+        "stages": [
+          {
+            "phase": "arm",
+            "start_t": 0.0,
+            "end_t": 1.0,
+            "waypoint": 0,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 1.0,
+            "end_t": 8.0,
+            "waypoint": 1,
+            "status": "NOT CHECKED"
+          }
+        ],
+        "contact_model": "local MoveIt prediction; grasp and release require measured evidence"
+      },
+      "min_duration": null
+    },
+    {
+      "stage": "request",
+      "wall_ns": 1796927563913208225,
+      "label": "approach-check",
+      "waypoints": [
+        {
+          "t": 1.0,
+          "pos": [
+            0.8711567348082948,
+            -0.07718704622009179,
+            1.0632339228118912
+          ],
+          "quat": [
+            0.6512847984472196,
+            0.492618471110482,
+            0.27537808555276827,
+            -0.5072692216462853
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 8.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            -0.7071067811865475,
+            0.7071067811865476,
+            0.0
+          ],
+          "gripper": 0
+        }
+      ]
+    },
+    {
+      "stage": "preview",
+      "wall_ns": 1796927565571042835,
+      "label": "approach-check",
+      "ok": false,
+      "plan_id": null,
+      "issues": [
+        {
+          "severity": "error",
+          "kind": "planning_error",
+          "message": "unreachable Cartesian sample at waypoint 1, fraction 0.847",
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 6.929
+        }
+      ],
+      "diagnostics": {
+        "kinematics": {
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 6.929
+        },
+        "timing": {
+          "status": "NOT CHECKED"
+        },
+        "stages": [
+          {
+            "phase": "arm",
+            "start_t": 0.0,
+            "end_t": 1.0,
+            "waypoint": 0,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 1.0,
+            "end_t": 8.0,
+            "waypoint": 1,
+            "status": "NOT CHECKED"
+          }
+        ],
+        "contact_model": "local MoveIt prediction; grasp and release require measured evidence"
+      },
+      "min_duration": null
+    },
+    {
+      "stage": "request",
+      "wall_ns": 1796927565571491014,
+      "label": "approach-check",
+      "waypoints": [
+        {
+          "t": 1.0,
+          "pos": [
+            0.8711567348082948,
+            -0.07718704622009179,
+            1.0632339228118912
+          ],
+          "quat": [
+            0.6512847984472196,
+            0.492618471110482,
+            0.27537808555276827,
+            -0.5072692216462853
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 8.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            0.7071067811865476,
+            0.7071067811865475,
+            0.0
+          ],
+          "gripper": 0
+        }
+      ]
+    },
+    {
+      "stage": "preview",
+      "wall_ns": 1796927566072479784,
+      "label": "approach-check",
+      "ok": false,
+      "plan_id": null,
+      "issues": [
+        {
+          "severity": "error",
+          "kind": "planning_error",
+          "message": "joint jump at waypoint 1, fraction 0.319",
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 3.233
+        }
+      ],
+      "diagnostics": {
+        "kinematics": {
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 3.233
+        },
+        "timing": {
+          "status": "NOT CHECKED"
+        },
+        "stages": [
+          {
+            "phase": "arm",
+            "start_t": 0.0,
+            "end_t": 1.0,
+            "waypoint": 0,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 1.0,
+            "end_t": 8.0,
+            "waypoint": 1,
+            "status": "NOT CHECKED"
+          }
+        ],
+        "contact_model": "local MoveIt prediction; grasp and release require measured evidence"
+      },
+      "min_duration": null
+    },
+    {
+      "stage": "request",
+      "wall_ns": 1796927566073129567,
+      "label": "approach-check",
+      "waypoints": [
+        {
+          "t": 1.0,
+          "pos": [
+            0.8711567348082948,
+            -0.07718704622009179,
+            1.0632339228118912
+          ],
+          "quat": [
+            0.6512847984472196,
+            0.492618471110482,
+            0.27537808555276827,
+            -0.5072692216462853
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 8.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            0.9238795325112867,
+            -0.3826834323650898,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 11.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            0.8660254037844386,
+            -0.5000000000000001,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 14.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            0.7933533402912352,
+            -0.6087614290087207,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 17.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            -0.7071067811865475,
+            0.7071067811865476,
+            0.0
+          ],
+          "gripper": 0
+        }
+      ]
+    },
+    {
+      "stage": "preview",
+      "wall_ns": 1796927567683499763,
+      "label": "approach-check",
+      "ok": false,
+      "plan_id": null,
+      "issues": [
+        {
+          "severity": "error",
+          "kind": "planning_error",
+          "message": "unreachable Cartesian sample at waypoint 1, fraction 0.819",
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 6.733
+        }
+      ],
+      "diagnostics": {
+        "kinematics": {
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 6.733
+        },
+        "timing": {
+          "status": "NOT CHECKED"
+        },
+        "stages": [
+          {
+            "phase": "arm",
+            "start_t": 0.0,
+            "end_t": 1.0,
+            "waypoint": 0,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 1.0,
+            "end_t": 8.0,
+            "waypoint": 1,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 8.0,
+            "end_t": 11.0,
+            "waypoint": 2,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 11.0,
+            "end_t": 14.0,
+            "waypoint": 3,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 14.0,
+            "end_t": 17.0,
+            "waypoint": 4,
+            "status": "NOT CHECKED"
+          }
+        ],
+        "contact_model": "local MoveIt prediction; grasp and release require measured evidence"
+      },
+      "min_duration": null
+    },
+    {
+      "stage": "request",
+      "wall_ns": 1796927567684689765,
+      "label": "approach-check",
+      "waypoints": [
+        {
+          "t": 1.0,
+          "pos": [
+            0.8711567348082948,
+            -0.07718704622009179,
+            1.0632339228118912
+          ],
+          "quat": [
+            0.6512847984472196,
+            0.492618471110482,
+            0.27537808555276827,
+            -0.5072692216462853
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 8.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            0.3826834323650897,
+            0.9238795325112867,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 11.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            0.25881904510252063,
+            0.9659258262890683,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 14.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            0.13052619222005163,
+            0.9914448613738104,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 17.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            -3.061616997868383e-17,
+            1.0,
+            0.0
+          ],
+          "gripper": 0
+        }
+      ]
+    },
+    {
+      "stage": "preview",
+      "wall_ns": 1796927568119063188,
+      "label": "approach-check",
+      "ok": false,
+      "plan_id": null,
+      "issues": [
+        {
+          "severity": "error",
+          "kind": "planning_error",
+          "message": "joint jump at waypoint 1, fraction 0.306",
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 3.142
+        }
+      ],
+      "diagnostics": {
+        "kinematics": {
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 3.142
+        },
+        "timing": {
+          "status": "NOT CHECKED"
+        },
+        "stages": [
+          {
+            "phase": "arm",
+            "start_t": 0.0,
+            "end_t": 1.0,
+            "waypoint": 0,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 1.0,
+            "end_t": 8.0,
+            "waypoint": 1,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 8.0,
+            "end_t": 11.0,
+            "waypoint": 2,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 11.0,
+            "end_t": 14.0,
+            "waypoint": 3,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 14.0,
+            "end_t": 17.0,
+            "waypoint": 4,
+            "status": "NOT CHECKED"
+          }
+        ],
+        "contact_model": "local MoveIt prediction; grasp and release require measured evidence"
+      },
+      "min_duration": null
+    },
+    {
+      "stage": "request",
+      "wall_ns": 1796927568119781199,
+      "label": "approach-check",
+      "waypoints": [
+        {
+          "t": 1.0,
+          "pos": [
+            0.8711567348082948,
+            -0.07718704622009179,
+            1.0632339228118912
+          ],
+          "quat": [
+            0.6512847984472196,
+            0.492618471110482,
+            0.27537808555276827,
+            -0.5072692216462853
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 8.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            0.9238795325112867,
+            0.3826834323650897,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 11.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            0.9659258262890683,
+            0.25881904510252063,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 14.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            0.9914448613738104,
+            0.13052619222005163,
+            0.0
+          ],
+          "gripper": 0
+        },
+        {
+          "t": 17.0,
+          "pos": [
+            0.5921349239349365,
+            -0.22300771057605745,
+            0.42394306778907775
+          ],
+          "quat": [
+            0.0,
+            1.0,
+            -3.061616997868383e-17,
+            0.0
+          ],
+          "gripper": 0
+        }
+      ]
+    },
+    {
+      "stage": "preview",
+      "wall_ns": 1796927568762505591,
+      "label": "approach-check",
+      "ok": false,
+      "plan_id": null,
+      "issues": [
+        {
+          "severity": "error",
+          "kind": "planning_error",
+          "message": "unreachable Cartesian sample at waypoint 1, fraction 0.403",
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 3.821
+        }
+      ],
+      "diagnostics": {
+        "kinematics": {
+          "status": "FAIL",
+          "waypoint": 1,
+          "phase": "kinematics",
+          "t": 3.821
+        },
+        "timing": {
+          "status": "NOT CHECKED"
+        },
+        "stages": [
+          {
+            "phase": "arm",
+            "start_t": 0.0,
+            "end_t": 1.0,
+            "waypoint": 0,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 1.0,
+            "end_t": 8.0,
+            "waypoint": 1,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 8.0,
+            "end_t": 11.0,
+            "waypoint": 2,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 11.0,
+            "end_t": 14.0,
+            "waypoint": 3,
+            "status": "NOT CHECKED"
+          },
+          {
+            "phase": "arm",
+            "start_t": 14.0,
+            "end_t": 17.0,
+            "waypoint": 4,
+            "status": "NOT CHECKED"
+          }
+        ],
+        "contact_model": "local MoveIt prediction; grasp and release require measured evidence"
+      },
+      "min_duration": null
+    }
+  ],
+  "goal_times": [],
+  "measurements": {
+    "target_unchanged": true,
+    "stationary_tcp": true,
+    "goal_count": 0
+  },
+  "sample_count": 91,
+  "elapsed_seconds": 56.603
+}

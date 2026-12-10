@@ -1,0 +1,92 @@
+=== list_controllers ===
+waiting for service to become available...
+requester: making request: controller_manager_msgs.srv.ListControllers_Request()
+
+response:
+controller_manager_msgs.srv.ListControllers_Response(controller=[controller_manager_msgs.msg.ControllerState(name='gripper_controller', state='active', type='joint_trajectory_controller/JointTrajectoryController', is_async=False, update_rate=100, claimed_interfaces=['pgc_finger/effort', 'pgc_finger_mimic/effort'], required_command_interfaces=['pgc_finger/effort', 'pgc_finger_mimic/effort'], required_state_interfaces=['pgc_finger/position', 'pgc_finger/velocity', 'pgc_finger_mimic/position', 'pgc_finger_mimic/velocity'], is_chainable=False, is_chained=False, exported_state_interfaces=[], reference_interfaces=[], chain_connections=[]), controller_manager_msgs.msg.ControllerState(name='arm_controller', state='active', type='joint_trajectory_controller/JointTrajectoryController', is_async=False, update_rate=100, claimed_interfaces=['joint_1/position', 'joint_2/position', 'joint_3/position', 'joint_4/position', 'joint_5/position', 'joint_6/position'], required_command_interfaces=['joint_1/position', 'joint_2/position', 'joint_3/position', 'joint_4/position', 'joint_5/position', 'joint_6/position'], required_state_interfaces=['joint_1/position', 'joint_1/velocity', 'joint_2/position', 'joint_2/velocity', 'joint_3/position', 'joint_3/velocity', 'joint_4/position', 'joint_4/velocity', 'joint_5/position', 'joint_5/velocity', 'joint_6/position', 'joint_6/velocity'], is_chainable=False, is_chained=False, exported_state_interfaces=[], reference_interfaces=[], chain_connections=[]), controller_manager_msgs.msg.ControllerState(name='joint_state_broadcaster', state='active', type='joint_state_broadcaster/JointStateBroadcaster', is_async=False, update_rate=100, claimed_interfaces=[], required_command_interfaces=[], required_state_interfaces=['joint_1/position', 'joint_1/velocity', 'joint_2/position', 'joint_2/velocity', 'joint_3/position', 'joint_3/velocity', 'joint_4/position', 'joint_4/velocity', 'joint_5/position', 'joint_5/velocity', 'joint_6/position', 'joint_6/velocity', 'pgc_finger/position', 'pgc_finger/velocity', 'pgc_finger/effort', 'pgc_finger_mimic/position', 'pgc_finger_mimic/velocity', 'pgc_finger_mimic/effort'], is_chainable=False, is_chained=False, exported_state_interfaces=[], reference_interfaces=[], chain_connections=[])])
+
+=== list_hardware_interfaces ===
+waiting for service to become available...
+requester: making request: controller_manager_msgs.srv.ListHardwareInterfaces_Request()
+
+response:
+controller_manager_msgs.srv.ListHardwareInterfaces_Response(command_interfaces=[controller_manager_msgs.msg.HardwareInterface(name='joint_1/position', data_type='double', is_available=True, is_claimed=True), controller_manager_msgs.msg.HardwareInterface(name='joint_2/position', data_type='double', is_available=True, is_claimed=True), controller_manager_msgs.msg.HardwareInterface(name='joint_3/position', data_type='double', is_available=True, is_claimed=True), controller_manager_msgs.msg.HardwareInterface(name='joint_4/position', data_type='double', is_available=True, is_claimed=True), controller_manager_msgs.msg.HardwareInterface(name='joint_5/position', data_type='double', is_available=True, is_claimed=True), controller_manager_msgs.msg.HardwareInterface(name='joint_6/position', data_type='double', is_available=True, is_claimed=True), controller_manager_msgs.msg.HardwareInterface(name='pgc_finger/effort', data_type='double', is_available=True, is_claimed=True), controller_manager_msgs.msg.HardwareInterface(name='pgc_finger_mimic/effort', data_type='double', is_available=True, is_claimed=True)], state_interfaces=[controller_manager_msgs.msg.HardwareInterface(name='joint_1/position', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='joint_1/velocity', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='joint_2/position', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='joint_2/velocity', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='joint_3/position', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='joint_3/velocity', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='joint_4/position', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='joint_4/velocity', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='joint_5/position', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='joint_5/velocity', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='joint_6/position', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='joint_6/velocity', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='pgc_finger/effort', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='pgc_finger/position', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='pgc_finger/velocity', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='pgc_finger_mimic/effort', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='pgc_finger_mimic/position', data_type='double', is_available=True, is_claimed=False), controller_manager_msgs.msg.HardwareInterface(name='pgc_finger_mimic/velocity', data_type='double', is_available=True, is_claimed=False)])
+
+=== gripper_controller params ===
+/gripper_controller:
+  ros__parameters:
+    action_execution_timeout: 0.0
+    action_monitor_rate: 20.0
+    allow_integration_in_goal_trajectories: false
+    allow_nonzero_velocity_at_trajectory_end: false
+    allow_partial_joints_goal: false
+    cmd_timeout: 0.0
+    command_interfaces:
+    - effort
+    command_joints: []
+    constraints:
+      decelerate_on_cancel: false
+      goal_time: 2.0
+      pgc_finger:
+        goal: 0.001
+        max_deceleration_on_cancel: 0.0
+        trajectory: 0.0
+      pgc_finger_mimic:
+        goal: 0.001
+        max_deceleration_on_cancel: 0.0
+        trajectory: 0.0
+      stopped_velocity_tolerance: 0.01
+    gains:
+      pgc_finger:
+        antiwindup_strategy: legacy
+        d: 2.0
+        error_deadband: 0.0
+        ff_velocity_scale: 0.0
+        i: 0.0
+        i_clamp: .inf
+        i_clamp_max: .inf
+        i_clamp_min: -.inf
+        p: 2000.0
+        tracking_time_constant: 0.0
+        u_clamp_max: 20.0
+        u_clamp_min: -20.0
+      pgc_finger_mimic:
+        antiwindup_strategy: legacy
+        d: 2.0
+        error_deadband: 0.0
+        ff_velocity_scale: 0.0
+        i: 0.0
+        i_clamp: .inf
+        i_clamp_max: .inf
+        i_clamp_min: -.inf
+        p: 2000.0
+        tracking_time_constant: 0.0
+        u_clamp_max: 20.0
+        u_clamp_min: -20.0
+    interpolate_from_desired_state: false
+    interpolation_method: splines
+    is_async: false
+    joints:
+    - pgc_finger
+    - pgc_finger_mimic
+    open_loop_control: false
+    qos_overrides:
+      /clock:
+        subscription:
+          depth: 1
+          durability: volatile
+          history: keep_last
+          reliability: best_effort
+    set_last_command_interface_value_as_state_on_activation: true
+    speed_scaling:
+      command_interface: ''
+      initial_scaling_factor: 1.0
+      state_interface: ''
+    start_type_description_service: true
+    state_interfaces:
+    - position
+    - velocity
+    thread_priority: -100
+    update_rate: 100
+    use_sim_time: true
+

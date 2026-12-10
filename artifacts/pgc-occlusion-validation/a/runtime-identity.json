@@ -1,0 +1,43 @@
+{
+  "source_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
+  "mounted_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
+  "commit_sha": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
+  "bridge_apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
+  "mode": "AMP-compatible",
+  "bridge_configuration": {
+    "max_motion_commands": 50,
+    "max_motion_seconds": 120.0,
+    "workspace_box": [
+      0.38,
+      1.05,
+      -0.48,
+      0.48,
+      0.3,
+      0.7
+    ],
+    "plan_ttl_s": 60.0
+  },
+  "apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
+  "sdk_sha256": "5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963",
+  "agent_sha256": "4f0c1f595d5f8cf1a9c2058251a025ac7c3d9645e19a2e9e2e8667bc17952260",
+  "sandbox": {
+    "backend": "bwrap",
+    "uid_gid": null,
+    "supervisor_uid": 0
+  },
+  "harness": "amp1_basic",
+  "docker_images": {
+    "rc10": "sha256:5fe4d90ea0f335c8a2031e5de083afc253e8b522e78331dc9d749cb67b647c81",
+    "amp-bridge": "sha256:5fe4d90ea0f335c8a2031e5de083afc253e8b522e78331dc9d749cb67b647c81",
+    "amp-agent": "sha256:271b9f969b8f6b13a076a8030a1eeb0b00a6123c8688a96119ed6d2516f59f84",
+    "amp-dashboard": "sha256:05894e8a207abf63bb3ab61be4126cfd3f5f4073eeebc37ba97324f74f32d09f"
+  },
+  "baked_sha": {
+    "rc10": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
+    "amp-bridge": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
+    "amp-agent": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
+    "amp-dashboard": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c"
+  },
+  "mounted_git_sha_at_deployment": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
+  "isolation_sha256": "2b50dbaa4d4f4cf15661ac61a40045263edeeaac85260564df265694bea96a5f"
+}

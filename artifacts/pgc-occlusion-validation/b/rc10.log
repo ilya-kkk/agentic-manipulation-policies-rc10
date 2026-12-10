@@ -1,0 +1,150 @@
+rc10-1  | [gz-2] [INFO] [1796927074.062697682] [gz_ros_control]: 			 found initial value: 0.000000
+rc10-1  | [gz-2] [INFO] [1796927074.062717798] [gz_ros_control]: 		 velocity
+rc10-1  | [gz-2] [INFO] [1796927074.062729601] [gz_ros_control]: 	Command:
+rc10-1  | [gz-2] [INFO] [1796927074.062739170] [gz_ros_control]: 		 position
+rc10-1  | [gz-2] [INFO] [1796927074.062754466] [gz_ros_control]: Loading joint: joint_4
+rc10-1  | [gz-2] [INFO] [1796927074.062765361] [gz_ros_control]: 	State:
+rc10-1  | [gz-2] [INFO] [1796927074.062776467] [gz_ros_control]: 		 position
+rc10-1  | [gz-2] [INFO] [1796927074.062784918] [gz_ros_control]: 			 found initial value: 0.000000
+rc10-1  | [gz-2] [INFO] [1796927074.062799236] [gz_ros_control]: 		 velocity
+rc10-1  | [gz-2] [INFO] [1796927074.062809363] [gz_ros_control]: 	Command:
+rc10-1  | [gz-2] [INFO] [1796927074.062819281] [gz_ros_control]: 		 position
+rc10-1  | [gz-2] [INFO] [1796927074.062834577] [gz_ros_control]: Loading joint: joint_5
+rc10-1  | [gz-2] [INFO] [1796927074.062844635] [gz_ros_control]: 	State:
+rc10-1  | [gz-2] [INFO] [1796927074.062855041] [gz_ros_control]: 		 position
+rc10-1  | [gz-2] [INFO] [1796927074.062865099] [gz_ros_control]: 			 found initial value: 0.000000
+rc10-1  | [gz-2] [INFO] [1796927074.062876623] [gz_ros_control]: 		 velocity
+rc10-1  | [gz-2] [INFO] [1796927074.062885005] [gz_ros_control]: 	Command:
+rc10-1  | [gz-2] [INFO] [1796927074.062894643] [gz_ros_control]: 		 position
+rc10-1  | [gz-2] [INFO] [1796927074.062909520] [gz_ros_control]: Loading joint: joint_6
+rc10-1  | [gz-2] [INFO] [1796927074.062920765] [gz_ros_control]: 	State:
+rc10-1  | [gz-2] [INFO] [1796927074.062931242] [gz_ros_control]: 		 position
+rc10-1  | [gz-2] [INFO] [1796927074.062942766] [gz_ros_control]: 			 found initial value: 0.000000
+rc10-1  | [gz-2] [INFO] [1796927074.062953592] [gz_ros_control]: 		 velocity
+rc10-1  | [gz-2] [INFO] [1796927074.062964138] [gz_ros_control]: 	Command:
+rc10-1  | [gz-2] [INFO] [1796927074.062974685] [gz_ros_control]: 		 position
+rc10-1  | [gz-2] [INFO] [1796927074.062987955] [gz_ros_control]: Loading joint: pgc_finger
+rc10-1  | [gz-2] [INFO] [1796927074.062999479] [gz_ros_control]: 	State:
+rc10-1  | [gz-2] [INFO] [1796927074.063009467] [gz_ros_control]: 		 position
+rc10-1  | [gz-2] [INFO] [1796927074.063020852] [gz_ros_control]: 			 found initial value: 0.025000
+rc10-1  | [gz-2] [INFO] [1796927074.063031957] [gz_ros_control]: 		 velocity
+rc10-1  | [gz-2] [INFO] [1796927074.063064854] [gz_ros_control]: 		 effort
+rc10-1  | [gz-2] [INFO] [1796927074.063077146] [gz_ros_control]: 	Command:
+rc10-1  | [gz-2] [INFO] [1796927074.063087134] [gz_ros_control]: 		 effort
+rc10-1  | [gz-2] [INFO] [1796927074.063102989] [gz_ros_control]: Loading joint: pgc_finger_mimic
+rc10-1  | [gz-2] [INFO] [1796927074.063115281] [gz_ros_control]: 	State:
+rc10-1  | [gz-2] [INFO] [1796927074.063125897] [gz_ros_control]: 		 position
+rc10-1  | [gz-2] [INFO] [1796927074.063136723] [gz_ros_control]: 			 found initial value: 0.025000
+rc10-1  | [gz-2] [INFO] [1796927074.063146781] [gz_ros_control]: 		 velocity
+rc10-1  | [gz-2] [INFO] [1796927074.063158375] [gz_ros_control]: 		 effort
+rc10-1  | [gz-2] [INFO] [1796927074.063169201] [gz_ros_control]: 	Command:
+rc10-1  | [gz-2] [INFO] [1796927074.063177163] [gz_ros_control]: 		 effort
+rc10-1  | [gz-2] [INFO] [1796927074.063318179] [controller_manager]: Initialize hardware 'RC10' 
+rc10-1  | [gz-2] [WARN] [1796927074.063341926] [controller_manager.hardware_component.system.RC10]: Executor is not available during hardware component initialization for 'RC10'. Skipping node creation!
+rc10-1  | [gz-2] [INFO] [1796927074.063413586] [controller_manager]: Successful initialization of hardware 'RC10'
+rc10-1  | [gz-2] [INFO] [1796927074.063545312] [controller_manager]: Activating component 'RC10'.
+rc10-1  | [gz-2] [INFO] [1796927074.063563751] [resource_manager]: 'configure' hardware 'RC10' 
+rc10-1  | [gz-2] [INFO] [1796927074.063570945] [gz_ros_control]: System Successfully configured!
+rc10-1  | [gz-2] [INFO] [1796927074.063581492] [resource_manager]: Successful 'configure' of hardware 'RC10'
+rc10-1  | [gz-2] [INFO] [1796927074.063591479] [resource_manager]: 'activate' hardware 'RC10' 
+rc10-1  | [gz-2] [INFO] [1796927074.063609709] [resource_manager]: Successful 'activate' of hardware 'RC10'
+rc10-1  | [gz-2] [WARN] [1796927074.063683464] [controller_manager]: Component 'RC10' does not have read or write statistics initialized, skipping registration.
+rc10-1  | [gz-2] [INFO] [1796927074.063696665] [controller_manager]: Resource Manager has been successfully initialized. Starting Controller Manager services...
+rc10-1  | [scene.py-12] Installed scene: ['floor', 'table', 'bin_bottom', 'bin_north', 'bin_south', 'bin_east', 'bin_west']
+rc10-1  | [INFO] [scene.py-12]: process has finished cleanly [pid 358]
+rc10-1  | [gz-2] [WARN] [1796927074.507350425] [gz_ros_control]:  Desired controller update period (0.01 s) is slower than the gazebo simulation period (0.002 s).
+rc10-1  | [gz-2] Authorization required, but no authorization protocol specified
+rc10-1  | [gz-2] 
+rc10-1  | [spawner-9] [INFO] [1796927074.551522863] [spawner_joint_state_broadcaster]: Setting controller param "params_file" to "['/tmp/launch_params_n8koj477']" for joint_state_broadcaster
+rc10-1  | [gz-2] [INFO] [1796927074.553636420] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'
+rc10-1  | [gz-2] [INFO] [1796927074.553699210] [controller_manager]: Loading controller 'joint_state_broadcaster'
+rc10-1  | [gz-2] [INFO] [1796927074.559444179] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: --ros-args --params-file /ws/install/rc10_moveit_config/share/rc10_moveit_config/config/controllers_pgc_effort.yaml -p use_sim_time:=true --params-file /tmp/launch_params_n8koj477 --param use_sim_time:=true 
+rc10-1  | [spawner-9] [INFO] [1796927074.576779383] [spawner_joint_state_broadcaster]: Loaded joint_state_broadcaster
+rc10-1  | [gz-2] [INFO] [1796927074.578180249] [controller_manager]: Configuring controller: 'joint_state_broadcaster'
+rc10-1  | [gz-2] [INFO] [1796927074.578459556] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+rc10-1  | [gz-2] [INFO] [1796927074.593094930] [controller_manager]: Activating controllers: [ joint_state_broadcaster ]
+rc10-1  | [gz-2] [INFO] [1796927075.448116463] [controller_manager]: Successfully switched controllers!
+rc10-1  | [spawner-9] [INFO] [1796927075.460241278] [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+rc10-1  | [spawner-9] [INFO] [1796927075.463611680] [spawner_joint_state_broadcaster]: Setting controller param "params_file" to "['/tmp/launch_params_n8koj477']" for arm_controller
+rc10-1  | [gz-2] [INFO] [1796927075.464845199] [controller_manager]: Loading controller : 'arm_controller' of type 'joint_trajectory_controller/JointTrajectoryController'
+rc10-1  | [gz-2] [INFO] [1796927075.464906662] [controller_manager]: Loading controller 'arm_controller'
+rc10-1  | [gz-2] [INFO] [1796927075.470643386] [controller_manager]: Controller 'arm_controller' node arguments: --ros-args --params-file /ws/install/rc10_moveit_config/share/rc10_moveit_config/config/controllers_pgc_effort.yaml -p use_sim_time:=true --params-file /tmp/launch_params_n8koj477 --param use_sim_time:=true 
+rc10-1  | [spawner-9] [INFO] [1796927075.509162607] [spawner_joint_state_broadcaster]: Loaded arm_controller
+rc10-1  | [gz-2] [INFO] [1796927075.509524051] [controller_manager]: Configuring controller: 'arm_controller'
+rc10-1  | [gz-2] [INFO] [1796927075.509827174] [arm_controller]: No specific joint names are used for command interfaces. Using 'joints' parameter.
+rc10-1  | [gz-2] [INFO] [1796927075.509878720] [arm_controller]: Command interfaces are [position] and state interfaces are [position velocity].
+rc10-1  | [gz-2] [INFO] [1796927075.509926842] [arm_controller]: Using 'splines' interpolation method.
+rc10-1  | [gz-2] [INFO] [1796927075.514741273] [arm_controller]: Action status changes will be monitored at 20.00 Hz.
+rc10-1  | [gz-2] [INFO] [1796927075.524644204] [arm_controller]: Setting initial scaling factor to 1.000000
+rc10-1  | [gz-2] [INFO] [1796927075.524689533] [arm_controller]: No scaling interface set. This controller will not read speed scaling from the hardware.
+rc10-1  | [gz-2] [INFO] [1796927075.528378215] [controller_manager]: Activating controllers: [ arm_controller ]
+rc10-1  | [gz-2] [INFO] [1796927075.537798593] [arm_controller]: action_execution_timeout is disabled (set to 0.0)
+rc10-1  | [gz-2] [INFO] [1796927075.537867739] [controller_manager]: Successfully switched controllers!
+rc10-1  | [spawner-9] [INFO] [1796927075.649262687] [spawner_joint_state_broadcaster]: Configured and activated arm_controller
+rc10-1  | [spawner-9] [INFO] [1796927075.652438503] [spawner_joint_state_broadcaster]: Setting controller param "params_file" to "['/tmp/launch_params_n8koj477']" for gripper_controller
+rc10-1  | [gz-2] [INFO] [1796927075.653505513] [controller_manager]: Loading controller : 'gripper_controller' of type 'joint_trajectory_controller/JointTrajectoryController'
+rc10-1  | [gz-2] [INFO] [1796927075.653571725] [controller_manager]: Loading controller 'gripper_controller'
+rc10-1  | [gz-2] [INFO] [1796927075.653962573] [controller_manager]: Controller 'gripper_controller' node arguments: --ros-args --params-file /ws/install/rc10_moveit_config/share/rc10_moveit_config/config/controllers_pgc_effort.yaml -p use_sim_time:=true --params-file /tmp/launch_params_n8koj477 --param use_sim_time:=true 
+rc10-1  | [spawner-9] [INFO] [1796927075.687425423] [spawner_joint_state_broadcaster]: Loaded gripper_controller
+rc10-1  | [gz-2] [INFO] [1796927075.687759767] [controller_manager]: Configuring controller: 'gripper_controller'
+rc10-1  | [gz-2] [INFO] [1796927075.687922504] [gripper_controller]: No specific joint names are used for command interfaces. Using 'joints' parameter.
+rc10-1  | [gz-2] [INFO] [1796927075.688068967] [gripper_controller]: Command interfaces are [effort] and state interfaces are [position velocity].
+rc10-1  | [gz-2] [INFO] [1796927075.688094740] [gripper_controller]: Using 'splines' interpolation method.
+rc10-1  | [gz-2] Using the legacy anti-windup technique is deprecated. This option will be removed by the ROS 2 Kilted Kaiju release.
+rc10-1  | [gz-2] Using the legacy anti-windup technique is deprecated. This option will be removed by the ROS 2 Kilted Kaiju release.
+rc10-1  | [gz-2] [INFO] [1796927075.690055197] [gripper_controller]: Action status changes will be monitored at 20.00 Hz.
+rc10-1  | [gz-2] [INFO] [1796927075.695802188] [gripper_controller]: No scaling interface set. This controller will not read speed scaling from the hardware.
+rc10-1  | [gz-2] [INFO] [1796927075.697084388] [controller_manager]: Activating controllers: [ gripper_controller ]
+rc10-1  | [gz-2] [INFO] [1796927075.706469494] [controller_manager]: Successfully switched controllers!
+rc10-1  | [spawner-9] [INFO] [1796927075.717504670] [spawner_joint_state_broadcaster]: Configured and activated gripper_controller
+rc10-1  | [INFO] [spawner-9]: process has finished cleanly [pid 355]
+rc10-1  | [move_group-10] [INFO] [1796927199.687302825] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...
+rc10-1  | [move_group-10] [INFO] [1796927199.773493471] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'
+rc10-1  | [move_group-10] [INFO] [1796927199.773910349] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'
+rc10-1  | [move_group-10] [INFO] [1796927199.774023599] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'
+rc10-1  | [move_group-10] [WARN] [1796927199.774053151] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.
+rc10-1  | [move_group-10] [INFO] [1796927199.774098144] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'
+rc10-1  | [move_group-10] [INFO] [1796927199.774194067] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'
+rc10-1  | [move_group-10] [INFO] [1796927199.775703968] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'arm[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.
+rc10-1  | [move_group-10] [INFO] [1796927199.775977835] [move_group]: Calling Planner 'OMPL'
+rc10-1  | [move_group-10] [INFO] [1796927200.003368001] [move_group]: Calling PlanningResponseAdapter 'AddTimeOptimalParameterization'
+rc10-1  | [move_group-10] [INFO] [1796927200.013277615] [move_group]: Calling PlanningResponseAdapter 'ValidateSolution'
+rc10-1  | [move_group-10] [INFO] [1796927200.015097985] [move_group]: Calling PlanningResponseAdapter 'DisplayMotionPath'
+rc10-1  | [gz-2] [INFO] [1796927202.211385103] [arm_controller]: Received new action goal
+rc10-1  | [gz-2] [INFO] [1796927202.211533283] [arm_controller]: Accepted new action goal
+rc10-1  | [gz-2] [INFO] [1796927207.179332790] [arm_controller]: Goal reached, success!
+rc10-1  | [gz-2] [INFO] [1796927257.261450559] [arm_controller]: Received new action goal
+rc10-1  | [gz-2] [INFO] [1796927257.261564492] [arm_controller]: Accepted new action goal
+rc10-1  | [gz-2] [INFO] [1796927290.639293662] [arm_controller]: Goal reached, success!
+rc10-1  | [gz-2] [INFO] [1796927296.152410803] [arm_controller]: Received new action goal
+rc10-1  | [gz-2] [INFO] [1796927296.152472691] [arm_controller]: Accepted new action goal
+rc10-1  | [gz-2] [INFO] [1796927301.823412134] [arm_controller]: Goal reached, success!
+rc10-1  | [gz-2] [INFO] [1796927306.524014113] [arm_controller]: Received new action goal
+rc10-1  | [gz-2] [INFO] [1796927306.524090810] [arm_controller]: Accepted new action goal
+rc10-1  | [gz-2] [INFO] [1796927312.380369694] [arm_controller]: Goal reached, success!
+rc10-1  | [gz-2] [INFO] [1796927317.066582413] [arm_controller]: Received new action goal
+rc10-1  | [gz-2] [INFO] [1796927317.066663160] [arm_controller]: Accepted new action goal
+rc10-1  | [gz-2] [INFO] [1796927322.930920158] [arm_controller]: Goal reached, success!
+rc10-1  | [gz-2] [INFO] [1796927327.663311426] [arm_controller]: Received new action goal
+rc10-1  | [gz-2] [INFO] [1796927327.664036615] [arm_controller]: Accepted new action goal
+rc10-1  | [gz-2] [INFO] [1796927333.499178559] [arm_controller]: Goal reached, success!
+rc10-1  | [move_group-10] [INFO] [1796927336.714223052] [move_group.moveit.moveit.ros.move_group.plan_service]: Received new planning service request...
+rc10-1  | [move_group-10] [INFO] [1796927336.810722676] [move_group.moveit.moveit.ros.move_group.capability]: Using planning pipeline 'ompl'
+rc10-1  | [move_group-10] [INFO] [1796927336.810836462] [move_group]: Calling PlanningRequestAdapter 'ResolveConstraintFrames'
+rc10-1  | [move_group-10] [INFO] [1796927336.810900864] [move_group]: Calling PlanningRequestAdapter 'ValidateWorkspaceBounds'
+rc10-1  | [move_group-10] [WARN] [1796927336.810919933] [move_group.moveit.moveit.ros.validate_workspace_bounds]: It looks like the planning volume was not specified. Using default values.
+rc10-1  | [move_group-10] [INFO] [1796927336.810955208] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateBounds'
+rc10-1  | [move_group-10] [INFO] [1796927336.811014161] [move_group]: Calling PlanningRequestAdapter 'CheckStartStateCollision'
+rc10-1  | [move_group-10] [INFO] [1796927336.811379898] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Planner configuration 'gripper[RRTConnect]' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.
+rc10-1  | [move_group-10] [INFO] [1796927336.811479225] [move_group]: Calling Planner 'OMPL'
+rc10-1  | [move_group-10] [INFO] [1796927336.824203021] [move_group.moveit.moveit.core.kinematic_constraints]: Constraint satisfied:: Joint name: 'pgc_finger', actual value: 0.014411, desired value: 0.014370, tolerance_above: 0.000100, tolerance_below: 0.000100
+rc10-1  | [move_group-10] [INFO] [1796927336.824284117] [move_group.moveit.moveit.core.kinematic_constraints]: Constraint satisfied:: Joint name: 'pgc_finger_mimic', actual value: 0.014409, desired value: 0.014370, tolerance_above: 0.000100, tolerance_below: 0.000100
+rc10-1  | [move_group-10] [INFO] [1796927336.825427916] [move_group.moveit.moveit.core.moveit_collision_detection_fcl]: Found a contact between 'col:obj3' (type 'Object') and 'left_finger' (type 'Robot link'), which constitutes a collision. Contact information is not stored.
+rc10-1  | [move_group-10] [INFO] [1796927336.825505310] [move_group.moveit.moveit.core.moveit_collision_detection_fcl]: Collision checking is considered complete (collision was found and 0 contacts are stored)
+rc10-1  | [move_group-10] [ERROR] [1796927336.832063278] [move_group.moveit.moveit.planners.ompl.planner_manager]: ./src/ompl/geometric/planners/rrt/src/RRTConnect.cpp:265 - gripper/gripper[RRTConnect]: Unable to sample any valid states for goal tree
+rc10-1  | [move_group-10] [ERROR] [1796927336.832255157] [move_group.moveit.moveit.planners.ompl.planner_manager]: ./src/ompl/geometric/planners/rrt/src/RRTConnect.cpp:265 - gripper/gripper[RRTConnect]: Unable to sample any valid states for goal tree
+rc10-1  | [move_group-10] [ERROR] [1796927336.832368454] [move_group.moveit.moveit.planners.ompl.planner_manager]: ./src/ompl/geometric/planners/rrt/src/RRTConnect.cpp:265 - gripper/gripper[RRTConnect]: Unable to sample any valid states for goal tree
+rc10-1  | [move_group-10] [WARN] [1796927336.832498795] [move_group.moveit.moveit.planners.ompl.planner_manager]: ./src/ompl/tools/multiplan/src/ParallelPlan.cpp:138 - ParallelPlan::solve(): Unable to find solution by any of the threads in 0.020932 seconds
+rc10-1  | [move_group-10] [ERROR] [1796927336.832578145] [move_group.moveit.moveit.planners.ompl.model_based_planning_context]: Unable to solve the planning problem
+rc10-1  | [move_group-10] [ERROR] [1796927336.832685924] [move_group]: Planner 'OMPL' failed with error code FAILURE
+rc10-1  | [move_group-10] [ERROR] [1796927336.832744179] [move_group.moveit.moveit.ros.move_group.plan_service]: Generating a plan with planning pipeline failed.

@@ -1,0 +1,4 @@
+rc10_amp-amp-agent-1	rc10_amp-amp-agent	Up 29 seconds
+rc10_amp-amp-bridge-1	rc10_amp-rc10	Up 23 seconds (healthy)
+rc10_amp-amp-dashboard-1	rc10_amp-amp-dashboard	Up 29 seconds
+rc10_amp-rc10-1	rc10_amp-rc10	Up 29 seconds (healthy)

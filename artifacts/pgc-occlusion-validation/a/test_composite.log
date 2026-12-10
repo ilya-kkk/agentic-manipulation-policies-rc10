@@ -1,0 +1,15 @@
+test_archived_partial_box_keeps_registered_collision_geometry (__main__.ContactRules.test_archived_partial_box_keeps_registered_collision_geometry) ... ok
+test_archived_seed_one_observed_box_at_measured_descend_pose (__main__.ContactRules.test_archived_seed_one_observed_box_at_measured_descend_pose) ... ok
+test_close_target_follows_the_farther_measured_pad_face (__main__.ContactRules.test_close_target_follows_the_farther_measured_pad_face) ... ok
+test_contact_geometry_does_not_use_visible_surface_centroid (__main__.ContactRules.test_contact_geometry_does_not_use_visible_surface_centroid) ... ok
+test_contact_geometry_without_world_box_is_not_empty_close (__main__.ContactRules.test_contact_geometry_without_world_box_is_not_empty_close) ... ok
+test_controller_spline_checks_excursion_between_equal_knots (__main__.ContactRules.test_controller_spline_checks_excursion_between_equal_knots) ... ok
+test_only_a_measured_unambiguous_object_inside_the_pads (__main__.ContactRules.test_only_a_measured_unambiguous_object_inside_the_pads) ... ok
+test_partial_bounds_do_not_associate_displaced_or_absent_geometry (__main__.ContactRules.test_partial_bounds_do_not_associate_displaced_or_absent_geometry) ... ok
+test_transport_or_rotation_before_verified_lift_is_rejected (__main__.ContactRules.test_transport_or_rotation_before_verified_lift_is_rejected) ... ok
+test_velocity_failure_identifies_joint_time_and_actual_limit (__main__.ContactRules.test_velocity_failure_identifies_joint_time_and_actual_limit) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.003s
+
+OK

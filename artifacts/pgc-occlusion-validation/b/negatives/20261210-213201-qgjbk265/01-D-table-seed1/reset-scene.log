@@ -1,0 +1,6 @@
+{"reset": {"confirmed": true, "reason": "measured poses match the scene description", "commanded": true, "position_error_m": {"cube_red": 0.0002014269948160674, "cube_green": 0.0002054833123289468, "cube_blue": 0.00022487108074598083}, "orientation_error_rad": {"cube_red": 0.0, "cube_green": 0.0, "cube_blue": 0.0}}, "poses": {"cube_red": {"position": [0.59, -0.23, 0.3199985730051839], "orientation": [5.404986214781881e-18, -5.055431303145077e-19, -1.3863905785004348e-18, 1.0]}, "cube_green": {"position": [0.7, -0.19, 0.3199975728888927], "orientation": [1.923893827654765e-18, 3.0020028673595006e-18, -2.062179478836477e-18, 1.0]}, "cube_blue": {"position": [0.79, -0.3, 0.3199904030763241], "orientation": [5.3347056845956715e-18, 2.568724689630618e-18, -4.64859240184531e-18, 1.0]}}}
+The following exception was never retrieved: cannot use Destroyable because destruction was requested
+The following exception was never retrieved: cannot use Destroyable because destruction was requested
+The following exception was never retrieved: cannot use Destroyable because destruction was requested
+The following exception was never retrieved: cannot use Destroyable because destruction was requested
+The following exception was never retrieved: cannot use Destroyable because destruction was requested

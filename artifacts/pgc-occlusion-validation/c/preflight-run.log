@@ -1,0 +1,148 @@
+ Image rc10_amp-amp-agent Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 647B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.72kB done
+#2 DONE 0.0s
+
+#3 [auth] library/ubuntu:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#4 [internal] load metadata for docker.io/library/ubuntu:24.04
+#4 DONE 2.7s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 106B done
+#5 DONE 0.0s
+
+#6 [1/7] FROM docker.io/library/ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+#6 resolve docker.io/library/ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 174.85kB 0.0s done
+#7 DONE 0.0s
+
+#8 [6/7] COPY agent/rc10_amp /opt/rc10/rc10_amp
+#8 CACHED
+
+#9 [2/7] RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends         ca-certificates curl gnupg git bubblewrap software-properties-common     && add-apt-repository -y ppa:deadsnakes/ppa     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends         python3.11 python3.11-venv     && rm -rf /var/lib/apt/lists/*
+#9 CACHED
+
+#10 [3/7] RUN mkdir -p /opt/ml-amp     && git -C /opt/ml-amp init     && git -C /opt/ml-amp remote add origin https://github.com/apple-aiml-research/ml-amp.git     && git -C /opt/ml-amp sparse-checkout set --cone src pyproject.toml LICENSE README.md     && git -C /opt/ml-amp fetch --depth 1 origin "d887c5f2accb258a633cd6d3db308adc677a7a27"     && git -C /opt/ml-amp checkout FETCH_HEAD
+#10 CACHED
+
+#11 [4/7] RUN python3.11 -m venv /opt/amp-venv     && /opt/amp-venv/bin/pip install --no-cache-dir numpy scipy pillow pyyaml opencv-python-headless hatchling     && /opt/amp-venv/bin/pip install --no-cache-dir -e /opt/ml-amp
+#11 CACHED
+
+#12 [5/7] WORKDIR /opt/rc10
+#12 CACHED
+
+#13 [7/7] RUN python -m rc10_amp.sdk_patch /opt/ml-amp
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:e12c3559a4ff9a09cb29c097858f5dbc07a2f921c0a1c6daf4dbb55a4d4737e1 done
+#14 exporting config sha256:b7286454e5616deddeadb96247ea5a269a361af0062c162d00281b46bce8fb65 done
+#14 exporting attestation manifest sha256:785455e1766f5df350a5ae21ac976b889c6fac8c44b731a3e3450161bbd3b761
+#14 exporting attestation manifest sha256:785455e1766f5df350a5ae21ac976b889c6fac8c44b731a3e3450161bbd3b761 0.0s done
+#14 exporting manifest list sha256:0f9d154eef3686b5667ff65816455c325db2d59cd585aade75d793f645d20fb9 done
+#14 naming to docker.io/library/rc10_amp-amp-agent:latest done
+#14 unpacking to docker.io/library/rc10_amp-amp-agent:latest done
+#14 DONE 0.1s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image rc10_amp-amp-agent Built 
+ Container rc10_amp-amp-bridge-1 Recreate 
+ Container rc10_amp-amp-agent-1 Recreate 
+ Container rc10_amp-amp-agent-1 Recreated 
+ Container rc10_amp-amp-bridge-1 Recreated 
+ Container rc10_amp-amp-agent-1 Starting 
+ Container rc10_amp-amp-bridge-1 Starting 
+ Container rc10_amp-amp-agent-1 Started 
+ Container rc10_amp-amp-bridge-1 Started 
+ Image rc10_amp-amp-dashboard Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 667B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 645B done
+#2 DONE 0.0s
+
+#3 [auth] library/python:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#4 [internal] load metadata for docker.io/library/node:22-bookworm-slim
+#4 DONE 0.0s
+
+#5 [internal] load metadata for docker.io/library/python:3.12-slim
+#5 DONE 1.3s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 106B done
+#6 DONE 0.0s
+
+#7 [stage-1 1/5] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#7 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#7 DONE 0.0s
+
+#8 [assets 1/5] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#8 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb 0.0s done
+#8 DONE 0.0s
+
+#9 [internal] load build context
+#9 transferring context: 152.44kB 0.0s done
+#9 DONE 0.0s
+
+#10 [stage-1 3/5] WORKDIR /opt/dashboard
+#10 CACHED
+
+#11 [assets 4/5] COPY dashboard/static /src/static
+#11 CACHED
+
+#12 [assets 5/5] RUN npm install && npx esbuild static/src/main.js --bundle --format=esm --outfile=/src/bundle.js
+#12 CACHED
+
+#13 [stage-1 2/5] RUN pip install --no-cache-dir fastapi==0.115.6 "uvicorn[standard]==0.34.0"
+#13 CACHED
+
+#14 [stage-1 4/5] COPY dashboard /opt/dashboard
+#14 CACHED
+
+#15 [assets 2/5] WORKDIR /src
+#15 CACHED
+
+#16 [assets 3/5] COPY dashboard/package.json /src/package.json
+#16 CACHED
+
+#17 [stage-1 5/5] COPY --from=assets /src/bundle.js /opt/dashboard/static/bundle.js
+#17 CACHED
+
+#18 exporting to image
+#18 exporting layers done
+#18 exporting manifest sha256:bfd7339d2c2723cbdf74cb9b4fe17b121c67b414aa7e138e6ab4c3092af7d629 done
+#18 exporting config sha256:c5094da57bf2dd7f2b289ca7198b862135a9d9c0c7f0beaa4c49000061a513cc done
+#18 exporting attestation manifest sha256:8a5139f0ac21398d85a93a4861e71f89683581e999887e5b82971566e953bbae 0.0s done
+#18 exporting manifest list sha256:4b92546dda7a94c4012b14175e02923de9e641420351e9875a41bda3dc546388 done
+#18 naming to docker.io/library/rc10_amp-amp-dashboard:latest
+#18 naming to docker.io/library/rc10_amp-amp-dashboard:latest done
+#18 unpacking to docker.io/library/rc10_amp-amp-dashboard:latest 0.0s done
+#18 DONE 0.1s
+
+#19 resolving provenance for metadata file
+#19 DONE 0.0s
+ Image rc10_amp-amp-dashboard Built 
+ Container rc10_amp-amp-dashboard-1 Recreate 
+ Container rc10_amp-amp-dashboard-1 Recreated 
+ Container rc10_amp-amp-dashboard-1 Starting 
+ Container rc10_amp-amp-dashboard-1 Started 
+Running sdk-live.log
+Running ros-live.log
+Running collision-live.log
+Running bin transfer
+bin-transfer-seed-1 failed fail /home/user/Documents/ChatGPT/rc10_amp/artifacts/amp-fidelity/transfers/bin-transfer-seed-1-20261210-213613

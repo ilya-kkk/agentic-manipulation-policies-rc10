@@ -1,0 +1,120 @@
+amp-bridge-1  | [bridge] GET api/agent/observation 200
+amp-bridge-1  | [bridge] POST api/plan/preview 200
+amp-bridge-1  | [bridge] POST api/agent/ik 200
+amp-bridge-1  | [bridge] POST api/agent/ik 200
+amp-bridge-1  | [bridge] POST api/agent/check_batch 200
+amp-bridge-1  | [bridge] GET api/agent/observation 200
+amp-bridge-1  | [bridge] POST api/plan/preview 200
+amp-bridge-1  | [bridge] POST api/agent/ik 200
+amp-bridge-1  | [bridge] POST api/agent/ik 200
+amp-bridge-1  | [bridge] POST api/agent/check_batch 200
+amp-bridge-1  | [bridge] GET api/agent/observation 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] POST api/plan/preview 200
+amp-bridge-1  | [bridge] GET api/agent/observation 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] POST api/plan/preview 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | APPLE_CALL amp.perception.params.workspace_bounds
+amp-bridge-1  | APPLE_CALL amp.perception.tools.scan_from_frames
+amp-bridge-1  | APPLE_CALL amp.perception.cloud.estimate_table_z
+amp-bridge-1  | APPLE_CALL amp.perception.tools.perceive_pass
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.held.grip_state
+amp-bridge-1  | [bridge] POST api/plan/execute 200
+amp-bridge-1  | [bridge] POST api/agent/wait 200
+amp-bridge-1  | [bridge] POST api/agent/ik 200
+amp-bridge-1  | [bridge] POST api/agent/check_batch 200
+amp-bridge-1  | [bridge] GET api/agent/observation 200
+amp-bridge-1  | [bridge] POST api/plan/preview 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | APPLE_CALL amp.perception.params.workspace_bounds
+amp-bridge-1  | APPLE_CALL amp.perception.tools.scan_from_frames
+amp-bridge-1  | APPLE_CALL amp.perception.cloud.estimate_table_z
+amp-bridge-1  | APPLE_CALL amp.perception.tools.perceive_pass
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.held.grip_state
+amp-bridge-1  | [bridge] POST api/plan/execute 200
+amp-bridge-1  | [bridge] POST api/agent/wait 200
+amp-bridge-1  | [bridge] POST api/agent/ik 200
+amp-bridge-1  | [bridge] POST api/agent/check_batch 200
+amp-bridge-1  | [bridge] GET api/agent/observation 200
+amp-bridge-1  | [bridge] POST api/plan/preview 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | APPLE_CALL amp.perception.params.workspace_bounds
+amp-bridge-1  | APPLE_CALL amp.perception.tools.scan_from_frames
+amp-bridge-1  | APPLE_CALL amp.perception.cloud.estimate_table_z
+amp-bridge-1  | APPLE_CALL amp.perception.tools.perceive_pass
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.held.grip_state
+amp-bridge-1  | [bridge] POST api/plan/execute 200
+amp-bridge-1  | [bridge] POST api/agent/wait 200
+amp-bridge-1  | [bridge] POST api/agent/ik 200
+amp-bridge-1  | [bridge] POST api/agent/check_batch 200
+amp-bridge-1  | [bridge] GET api/agent/observation 200
+amp-bridge-1  | [bridge] POST api/plan/preview 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | APPLE_CALL amp.perception.params.workspace_bounds
+amp-bridge-1  | APPLE_CALL amp.perception.tools.scan_from_frames
+amp-bridge-1  | APPLE_CALL amp.perception.cloud.estimate_table_z
+amp-bridge-1  | APPLE_CALL amp.perception.tools.perceive_pass
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.held.grip_state
+amp-bridge-1  | [bridge] POST api/plan/execute 200
+amp-bridge-1  | [bridge] POST api/agent/wait 200
+amp-bridge-1  | [bridge] GET api/agent/observation 200
+amp-bridge-1  | [bridge] GET api/agent/object_points/obj3 200
+amp-bridge-1  | [bridge] POST api/agent/ik 200
+amp-bridge-1  | [bridge] POST api/agent/check_batch 200
+amp-bridge-1  | [bridge] GET api/agent/observation 200
+amp-bridge-1  | [bridge] POST api/plan/preview 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | APPLE_CALL amp.perception.params.workspace_bounds
+amp-bridge-1  | APPLE_CALL amp.perception.tools.scan_from_frames
+amp-bridge-1  | APPLE_CALL amp.perception.cloud.estimate_table_z
+amp-bridge-1  | APPLE_CALL amp.perception.tools.perceive_pass
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.objects.object_json
+amp-bridge-1  | APPLE_CALL amp.perception.held.grip_state
+amp-bridge-1  | [bridge] POST api/plan/execute 200
+amp-bridge-1  | [bridge] POST api/agent/wait 200
+amp-bridge-1  | APPLE_CALL amp.perception.held.pick_signature
+amp-bridge-1  | [bridge] POST api/gripper 400
+amp-bridge-1  | [bridge] POST _episode/finish 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200
+amp-bridge-1  | [bridge] GET health 200

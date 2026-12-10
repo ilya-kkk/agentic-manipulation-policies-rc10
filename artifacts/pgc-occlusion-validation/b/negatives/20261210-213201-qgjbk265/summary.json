@@ -1,0 +1,9 @@
+[
+  {
+    "case": "D",
+    "variant": "table",
+    "seed": 1,
+    "runtime": "failed",
+    "verdict": "fail"
+  }
+]

@@ -1,0 +1,19 @@
+test_finger_permission_restores (__main__.LeaseTest.test_finger_permission_restores) ... ok
+test_partial_grant_is_rolled_back_or_motion_is_blocked (__main__.LeaseTest.test_partial_grant_is_rolled_back_or_motion_is_blocked) ... ok
+test_rejected_restore_blocks_motion (__main__.LeaseTest.test_rejected_restore_blocks_motion) ... ok
+test_static_object_records_its_kind (__main__.LeaseTest.test_static_object_records_its_kind) ... ok
+test_candidate_is_not_a_confirmed_hold (__main__.StaticAndDynamicTest.test_candidate_is_not_a_confirmed_hold) ... ok
+test_confirm_transfers_the_body (__main__.StaticAndDynamicTest.test_confirm_transfers_the_body) ... ok
+test_description_keeps_fixtures_and_skips_cubes (__main__.StaticAndDynamicTest.test_description_keeps_fixtures_and_skips_cubes) ... ok
+test_forget_keeps_the_collision_body (__main__.StaticAndDynamicTest.test_forget_keeps_the_collision_body) ... ok
+test_ground_truth_is_rejected (__main__.StaticAndDynamicTest.test_ground_truth_is_rejected) ... ok
+test_hypothesis_does_not_change_the_live_scene (__main__.StaticAndDynamicTest.test_hypothesis_does_not_change_the_live_scene) ... ok
+test_identity_includes_octomap_bytes (__main__.StaticAndDynamicTest.test_identity_includes_octomap_bytes) ... ok
+test_perception_object_is_dynamic_and_keeps_its_collision_id (__main__.StaticAndDynamicTest.test_perception_object_is_dynamic_and_keeps_its_collision_id) ... ok
+test_remove_for_a_failed_plan_is_refused (__main__.StaticAndDynamicTest.test_remove_for_a_failed_plan_is_refused) ... ok
+test_snapshot_does_not_follow_later_edits (__main__.StaticAndDynamicTest.test_snapshot_does_not_follow_later_edits) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.002s
+
+OK

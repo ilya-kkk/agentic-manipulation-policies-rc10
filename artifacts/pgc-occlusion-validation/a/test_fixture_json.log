@@ -1,0 +1,7 @@
+test_missing_and_duplicate_are_rejected (__main__.RecordTests.test_missing_and_duplicate_are_rejected) ... ok
+test_ros_teardown_after_valid_record (__main__.RecordTests.test_ros_teardown_after_valid_record) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK

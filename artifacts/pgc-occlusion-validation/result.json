@@ -1,0 +1,78 @@
+{
+  "tested_commit": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
+  "branch": "review/pgc-measured-motion-6bb2807",
+  "production_code_changed": false,
+  "paid_llm_calls": 0,
+  "gates": {
+    "A_syntax_and_units": "PASS",
+    "A_runtime_identity_and_setup": "PASS",
+    "B_seed1_preparation_and_descent": "PASS",
+    "B_seed1_contact_selection": "PASS",
+    "B_seed1_contact_close": "FAIL",
+    "B_seed1_lift_and_transfer": "NOT TESTED",
+    "B_negative_fixtures_offline": "PASS",
+    "B_negative_fixtures_live_collision": "PASS",
+    "C_dependent_acceptance_003_008_009_010": "NOT TESTED",
+    "C_technical_preflight_admission": "PASS",
+    "C_technical_preflight_bin_transfer": "FAIL",
+    "C_safe_ready_open": "PASS",
+    "C_dashboard_running": "PASS"
+  },
+  "runtime_identity": {
+    "commit_sha": "a0ab09c70ebdcda7ca190406bb49a55b6bd6c71c",
+    "source_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
+    "mounted_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
+    "apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
+    "sdk_sha256": "5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963",
+    "stock_dart_sha256": "cb4f008188d1ea13cba9b43470c9d46cf819e8df0e4fdc818fa1e4f81b396426",
+    "controller": {
+      "name": "gripper_controller",
+      "command_interfaces": ["pgc_finger/effort", "pgc_finger_mimic/effort"],
+      "p": 2000.0,
+      "d": 2.0,
+      "i": 0.0,
+      "u_clamp_min_n": -20.0,
+      "u_clamp_max_n": 20.0,
+      "goal_tolerance_m": 0.001,
+      "stopped_velocity_tolerance": 0.01
+    }
+  },
+  "seed1_contact_observation": {
+    "run_dir": "artifacts/pgc-occlusion-validation/b/runs/bin-transfer-seed-1-20261210-212635",
+    "revision": 9,
+    "world_ids": ["col:obj3", "col:obj4", "col:obj5"],
+    "selected": "col:obj3",
+    "mode": "contact_close",
+    "target_m": 0.01436968666011849,
+    "bounds_provenance": "observed",
+    "point_count": 317,
+    "fresh_aabb_size_mm": [35.982, 30.123, 39.999],
+    "object_displacement_m": 0.0,
+    "finger_gap_m": 0.05166300074271038
+  },
+  "first_unresolved_failure": {
+    "stage": "B_seed1_contact_close",
+    "error": "robolab_harness.client.HarnessError: MoveIt error 99999:  [400 api/gripper]",
+    "move_group_cause": "Found a contact between 'col:obj3' (type 'Object') and 'left_finger' (type 'Robot link'), which constitutes a collision; gripper/gripper[RRTConnect]: Unable to sample any valid states for goal tree",
+    "geometric_overlap": {
+      "tcp_z_m": 0.324695,
+      "carriage_lower_z_above_tcp_m": 0.01272,
+      "carriage_lower_z_world_m": 0.337415,
+      "col_obj3_hi_z_world_m": 0.339721,
+      "vertical_overlap_mm": 2.306,
+      "acm_links": ["left_finger_pad", "right_finger_pad"],
+      "colliding_links": ["left_finger", "right_finger"]
+    }
+  },
+  "preflight_checks": {
+    "openrouter_protocol": "PASS",
+    "sandbox_sdk": "PASS",
+    "sandbox_isolation": "PASS",
+    "sensor_transport": "PASS",
+    "collision_live": "PASS",
+    "bin_transfer": "FAIL",
+    "scene_reset": "PASS"
+  },
+  "ui_admission_ok": true,
+  "dashboard_url": "http://127.0.0.1:8080"
+}

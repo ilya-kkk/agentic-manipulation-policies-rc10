@@ -1,0 +1,32 @@
+{
+  "1_partial_no_prior": {
+    "passed": true,
+    "world_ids": [],
+    "error": "observed contact target has no registered world box: col:obj3",
+    "reason": "missing_world_box"
+  },
+  "2_displaced_fragment": {
+    "passed": true,
+    "world_ids": [],
+    "world_bounds_keys": []
+  },
+  "3_episode_reset_clears_cache": {
+    "passed": true,
+    "world_ids_after_reset_partial": []
+  },
+  "4_attach_release_clears_cache": {
+    "passed": true,
+    "world_ids_after_release_partial": []
+  },
+  "5_cross_id_no_merge": {
+    "passed": true,
+    "world_ids": [
+      "col:obj3"
+    ],
+    "obj3_provenance": "retained_partial"
+  },
+  "6_non_perception_source_refused": {
+    "passed": true,
+    "world_ids": []
+  }
+}

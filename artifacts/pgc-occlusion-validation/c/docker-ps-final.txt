@@ -1,0 +1,4 @@
+rc10_amp-amp-dashboard-1	rc10_amp-amp-dashboard	Up 5 minutes	127.0.0.1:8080->8080/tcp
+rc10_amp-amp-agent-1	rc10_amp-amp-agent	Up 5 minutes	
+rc10_amp-amp-bridge-1	rc10_amp-rc10	Up 5 minutes (healthy)	
+rc10_amp-rc10-1	rc10_amp-rc10	Up 15 minutes (healthy)	127.0.0.1:8710->8710/tcp
