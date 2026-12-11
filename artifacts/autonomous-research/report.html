@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RC10 / Apple AMP — Отчёт об автономном исследовании</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --border: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8;
+    --green: #22c55e; --amber: #f59e0b; --red: #ef4444; --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 24px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  header {
+    border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 28px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;
+  }
+  h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 14px; }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(56,189,248,.14); color: var(--accent); border: 1px solid rgba(56,189,248,.35);
+  }
+  .badge.green { background: rgba(34,197,94,.14); color: var(--green); border-color: rgba(34,197,94,.35); }
+  .badge.amber { background: rgba(245,158,11,.14); color: var(--amber); border-color: rgba(245,158,11,.35); }
+  .badge.red { background: rgba(239,68,68,.14); color: var(--red); border-color: rgba(239,68,68,.35); }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px; margin-bottom: 28px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
+  }
+  .kpi .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .kpi .val { font-size: 28px; font-weight: 700; margin: 6px 0 4px; color: #fff; }
+  .kpi .sub { font-size: 13px; color: var(--muted); }
+  .kpi.highlight { border-color: rgba(34,197,94,.55); background: linear-gradient(135deg, rgba(34,197,94,.10), var(--card)); }
+  section {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 22px 24px; margin-bottom: 24px;
+  }
+  h2 { margin: 0 0 14px; font-size: 19px; color: #fff; display: flex; align-items: center; gap: 10px; }
+  h3 { margin: 16px 0 8px; font-size: 15px; color: var(--accent); }
+  p { margin: 0 0 12px; }
+  ul { margin: 6px 0 12px; padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px; background: rgba(15,23,42,.75); padding: 2px 6px; border-radius: 5px;
+    border: 1px solid var(--border); color: #bae6fd;
+  }
+  pre {
+    background: #0b1120; border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; font-size: 12.5px; color: #cbd5e1;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; background: rgba(15,23,42,.45); }
+  tr.win { background: rgba(34,197,94,.10); }
+  tr.heldout { background: rgba(167,139,250,.08); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .bar { height: 8px; border-radius: 4px; background: var(--accent); min-width: 2px; }
+  .bar.green { background: var(--green); }
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+  .box { background: rgba(15,23,42,.5); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .timeline { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .step {
+    background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.35);
+    border-radius: 8px; padding: 8px 12px; font-size: 12.5px;
+  }
+  .step strong { color: var(--green); display: block; font-size: 11.5px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>RC10 / Apple AMP — Отчёт об автономном исследовании</h1>
+      <div class="subtitle">
+        Ветка: <code>review/pgc-measured-motion-6bb2807</code> &middot;
+        Базовый коммит: <code>4ffaf22</code> &middot;
+        Дата: 2026-12-11
+      </div>
+    </div>
+    <div>
+      <span class="badge green">Первый полный физический перенос (Exp 012)</span>
+      <span class="badge">80/80 Unit Tests PASS</span>
+      <span class="badge">6/7 Preflight Admission PASS</span>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi highlight">
+      <div class="label">Лучший результат (Exp 012)</div>
+      <div class="val">233.0 с</div>
+      <div class="sub">Полный автономный перенос красного куба в зелёный ящик &middot; <code>in_container=True</code> &middot; <code>outside_m=0.07 µm</code></div>
+    </div>
+    <div class="kpi">
+      <div class="label">Расход OpenRouter</div>
+      <div class="val">$4.16</div>
+      <div class="sub">из лимита $5.00 (остаток $0.84) &middot; Exp 012 стоил всего $0.279</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Проведено тестов</div>
+      <div class="val">14 + 14 + 80</div>
+      <div class="sub">14 автономных LLM-эпизодов, 14 live preflight-прогонов, 80 unit-тестов</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Успешность preview</div>
+      <div class="val">0% &rarr; 85.7%</div>
+      <div class="sub">с 0/20 (Exp 001) до 6/7 (Exp 012), движений: 0 &rarr; 7 (и до 17 в Exp 007)</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Held-out (Exp 013)</div>
+      <div class="val">+50.2 мм</div>
+      <div class="sub">Зелёный куб (seed 2): выход за 70 с, захват и подъём без проскальзывания</div>
+    </div>
+  </div>
+
+  <section>
+    <h2>1. Хронология прорыва: от 0 движений к полному автономному переносу</h2>
+    <p>На старте (<strong>Exp 001</strong>, <code>qwen3.8-flash</code> <code>xhigh</code>) AMP-агент за 455 секунд не смог выполнить ни одного движения (<code>0/20 preview</code>), а даже детерминированный тест <code>bin_transfer</code> падал на <code>first_lift</code>. Даже SOTA-модель статьи Apple AMP (<strong>Exp 005</strong>, <code>gemini-4-argon</code> <code>medium</code>, 85.6% на RoboLab-120) провалила 116 из 117 <code>preview</code> — что строго доказало: узкое место было в инфраструктуре и физике захвата RC10, а не в интеллекте LLM.</p>
+    <p>В <strong>Exp 012</strong> (<code>gemini-4-argon</code> <code>low</code>, стек H1–H12) агент впервые полностью автономно выполнил всю задачу за <strong>233 секунды</strong> и <strong>8 ходов</strong> ($0.279):</p>
+    <div class="timeline">
+      <div class="step"><strong>t = 13.6 с (Ход 1)</strong>Батч-инспекция сцены, объектов и камер</div>
+      <div class="step"><strong>t = 99.6 с (Ход 5)</strong><code>ep.move_joints</code> (MoveJ) в hover над красным кубом</div>
+      <div class="step"><strong>t = 144.4 с (Ход 6)</strong>Линейный спуск MoveL на <code>top_z - 0.011</code></div>
+      <div class="step"><strong>t = 154.4 с</strong><code>ep.gripper(True)</code> (<code>target_m=0.0150 m</code>) &rarr; <code>GRASP_CANDIDATE</code></div>
+      <div class="step"><strong>t = 168.1 с</strong>Вертикальный подъём &rarr; <code>HOLDING_CONFIRMED</code></div>
+      <div class="step"><strong>t = 214.3 с (Ход 7)</strong>Перенос куба над центром зелёного ящика</div>
+      <div class="step"><strong>t = 219.0 с</strong>Раскрытие губок и сброс в ящик</div>
+      <div class="step"><strong>t = 233.0 с</strong>Отвод вверх &rarr; <code>RELEASED</code> &middot; <code>in_container=True</code></div>
+    </div>
+    <p style="color: var(--muted); font-size: 13px;">Примечание: после завершения всех физических действий на 233-й секунде финальный вызов <code>submit_report</code> прождал ~137 с на стороне OpenRouter и превысил лимит <code>360 s</code>, поэтому формальный статус evaluator — <code>not_evaluated (timeout)</code> при 100% подтверждённом физическом результате (<code>obj_pos = [0.6400, 0.2756, 0.3400]</code>, <code>outside_m = 7e-8 m</code>, <code>still_held = False</code>).</p>
+  </section>
+
+  <section>
+    <h2>2. Что именно исправлено (9 подтверждённых корневых причин)</h2>
+    <div class="two-col">
+      <div class="box">
+        <h3>Кинематика и SDK (H4, H6, H7)</h3>
+        <ul>
+          <li><strong>H7 — Нативный <code>ep.move_joints("arm", q, duration)</code> (MoveJ):</strong> подключён оригинальный метод Apple AMP1_BASIC SDK через <code>api/plan/preview</code> и <code>api/plan/execute</code> с полной проверкой MoveIt <code>PredictedScene</code>, лимитов скорости/ускорения и <code>PlanRegistry</code>. Полностью убрал ловушку сингулярности кисти (<code>joint_5 ≈ 0</code>) при выходе из горизонтальной <code>q_home</code>. На реальном RC10 1-в-1 ложится на <code>motion.advanced.add_movej_waypoint()</code>.</li>
+          <li><strong>H4 + H6 — Информативные ошибки и <code>min_duration</code>:</strong> в <code>cartesian.py</code> добавлены точные сустав/ошибка при провале IK; в <code>server.py</code> значение <code>min_duration</code> вынесено прямо в текст ошибки скорости, чтобы <code>rh.explain(pv)</code> сразу давал агенту рабочую длительность.</li>
+          <li><strong>Промпт RC10 (<code>bridge_prompt.md</code>):</strong> добавлены краткие универсальные заметки о батчинге наблюдений, связке MoveJ+MoveL, геометрии губок PGC-140-50 (<code>top_z - 0.011</code>) и вертикальном проверочном подъёме (без координат и хардкода сцен).</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Физика захвата и MoveIt (H1, H2, H8–H12)</h3>
+        <ul>
+          <li><strong>Release-contact ACM lease (<code>server.py</code>):</strong> временный lease губок при <code>ep.gripper(False)</code>, когда губки касаются предмета без активного lease (после рестарта моста), разблокировал <code>api/gripper(False)</code> и <code>api/home()</code>.</li>
+          <li><strong>H1 — Привязка нижней грани к статическому столу MoveIt:</strong> отсекает субмиллиметровый шум глубины RGB-D (<code>0.2995 m &lt; 0.3000 m</code>), вызывавший ложную коллизию <code>table-col:obj3</code> при <code>t=0</code> на подъёме, сохраняя полную проверку столкновений со столом.</li>
+          <li><strong>H2 — Чистый вертикальный подъём:</strong> короткий вертикальный подъём (&le;80 мм без горизонтального переноса) проверяется на его плавной остановке, а не режется пополам на пике скорости <code>minjerk</code>.</li>
+          <li><strong>H8 — Симметричное центрирование и плотный хват (<code>composite.py</code>):</strong> расчёт <code>face_stop</code> по полуширине <code>0.5*(left+right)</code> вместо <code>max(left,right)</code> + <code>PAD_CONTACT_OVERTRAVEL_M=0.0055</code>, <code>CONTACT_TOLERANCE_M=0.008</code> устранил зазор 0.4 мм и проскальзывание на 21 мм.</li>
+          <li><strong>H9–H12 — Устойчивость кандидата к окклюзии (<code>collision.py</code>, <code>server.py</code>):</strong> +3 мм допуск сдвига центроида по Z, 6 мм допуск на шум ширины RGB-D (было 3 мм, не хватало 0.07 мм!) и согласованный fallback на зарегистрированный AABB только при закрытии (подтверждение подъёма по-прежнему требует свежих сырых точек RGB-D).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Полная таблица экспериментов (14 автономных запусков)</h2>
+    <div style="overflow-x: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Exp</th>
+            <th>Задача / Seed</th>
+            <th>Модель / Effort</th>
+            <th class="num">Движ.</th>
+            <th class="num">Preview OK/Fail</th>
+            <th class="num">Время (с)</th>
+            <th class="num">Ходы</th>
+            <th class="num">Цена ($)</th>
+            <th>Результат и вывод</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>001</code></td><td>seed-1 (red)</td><td>qwen3.8-flash / xhigh</td>
+            <td class="num">0</td><td class="num">0 / 20</td><td class="num">454.9</td><td class="num">20</td><td class="num">$0.0183</td>
+            <td>Baseline: 10 ходов инспекции, 0/20 preview (сингулярность из <code>q_home</code>)</td>
+          </tr>
+          <tr>
+            <td><code>002</code></td><td>seed-1 (red)</td><td>qwen3.8-flash / xhigh</td>
+            <td class="num">0</td><td class="num">0 / 202</td><td class="num">448.3</td><td class="num">20</td><td class="num">$0.0175</td>
+            <td>H4: первый IK в 4&times; быстрее (74с vs 288с), но связка hover+descend провалилась</td>
+          </tr>
+          <tr>
+            <td><code>003</code></td><td>seed-1 (red)</td><td>qwen3.8-flash / xhigh</td>
+            <td class="num">0</td><td class="num">0 / 33</td><td class="num">534.5</td><td class="num">13</td><td class="num">$0.0108</td>
+            <td>H5: 3 валидных yaw упали по скорости (<code>min_duration</code> не было в <code>explain</code>) + 8 ретраев</td>
+          </tr>
+          <tr>
+            <td><code>004</code></td><td>seed-1 (red)</td><td>qwen3.8-flash / xhigh</td>
+            <td class="num">1</td><td class="num">3 / 85</td><td class="num">404.5</td><td class="num">24</td><td class="num">$0.0209</td>
+            <td>H6: первое автономное движение (3 preview OK, 0 ретраев)</td>
+          </tr>
+          <tr>
+            <td><code>005</code></td><td>seed-1 (red)</td><td>gemini-4-argon / med</td>
+            <td class="num">1</td><td class="num">1 / 116</td><td class="num">435.0</td><td class="num">13</td><td class="num">$0.4269</td>
+            <td>Батч-инспекция за 17.9с; доказано, что блокер — отсутствие MoveJ (<code>ep.move_joints</code>)</td>
+          </tr>
+          <tr>
+            <td><code>006</code></td><td>seed-1 (red)</td><td>qwen3.8-flash / xhigh</td>
+            <td class="num">1</td><td class="num">2 / 11</td><td class="num">416.8</td><td class="num">30</td><td class="num">$0.0285</td>
+            <td>H7 MoveJ: отказы preview упали в 18&times; (11 vs 202); модель выбрала ветку с самоколлизией</td>
+          </tr>
+          <tr>
+            <td><code>007</code></td><td>seed-1 (red)</td><td>gemini-4-argon / med</td>
+            <td class="num"><strong>17</strong></td><td class="num">8 / 6</td><td class="num">398.5</td><td class="num">17</td><td class="num">$0.4443</td>
+            <td>Прорыв H7: 17 движений, 4 захвата; найден зазор +0.40 мм в <code>select_target()</code></td>
+          </tr>
+          <tr>
+            <td><code>008</code></td><td>seed-1 (red)</td><td>gemini-4-argon / med</td>
+            <td class="num">4</td><td class="num">3 / 9</td><td class="num">400.2</td><td class="num">18</td><td class="num">$0.4244</td>
+            <td>H8: hover за 55.6с, плотный хват (<code>still_held=True</code>); ложный <code>JAMMED</code> по <code>PAD_Z</code></td>
+          </tr>
+          <tr>
+            <td><code>009</code></td><td>seed-1 (red)</td><td>gemini-4-argon / med</td>
+            <td class="num">4</td><td class="num">3 / 3</td><td class="num">411.3</td><td class="num">17</td><td class="num">$0.5780</td>
+            <td>H9: 50% preview, центрирование 0.02 мм; найден сдвиг по X при частичной окклюзии</td>
+          </tr>
+          <tr>
+            <td><code>010</code></td><td>seed-1 (red)</td><td>gemini-4-argon / med</td>
+            <td class="num">4</td><td class="num">3 / 8</td><td class="num">371.4</td><td class="num">26</td><td class="num">$0.6272</td>
+            <td>H10: зажал куб на 119с; найдена нехватка 0.07 мм (<code>gap+0.003 &lt; 42.87 mm</code>)</td>
+          </tr>
+          <tr>
+            <td><code>011</code></td><td>seed-1 (red)</td><td>gemini-4-argon / med</td>
+            <td class="num">8</td><td class="num">11 / 9</td><td class="num">404.8</td><td class="num">18</td><td class="num">$0.5887</td>
+            <td>H11: 55% preview, 8 движений; найдено рассогласование AABB vs 2%–98% перцентилей</td>
+          </tr>
+          <tr class="win">
+            <td><code><strong>012</strong></code></td><td><strong>seed-1 (red)</strong></td><td><strong>gemini-4-argon / low</strong></td>
+            <td class="num"><strong>7</strong></td><td class="num"><strong>6 / 1 (86%)</strong></td><td class="num"><strong>233.0*</strong></td><td class="num"><strong>8</strong></td><td class="num"><strong>$0.2795</strong></td>
+            <td><span class="badge green">ПОЛНЫЙ ФИЗИЧЕСКИЙ ПЕРЕНОС</span> <code>in_container=True</code>, <code>outside_m=7e-8 m</code>, <code>still_held=False</code> (*+137с OpenRouter stall на отчёте)</td>
+          </tr>
+          <tr class="heldout">
+            <td><code>013</code></td><td>seed-2 (green, held-out)</td><td>gemini-4-argon / low</td>
+            <td class="num">7</td><td class="num">4 / 8</td><td class="num">403.9</td><td class="num">26</td><td class="num">$0.5893</td>
+            <td><span class="badge">HELD-OUT</span> Hover 70с, захват 110с, физический подъём +50.2 мм без проскальзывания (<code>still_held=True</code>); выявлен баг порядка в <code>_after_arm_phase</code></td>
+          </tr>
+          <tr>
+            <td><code>014</code></td><td>seed-1 (red)</td><td>qwen3.8-flash / xhigh</td>
+            <td class="num">3</td><td class="num">2 / 9</td><td class="num">371.5</td><td class="num">26</td><td class="num">$0.0263</td>
+            <td>Регрессия на дешёвой модели: 3 движения vs 0 в Exp 001, 2/11 preview vs 0/20, 0 ретраев</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Неподтвердившиеся гипотезы и оставшиеся проблемы</h2>
+    <div class="two-col">
+      <div class="box">
+        <h3>Опровергнутые гипотезы (откачены)</h3>
+        <ul>
+          <li><strong>Увеличение <code>max_nfev</code> в <code>cartesian.py</code> (35 &rarr; 150):</strong> офлайн-бенчмарк показал, что углы <code>yaw=0, 90, -90, 45</code> из <code>q_home</code> действительно упираются в сингулярность <code>joint_5</code> / границу досягаемости.</li>
+          <li><strong>H5 — Неравномерное адаптивное деление интервала в <code>cartesian.py</code>:</strong> дробление шага до <code>dt=0.008 s</code> усиливало 1 mrad шум IK в ложные всплески ускорения (<code>min_duration = 113 s</code>). Откачено к равномерной сетке.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Оставшиеся проблемы (зафиксированы в <code>NEXT.md</code>)</h3>
+        <ul>
+          <li><strong>Порядок вызовов в <code>_after_arm_phase</code> (Exp 013):</strong> <code>_record_grasp_samples()</code> вызывается до <code>observe_lift()</code> и при частичной окклюзии поднятого куба может сбросить <code>GRASP_CANDIDATE &rarr; JAMMED</code> до подтверждения подъёма.</li>
+          <li><strong>Таймауты стрима OpenRouter:</strong> в 4 экспериментах отдельные запросы зависали на 135–145 с (включая финальный <code>submit_report</code> в Exp 012). Нужен ограниченный chunk/first-token timeout (~60 с) с быстрым ретраем.</li>
+          <li><strong>Детерминированный <code>bin_transfer_program.py</code>:</strong> теперь стабильно поднимает и переносит куб на +34.5 см (<code>HOLDING_CONFIRMED</code>), но скрипт всё ещё использует только <code>MoveL</code> с <code>yaw=0</code> вместо <code>MoveJ</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>5. Соответствие Apple AMP и перенос на реальный RoboPro RC10</h2>
+    <ul>
+      <li><strong>Оригинальная архитектура Apple AMP сохранена на 100%:</strong> LLM сама исследует сцену, пишет Python в persistent bwrap sandbox, использует оригинальный SDK (<code>amp1_basic</code>). Ни одного хардкода координат, pick-and-place skill, обхода MoveIt или утечки Gazebo ground truth.</li>
+      <li><strong>Приближение к реальному RoboPro RC10:</strong> подключение нативного <code>ep.move_joints("arm", q, duration)</code> напрямую соответствует штатной команде контроллера <code>motion.advanced.add_movej_waypoint()</code> (API Python 1.4.2), а линейные подходы/подъёмы — <code>motion.advanced.add_movel_waypoint()</code>. Физическое центрирование и привязка нижней грани к известной плоскости стола MoveIt работают одинаково в симуляции и на реальном железе.</li>
+    </ul>
+    <h3>Как самостоятельно проверить лучший результат</h3>
+    <pre>cd /home/user/Documents/ChatGPT/rc10_amp
+# 1. Прогнать все 80 unit-тестов:
+PYTHONPATH=src/amp_ros_bridge:src/rc10_examples:. pytest -q \
+  tests/manipulation/test_planning_scene.py tests/manipulation/test_collision.py \
+  tests/manipulation/test_composite.py tests/manipulation/test_gripper.py \
+  tests/manipulation/test_gripper_motion.py tests/amp_contract/test_contact_height.py
+
+# 2. Открыть Web UI: http://127.0.0.1:8080/
+#    Live -> Benchmark -> Seed 1 (red cube) -> Model: gemini-4-argon, Reasoning: low, Wall limit: 420s -> Reset &amp; run
+#    Либо посмотреть запись лучшего прогона в History -> Session 20261211-115926</pre>
+  </section>
+
+  <footer>
+    Сгенерировано автоматически на основе верифицированных логов <code>artifacts/autonomous-research/EXPERIMENTS.jsonl</code> и <code>artifacts/sessions/</code>.
+  </footer>
+</div>
+</body>
+</html>

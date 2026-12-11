@@ -45,7 +45,7 @@ class ContactRules(unittest.TestCase):
         target, close_m = select_target([row], pose, self.fingers, {"col:obj3"},
                                         diagnostics=log, require_registered=True)
         self.assertEqual(target, "col:obj3")
-        self.assertLess(abs(close_m - .016), .001)
+        self.assertLess(abs(close_m - .0135), .001)
         self.assertEqual(log[0]["reason"], "candidate")
 
     def test_contact_geometry_does_not_use_visible_surface_centroid(self):
@@ -54,7 +54,7 @@ class ContactRules(unittest.TestCase):
         row["visible_extent"] = {"centroid": [.02, .02, .02], "size": [.006]*3}
         target, stop = select_target([row], self.pose, self.fingers, {"col:part"})
         self.assertEqual(target, "col:part")
-        self.assertAlmostEqual(stop, .01615)
+        self.assertAlmostEqual(stop, .02 - .0017/2 - PAD_CONTACT_OVERTRAVEL_M)
         with self.assertRaises(ValueError):
             contact_geometry({"id": "bad", "aabb": [[0.]*3, [0.]*3]})
 
@@ -89,7 +89,7 @@ class ContactRules(unittest.TestCase):
         target, stop = select_target([row], pose, self.fingers, {"col:obj3"},
                                      diagnostics=log, require_registered=True)
         self.assertEqual(target, "col:obj3")
-        self.assertTrue(.016 < stop < .020)
+        self.assertTrue(.012 < stop < .018)
         self.assertEqual(log[0]["bounds_provenance"], "retained_partial")
 
     def test_partial_bounds_do_not_associate_displaced_or_absent_geometry(self):
@@ -102,10 +102,10 @@ class ContactRules(unittest.TestCase):
         newer = [[.08]*3, [.12]*3]
         self.assertEqual(resolve_observed_bounds(newer, prior), (newer, "observed"))
 
-    def test_close_target_follows_the_farther_measured_pad_face(self):
+    def test_close_target_follows_measured_object_half_width(self):
         shifted = {**self.obj, "centroid": [0., .004, 0.]}
         _target, close_m = select_target([shifted], self.pose, self.fingers, {"col:part"})
-        self.assertAlmostEqual(close_m, .024 - .0017/2 - PAD_CONTACT_OVERTRAVEL_M)
+        self.assertAlmostEqual(close_m, .020 - .0017/2 - PAD_CONTACT_OVERTRAVEL_M)
         self.assertGreater(close_m, 0.)
         self.assertLess(close_m, min(self.fingers))
 

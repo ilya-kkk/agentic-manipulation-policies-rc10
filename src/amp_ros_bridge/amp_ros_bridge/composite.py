@@ -7,7 +7,7 @@ from scipy.interpolate import BPoly, PPoly
 from .collision import PAD_HALF_X, PAD_Z, between_fingers, pose_parts
 from .gripper_model import GAP_CLOSED
 
-PAD_CONTACT_OVERTRAVEL_M = .003
+PAD_CONTACT_OVERTRAVEL_M = .0055
 
 
 def contact_geometry(obj):
@@ -73,7 +73,9 @@ def select_target(rows, tcp, fingers, world_ids, *, diagnostics=None,
         if not registered:
             missing.append(oid)
             continue
-        face_stop = max(0., max(left, right) - GAP_CLOSED/2)
+        # Symmetric parallel jaws center a free object on first contact, so two-sided
+        # pinch occurs at the object's half-width 0.5 * (left + right), not max(left, right).
+        face_stop = max(0., 0.5 * (left + right) - GAP_CLOSED/2)
         contact_target = max(0., face_stop - PAD_CONTACT_OVERTRAVEL_M)
         candidates.append((oid, min(contact_target, max(fingers))))
     if require_registered and missing:

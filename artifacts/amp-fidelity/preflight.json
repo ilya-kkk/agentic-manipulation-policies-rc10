@@ -1,8 +1,8 @@
 {
   "runtime": {
-    "source_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
-    "mounted_sha256": "77bd58f0f8212f7673b17d44d68bfa848d344167312d52b51fac13fd268152a5",
-    "commit_sha": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
+    "source_sha256": "2a08e8f12d84efaa2a812baf3c488a5c35d88be597f046ec8ee3f8695a25f87e",
+    "mounted_sha256": "2a08e8f12d84efaa2a812baf3c488a5c35d88be597f046ec8ee3f8695a25f87e",
+    "commit_sha": "4ffaf226d0efee24ab40ace180c39724a1891ca7",
     "bridge_apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
     "mode": "AMP-compatible",
     "bridge_configuration": {
@@ -20,7 +20,7 @@
     },
     "apple_sha": "d887c5f2accb258a633cd6d3db308adc677a7a27",
     "sdk_sha256": "5376e509a9b25e8d5f5762c9f36ae2afc0638723f30526633bc46e2628d42963",
-    "agent_sha256": "4f0c1f595d5f8cf1a9c2058251a025ac7c3d9645e19a2e9e2e8667bc17952260",
+    "agent_sha256": "1199c28dfd96f6f3256285265c664877ca86868d09d4133c5593b98af8d72a23",
     "sandbox": {
       "backend": "bwrap",
       "uid_gid": null,
@@ -28,38 +28,37 @@
     },
     "harness": "amp1_basic",
     "docker_images": {
-      "rc10": "sha256:44bee2ce21ff324bf7a69f237ef757cd72a9fbfa0f041060a974099bf727b4d4",
-      "amp-bridge": "sha256:44bee2ce21ff324bf7a69f237ef757cd72a9fbfa0f041060a974099bf727b4d4",
-      "amp-agent": "sha256:c18aee26f5dd5e3f956815b1a81eb8a8ec1a8696e98a039adaec4139e3ff563f",
-      "amp-dashboard": "sha256:1b4b7c309030e6331c418e6884c0e42c1ae29ba2743fbe7717b0ce5ea94af2e4"
+      "rc10": "sha256:8c9a0c3ea13fd22c9f3f5a3a3e2059b36fac1b04fbbc7d112ae70e4873f2024a",
+      "amp-bridge": "sha256:8c9a0c3ea13fd22c9f3f5a3a3e2059b36fac1b04fbbc7d112ae70e4873f2024a",
+      "amp-agent": "sha256:d803a2abfff977bda9cb3aaf9fe7f2c4df4ff6043259c849771c54c34ce163d0",
+      "amp-dashboard": "sha256:15848abe8076bf77fc78686db3a8ec382a761f5ca1f7f081474cecc30022fb03"
     },
     "baked_sha": {
-      "rc10": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
-      "amp-bridge": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
-      "amp-agent": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
-      "amp-dashboard": "5fd07b5523c37c136eb35f4529f94c6b05a44008"
+      "rc10": "4ffaf226d0efee24ab40ace180c39724a1891ca7",
+      "amp-bridge": "4ffaf226d0efee24ab40ace180c39724a1891ca7",
+      "amp-agent": "4ffaf226d0efee24ab40ace180c39724a1891ca7",
+      "amp-dashboard": "4ffaf226d0efee24ab40ace180c39724a1891ca7"
     },
-    "mounted_git_sha_at_deployment": "5fd07b5523c37c136eb35f4529f94c6b05a44008",
-    "isolation_sha256": "74fc9b74db798cbbf6540c6591c6d517197af471fb73b553bfc22ad6bf01fb4f"
+    "mounted_git_sha_at_deployment": "4ffaf226d0efee24ab40ace180c39724a1891ca7",
+    "isolation_sha256": "9389c77678c7821c5f035ea466de147030dfe9a6135795488564bae4af4d9aac"
   },
   "docker_images": {
-    "rc10": "sha256:44bee2ce21ff324bf7a69f237ef757cd72a9fbfa0f041060a974099bf727b4d4",
-    "amp-agent": "sha256:c18aee26f5dd5e3f956815b1a81eb8a8ec1a8696e98a039adaec4139e3ff563f",
-    "amp-bridge": "sha256:44bee2ce21ff324bf7a69f237ef757cd72a9fbfa0f041060a974099bf727b4d4",
-    "amp-dashboard": "sha256:1b4b7c309030e6331c418e6884c0e42c1ae29ba2743fbe7717b0ce5ea94af2e4"
+    "rc10": "sha256:8c9a0c3ea13fd22c9f3f5a3a3e2059b36fac1b04fbbc7d112ae70e4873f2024a",
+    "amp-agent": "sha256:d803a2abfff977bda9cb3aaf9fe7f2c4df4ff6043259c849771c54c34ce163d0",
+    "amp-bridge": "sha256:8c9a0c3ea13fd22c9f3f5a3a3e2059b36fac1b04fbbc7d112ae70e4873f2024a",
+    "amp-dashboard": "sha256:15848abe8076bf77fc78686db3a8ec382a761f5ca1f7f081474cecc30022fb03"
   },
   "checks": {
     "openrouter_protocol": "PASS",
     "sandbox_sdk": "PASS",
     "sandbox_isolation": "PASS",
     "sensor_transport": "PASS",
-    "collision_live": "FAIL",
+    "collision_live": "PASS",
     "bin_transfer": "FAIL",
     "scene_reset": "PASS"
   },
   "reasons": {
-    "collision_live": "AssertionError: all candidate narrow-passage empty-gripper poses collided",
-    "bin_transfer": "RuntimeError: No checked approach to the perceived cube"
+    "bin_transfer": "robolab_harness.client.HarnessError: lift or transport did not retain the confirmed object; arm stopped at tcp [0.589, -0.231, 0.384] [409 api/plan/execute]"
   },
   "sandbox_security": {
     "privileged": false,
@@ -71,31 +70,31 @@
       "seccomp:unconfined",
       "no-new-privileges:true"
     ],
-    "network_mode": "container:99090c75489abeafb11c118a5486305f2f01b6b8bba2e80af0bac0a75237b69d"
+    "network_mode": "container:03e5459fa9417f2251d2fd8a9fe17c9a9229117c12c1a1dd2327de8d06b203e8"
   },
   "initial_reset": {
     "confirmed": true,
     "reason": "scene already matched the description",
     "commanded": false,
     "position_error_m": {
-      "cube_red": 0.00020080844482844862,
-      "cube_green": 0.00020080844482844862,
-      "cube_blue": 0.00020080844482844862
+      "cube_red": 0.00020345779332285957,
+      "cube_green": 0.00020042648953261244,
+      "cube_blue": 0.00020042648953266795
     },
     "orientation_error_rad": {
-      "cube_red": 0.0,
+      "cube_red": 2.9802322387695312e-08,
       "cube_green": 0.0,
       "cube_blue": 0.0
     }
   },
   "final_reset": {
     "confirmed": true,
-    "reason": "scene already matched the description",
-    "commanded": false,
+    "reason": "measured poses match the scene description",
+    "commanded": true,
     "position_error_m": {
-      "cube_red": 0.00020080844482844862,
-      "cube_green": 0.00020080844482844862,
-      "cube_blue": 0.00020080844482844862
+      "cube_red": 0.00020242711755303453,
+      "cube_green": 0.0002095969236758921,
+      "cube_blue": 0.0002458810742590467
     },
     "orientation_error_rad": {
       "cube_red": 0.0,

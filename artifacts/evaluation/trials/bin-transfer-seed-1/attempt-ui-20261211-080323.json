@@ -1,0 +1,153 @@
+{
+  "trial_id": "bin-transfer-seed-1",
+  "scene_id": "bin-transfer",
+  "seed": 1,
+  "model_configuration": "qwen/qwen3.8-flash / xhigh",
+  "runtime_status": "completed",
+  "termination_reason": "timeout",
+  "agent_report": null,
+  "evaluation_result": "not_evaluated",
+  "measurements": {
+    "trial_started": true,
+    "reset_confirmed": true,
+    "reset_reason": "scene already matched the description",
+    "reset_commanded": false,
+    "reset_position_error_m": {
+      "cube_red": 0.003360531012514841,
+      "cube_green": 0.00020080844482844862,
+      "cube_blue": 0.00020080844482844862
+    },
+    "reset_orientation_error_rad": {
+      "cube_red": 1.1410826277182642e-06,
+      "cube_green": 0.0,
+      "cube_blue": 0.0
+    },
+    "object_position_m": [
+      0.5866454280485044,
+      -0.22999999872251953,
+      0.31999996073307585
+    ],
+    "object_orientation_xyzw": [
+      1.1599731549747255e-10,
+      3.374579954252741e-07,
+      -4.5998030812324475e-07,
+      0.9999999999998372
+    ],
+    "tcp_position_m": [
+      0.8710587268860905,
+      -0.07722344290955907,
+      1.0633500966067544
+    ],
+    "finger_gap_m": 0.05147598287033076,
+    "outside_m": 0.425470347568798,
+    "in_container": false,
+    "still_held": false,
+    "thresholds": {
+      "max_outside_m": 0.005,
+      "still_held_tcp_distance_m": 0.04,
+      "pinch_gap_min_m": 0.032,
+      "pinch_gap_max_m": 0.046,
+      "reset_position_tolerance_m": 0.01,
+      "reset_orientation_tolerance_rad": 0.15,
+      "container_lo_m": [
+        0.535,
+        0.17500000000000002,
+        0.32
+      ],
+      "container_hi_m": [
+        0.745,
+        0.385,
+        0.37
+      ],
+      "cube_size_m": 0.04,
+      "success_rule": "every corner of the cube is inside the bin inner volume within max_outside_m, and the finger-gap measurement is not still_held"
+    },
+    "missing": [],
+    "phase_times_s": {
+      "lift": null,
+      "transfer": null,
+      "release": null
+    },
+    "fresh_final": true,
+    "samples": 3145,
+    "complete_stream": false,
+    "lift_min_m": 0.03,
+    "settle_s": 0.6,
+    "settle_radius_m": 0.0015,
+    "robot_start": {
+      "ready_q": [
+        0.0,
+        -0.45,
+        0.75,
+        0.0,
+        0.4,
+        0.0
+      ],
+      "measured_q": [
+        -2.760489447975074e-05,
+        -0.44991819021728563,
+        0.7499490955920549,
+        -6.325111692579115e-05,
+        0.4000573843255031,
+        -4.4476752747414916e-05
+      ],
+      "fingers_m": [
+        0.024999999877519226,
+        0.024775981860974725
+      ],
+      "arm_ready": true,
+      "jaws_open": true
+    },
+    "initial_poses": {
+      "cube_red": {
+        "position": [
+          0.5866454280485044,
+          -0.22999999872251953,
+          0.31999996073307585
+        ],
+        "orientation": [
+          1.1599731549747255e-10,
+          3.374579954252741e-07,
+          -4.5998030812324475e-07,
+          0.9999999999998372
+        ]
+      },
+      "cube_green": {
+        "position": [
+          0.7,
+          -0.19,
+          0.31999919155517154
+        ],
+        "orientation": [
+          5.447671655533661e-18,
+          1.086813060863727e-18,
+          -1.5502516127427228e-18,
+          1.0
+        ]
+      },
+      "cube_blue": {
+        "position": [
+          0.79,
+          -0.3,
+          0.31999919155517154
+        ],
+        "orientation": [
+          1.9397872580978023e-18,
+          6.9312605194989655e-18,
+          -3.9806084227613845e-18,
+          1.0
+        ]
+      }
+    }
+  },
+  "failure_categories": [
+    "not_in_container",
+    "not_evaluated"
+  ],
+  "artifact_references": [
+    "sessions/20261211-080323/state.jsonl"
+  ],
+  "policy": "observed-lift-transfer-release-v1",
+  "evaluator_sha256": "19846daa38d216973c5e5ed0f13a895e4fad50291ed8cdbdd062fb79e9cf0a12",
+  "session_id": "20261211-080323"
+}

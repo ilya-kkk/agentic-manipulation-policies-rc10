@@ -41,7 +41,7 @@ from .collision_snapshot import CollisionAt, PredictedScene, check_configuration
 from .composite import (PhaseTimingError, contact_geometry, controller_samples, select_target,
                         timing_violation, verification_boundary)
 from .episode import EpisodeManager, LifecycleError, arm_drift
-from .collision import finger_opening
+from .collision import between_fingers, finger_opening
 from .gripper import (
     CLOSED_EMPTY, GRASP_CANDIDATE, GRASP_LOST, GRIP_WINDOW, HOLDING_CONFIRMED,
     LIFT_CLEAR_M, GripperManager, GripperSample,
@@ -191,6 +191,7 @@ class Bridge:
         # Sensor-derived world boxes; separate from current visible points.
         self._world_bounds = {}
         self._kept_collision = set()
+        self._static_table_top_z = None
         self._collision_swept = False
         self._spatial_session = None
         self._scenes = None
@@ -591,6 +592,17 @@ class Bridge:
 
     def _sync_collision(self, objects):
         """Push observed boxes into MoveIt. forget_object does not remove one."""
+        if self._static_table_top_z is None:
+            request = GetPlanningScene.Request()
+            request.components.components = 16
+            scene = self.robot.call(GetPlanningScene, "/get_planning_scene", request).scene
+            for item in scene.world.collision_objects:
+                if item.id == "table" and item.primitives and item.primitives[0].type == item.primitives[0].BOX:
+                    z = float(item.pose.position.z)
+                    if item.primitive_poses:
+                        z += float(item.primitive_poses[0].position.z)
+                    self._static_table_top_z = z + float(item.primitives[0].dimensions[2]) / 2.0
+                    break
         wanted = {}
         resolved = {}
         for obj in objects:
@@ -606,8 +618,17 @@ class Bridge:
             aabb, provenance = resolve_observed_bounds(obj.get("aabb"), prior)
             if aabb is None:
                 continue
+            lo, hi = [float(v) for v in aabb[0]], [float(v) for v in aabb[1]]
+            # A resting object cannot penetrate the static table surface; clamp sub-mm
+            # RGB-D bottom noise above the known static table top so attaching on lift
+            # does not report a spurious t=0 table penetration while preserving downward
+            # collision checks against the table.
+            if (self._static_table_top_z is not None
+                    and self._static_table_top_z - 0.005 <= lo[2] < self._static_table_top_z + 0.0005
+                    and hi[2] > self._static_table_top_z + 0.005):
+                lo[2] = self._static_table_top_z + 0.0005
+                aabb = [lo, hi]
             resolved[collision_id] = {"aabb": aabb, "provenance": provenance}
-            lo, hi = aabb
             size = [float(hi[i]) - float(lo[i]) for i in range(3)]
             pose = Pose()
             pose.orientation.w = 1.0
@@ -1417,7 +1438,21 @@ class Bridge:
                     poses = [tcp_at(i) for i in range(start, index+1)]
                     offset = verification_boundary(poses)
                     if offset is not None:
-                        probe_end = start + offset
+                        # If the entire arm segment is already a pure short vertical lift
+                        # (no horizontal transport or rotation), verify at its smooth stop
+                        # rather than chopping a minjerk profile at peak velocity.
+                        p0 = np.asarray(poses[0][:3])
+                        q0 = Rotation.from_quat(np.roll(poses[0][3:], -1))
+                        pure_short_lift = (
+                            poses[-1][2] - poses[0][2] <= 0.08
+                            and all(
+                                np.linalg.norm(np.asarray(p[:3])[:2] - p0[:2]) <= 0.01
+                                and (p[2] - p0[2]) >= -0.002
+                                and (Rotation.from_quat(np.roll(p[3:], -1)) * q0.inv()).magnitude() <= 0.10
+                                for p in poses
+                            )
+                        )
+                        probe_end = index if pure_short_lift else (start + offset)
                         if probe_end < index:
                             stops.insert(0, probe_end)
                     elif poses[-1][2] - poses[0][2] >= LIFT_CLEAR_M:
@@ -1517,9 +1552,11 @@ class Bridge:
                 stage.update(status="PASS", predicted_held_after=predicted.held)
         return phases
 
-    def preview(self, waypoints, interp="minjerk", speed_scale=None, motion_mode="cartesian"):
+    def preview(self, waypoints, interp="minjerk", speed_scale=None, motion_mode="cartesian",
+                joints=None, duration=None):
         try:
-            result = self._preview(waypoints, interp, speed_scale, motion_mode)
+            result = self._preview(waypoints, interp, speed_scale, motion_mode,
+                                   joints=joints, duration=duration)
         except Exception as exc:
             self.recorder.diagnostic("planning", ok=False, error_type=type(exc).__name__)
             raise
@@ -1527,7 +1564,7 @@ class Bridge:
             "ok", "plan_id", "issues", "min_duration", "message", "diagnostics")})
         return result
 
-    def _preview(self, waypoints, interp, speed_scale, motion_mode):
+    def _preview(self, waypoints, interp, speed_scale, motion_mode, joints=None, duration=None):
         if self.mode == "over":
             raise RuntimeError("the episode is over")
         try:
@@ -1546,10 +1583,31 @@ class Bridge:
         def locate(t):
             return next((i for i, w in enumerate(waypoints) if w["t"] >= t - 1e-8), len(waypoints)-1)
         try:
+            if joints is not None:
+                if not isinstance(joints, dict):
+                    raise ValueError("joints must be an object with group and q")
+                group = str(joints.get("group") or "")
+                if group not in ("arm", "gripper"):
+                    raise ValueError(f"unsupported joint group: {group!r} (expected 'arm')")
+                if group != "arm":
+                    raise ValueError("use ep.gripper() for gripper control; move_joints supports 'arm'")
+                q_target = np.asarray(joints.get("q"), dtype=float)
+                if q_target.shape != (len(ARM),) or not np.isfinite(q_target).all():
+                    raise ValueError(f"joints.q must be {len(ARM)} finite joint angles")
+                lower, upper = np.array([self.geometry.limits[n][:2] for n in ARM]).T
+                if np.any(q_target < lower - 1e-6) or np.any(q_target > upper + 1e-6):
+                    raise ValueError("joints.q exceeds joint limits")
+                q_target = np.clip(q_target, lower, upper)
+                dur = float(duration if duration is not None else 2.0)
+                if not np.isfinite(dur) or not 0 < dur <= 120:
+                    raise ValueError("duration must be in (0, 120] seconds")
+                tcp_end = self.geometry.query({**positions, **dict(zip(ARM, q_target.tolist()))}, ARM)["tcp_pose"]
+                waypoints = [{"t": dur, "pos": list(tcp_end[:3]), "quat": list(tcp_end[3:])}]
+                motion_mode = "joints"
             if not waypoints:
                 raise ValueError("empty waypoints")
-            if motion_mode != "cartesian" and self.planning_mode != "RC10-enhanced":
-                raise ValueError("AMP-compatible uses agent-authored Cartesian trajectories")
+            if motion_mode not in ("cartesian", "joints") and self.planning_mode != "RC10-enhanced":
+                raise ValueError("AMP-compatible uses agent-authored Cartesian or joint trajectories")
             cmd = gripper_bit(self.gripper_command, 0)
             scale = 1. if speed_scale is None else float(speed_scale)
             if not 0 < scale <= 1:
@@ -1557,7 +1615,36 @@ class Bridge:
             wp = waypoints[-1]
             scene = self.robot._scene_key()
             planned = None
-            if motion_mode == "cartesian":
+            if motion_mode == "joints":
+                q0 = np.asarray(q_now, dtype=float)
+                dq = q_target - q0
+                count = max(2, int(np.ceil(max(dur / 0.1, float(np.max(np.abs(dq))) / 0.05))))
+                fs = np.linspace(0.0, 1.0, count + 1)
+                us = fs**3 * (10.0 + fs * (-15.0 + 6.0 * fs))
+                times = (fs * dur).tolist()
+                qs = q0[None, :] + us[:, None] * dq[None, :]
+                schedule = [("arm", 0.0, dur, cmd)]
+                arm_stage = {"phase": "arm", "start_t": 0.0, "end_t": dur, "waypoint": 0, "status": "NOT CHECKED"}
+                stage_groups = [[arm_stage]]
+                stages.extend([arm_stage])
+                kinematics["status"] = "PASS"
+                detail = timing_violation(times, qs, self.velocity * scale, self.acceleration * scale, ARM)
+                minimum = dur * detail["duration_scale"] if detail else dur
+                if detail and minimum > dur + .001:
+                    timing.update(status="FAIL", **detail)
+                    timing["waypoint"] = 0
+                    for peak in timing["peaks"].values():
+                        peak["waypoint"] = 0
+                    refused = self._refuse(
+                        "velocity",
+                        f"path exceeds joint speed or acceleration limits (min_duration={minimum:.2f}s; retry with duration >= {minimum*1.15:.2f}s)",
+                        q_now)
+                    refused["issues"][0].update(timing)
+                    return {**refused, "min_duration": minimum, "diagnostics": diagnostics}
+                timing["status"] = "PASS"
+                phases = self._predict_cartesian(times, qs, positions, scene, schedule, stage_groups, scale)
+                display_source = (times, qs)
+            elif motion_mode == "cartesian":
                 schedule = motion_slices([0., waypoints[-1]["t"]], cmd, waypoints)
                 end = 0.
                 stage_groups = []
@@ -1588,7 +1675,10 @@ class Bridge:
                     timing["waypoint"] = locate(timing["t"])
                     for peak in timing["peaks"].values():
                         peak["waypoint"] = locate(peak["t"])
-                    refused = self._refuse("velocity", "path exceeds joint speed or acceleration limits", q_now)
+                    refused = self._refuse(
+                        "velocity",
+                        f"path exceeds joint speed or acceleration limits (min_duration={minimum:.2f}s; retry with duration >= {minimum*1.15:.2f}s)",
+                        q_now)
                     refused["issues"][0].update(timing)
                     return {**refused, "min_duration": minimum, "diagnostics": diagnostics}
                 timing["status"] = "PASS"
@@ -1623,6 +1713,8 @@ class Bridge:
                 raise ValueError("expected cartesian path or single free_space goal")
             start_pose = np.asarray(self.geometry.query(positions, ARM)["tcp_pose"], float)
             motion = self._motion_class(start_pose, waypoints, planned)
+            if motion_mode == "joints" and float(np.max(np.abs(np.asarray(qs[-1]) - np.asarray(qs[0])))) > 1e-4:
+                motion = "move"
             if motion == "too_small":
                 refused = self._refuse(
                     "below_resolution",
@@ -1728,7 +1820,8 @@ class Bridge:
         return {"ok": False, "issues": [issue(kind, message)], "plan_id": None,
                 "duration": None, "min_duration": None, "q": q_now, "tcp_fk": [], "message": message}
 
-    def execute(self, plan_id=None, waypoints=None, interp="minjerk", speed_scale=None, motion_mode="cartesian"):
+    def execute(self, plan_id=None, waypoints=None, interp="minjerk", speed_scale=None,
+                motion_mode="cartesian", joints=None, duration=None):
         """Run a stored preview when plan_id is set. Raw waypoints plan a new checked path.
 
         There is no fallback to the most recent preview. A missing id is a new request.
@@ -1741,7 +1834,8 @@ class Bridge:
         except LifecycleError as exc:
             raise RuntimeError(str(exc)) from exc
         if not plan_id:
-            preview = self.preview(waypoints, interp, speed_scale, motion_mode)
+            preview = self.preview(waypoints, interp, speed_scale, motion_mode,
+                                   joints=joints, duration=duration)
             if not preview["ok"]:
                 raise ValueError(preview["message"])
             plan_id = preview["plan_id"]
@@ -2051,6 +2145,7 @@ class Bridge:
             return {"ok": True, "message": "already closed", "observation": self.observe()}
         if manage_activity:
             self.activity = "executing"
+        open_lease = False
         try:
             if not self.episodes.current(operation):
                 raise RuntimeError("cancelled")
@@ -2106,6 +2201,11 @@ class Bridge:
                 manager.begin_close(operation, None if selected is None else selected["id"])
             else:
                 manager.begin_open(operation)
+                if not endpoint_reached(measured_fingers, OPEN):
+                    # Release must be possible while the pads still touch the object they
+                    # hold (e.g. after a bridge restart lost the grasp record). Lease only
+                    # the pad pair of the observed object between the jaws, for this open.
+                    open_lease = self._release_contact_lease(operation, measured_fingers)
             target = self.gripper_backend.set_position(
                 contact_target if closed and selected is not None else (0.0 if closed else OPEN))
             self.gripper_backend.set_force(DEFAULT_FORCE_N)
@@ -2136,10 +2236,24 @@ class Bridge:
                     self._spatial().release_estimate(self._held_geometry, self._tcp_matrix(tcp))
             objects = self.refresh(wanted=wanted)
             candidate = None if self._grasp_reference is None else self._grasp_reference[0]
-            if closed and candidate is not None and not any(o["id"] == candidate["id"] for o in objects):
-                # Before a lift, occlusion may leave only the pre-close geometry. It
-                # is used for a candidate, and cannot confirm the lift.
-                objects = [*objects, candidate]
+            if closed and candidate is not None:
+                # Before a lift, full or partial occlusion by the closing jaws may hide
+                # or shift the visible fragment's centroid. Use the pre-close geometry
+                # only for candidate establishment (never as lift evidence).
+                fresh = next((o for o in objects if o["id"] == candidate["id"]), None)
+                if fresh is None:
+                    reg = self._world_bounds.get("col:" + candidate["id"])
+                    fallback = {**candidate, "points": (), "aabb": reg["aabb"]} if reg else {**candidate, "points": ()}
+                    objects = [*objects, fallback]
+                elif rows:
+                    last_pos = rows[-1]["position"]
+                    last_tcp = tuple(self.geometry.query(last_pos, ARM)["tcp_pose"])
+                    last_fingers = tuple(last_pos[n] for n in FINGERS)
+                    gf = self._grasp_object(fresh)
+                    if not between_fingers(last_tcp, last_fingers, gf["centroid"], gf["size"]):
+                        reg = self._world_bounds.get("col:" + candidate["id"])
+                        fallback = {**candidate, "points": (), "aabb": reg["aabb"]} if reg else {**candidate, "points": ()}
+                        objects = [fallback if o["id"] == candidate["id"] else o for o in objects]
             self._record_grasp_samples(operation, rows, objects)
             if not self._scenes_for().motion_allowed:
                 raise ValueError(self._scenes_for().motion_block_reason)
@@ -2179,6 +2293,8 @@ class Bridge:
             self._update_held()
             raise
         finally:
+            if open_lease:
+                self._scenes_for().release_permissions("open_complete")
             if manage_activity and self.motion_epoch == epoch:
                 self.activity = "idle"
         message = "closed" if closed else "opened"
@@ -2189,6 +2305,33 @@ class Bridge:
         return {"ok": True, "message": message, "grasp_state": manager.state,
                 "observation": self.observe(), "duration": effective_duration,
                 "trajectory_duration": trajectory_duration}
+
+    def _release_contact_lease(self, operation, fingers):
+        """Lease pad contact for the one observed object held between the jaws while opening."""
+        scene = self._scenes_for()
+        if any(lease.status != "restored" for lease in scene.leases()):
+            return False
+        _, pos = self.q()
+        tcp = np.asarray(self.geometry.query(pos, ARM)["tcp_pose"][:3], dtype=float)
+        if not self.perceived:
+            self.refresh()
+        best = None
+        for row in self._contact_rows():
+            centre = np.asarray(row["centroid"], dtype=float)
+            offset = centre - tcp
+            if np.linalg.norm(offset[:2]) <= 0.03 and abs(offset[2]) <= 0.04:
+                distance = float(np.linalg.norm(offset))
+                if best is None or distance < best[0]:
+                    best = (distance, row["id"])
+        if best is None:
+            return False
+        self._finger_permissions(best[1])
+        scene.grant_fingers(scene.collision_id_for(best[1]) or "col:" + best[1],
+                            operation.episode_id, operation.operation_id,
+                            getattr(operation, "deadline", None))
+        self.recorder.diagnostic("phases", event="release_contact_lease", object=best[1],
+                                 fingers_m=list(fingers))
+        return True
 
     def _grasp_target(self):
         """Lease finger contact only for an observed object inside the open pads."""
@@ -2768,13 +2911,15 @@ class Handler(BaseHTTPRequestHandler):
                              "timed_out": not ready})
         elif parts == ["api", "plan", "preview"]:
             self._json(200, b.preview(body.get("waypoints") or [], body.get("interp", "minjerk"),
-                                      body.get("speed_scale"), body.get("motion_mode", "cartesian")))
+                                      body.get("speed_scale"), body.get("motion_mode", "cartesian"),
+                                      joints=body.get("joints"), duration=body.get("duration")))
         elif parts == ["api", "plan", "execute"]:
             preview = body.get("preview") if isinstance(body.get("preview"), dict) else None
             plan_id = body.get("plan_id") or (preview or {}).get("plan_id")
             waypoints = body.get("waypoints")
             self._json(200, b.execute(plan_id, waypoints, body.get("interp", "minjerk"),
-                                      body.get("speed_scale"), body.get("motion_mode", "cartesian")))
+                                      body.get("speed_scale"), body.get("motion_mode", "cartesian"),
+                                      joints=body.get("joints"), duration=body.get("duration")))
         elif parts == ["api", "gripper"]:
             self._json(200, b.gripper(bool(body.get("closed")), duration=optional_duration(body)))
         elif parts == ["api", "hold"]:

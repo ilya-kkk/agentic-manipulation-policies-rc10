@@ -6,7 +6,7 @@ from .gripper_model import FINGER_JOINTS, FINGER_OPEN, FINGER_VELOCITY_M_S
 # Same per-jaw endpoint tolerance as the benchmark reset. Contact is separate:
 # the preview commands 3 mm beyond the observed face with 1.5 mm face tolerance.
 POSITION_TOLERANCE_M = 0.001
-CONTACT_TOLERANCE_M = 0.0045
+CONTACT_TOLERANCE_M = 0.008
 
 
 def endpoint_reached(fingers, target):

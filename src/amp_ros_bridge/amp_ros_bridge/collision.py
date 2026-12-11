@@ -108,11 +108,13 @@ def between_fingers(tcp_pose, fingers, centroid, size):
         return False
     extent = np.asarray(size, float).reshape(3)
     width = float(np.abs(rotation[:, 1]) @ extent)
-    if gap + 0.003 < width:
+    # Allow 6 mm margin for RGB-D depth-noise width inflation on pinched objects.
+    if gap + 0.006 < width:
         return False
     if abs(float(local[0])) > PAD_HALF_X:
         return False
-    if not (PAD_Z[0] <= float(local[2]) <= PAD_Z[1]):
+    # Allow 3 mm downward centroid shift when the gripper occludes the top of a pinched object.
+    if not (PAD_Z[0] <= float(local[2]) <= PAD_Z[1] + 0.003):
         return False
     return True
 

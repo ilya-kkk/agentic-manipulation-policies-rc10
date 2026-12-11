@@ -35,12 +35,21 @@ def sample_path(geometry, joints, arm, waypoints, interp, velocity, acceleration
                 orientation = Rotation.from_matrix(actual[:3, :3])
                 return np.r_[actual[:3, 3]-pos, (orientation*rot.inv()).as_rotvec()]
             solution = least_squares(error, np.clip(q, lower, upper), bounds=(lower, upper),
-                                     max_nfev=35, gtol=1e-10)
+                                     max_nfev=60, gtol=1e-10)
             delta = error(solution.x)
-            if np.linalg.norm(delta[:3]) > .001 or np.linalg.norm(delta[3:]) > .01:
-                raise ValueError(f"unreachable Cartesian sample at waypoint {index}, fraction {f:.3f}")
-            if max(abs(solution.x-q)) > .25:
-                raise ValueError(f"joint jump at waypoint {index}, fraction {f:.3f}")
+            pos_err = float(np.linalg.norm(delta[:3]))
+            rot_err = float(np.linalg.norm(delta[3:]))
+            if pos_err > .001 or rot_err > .01:
+                raise ValueError(
+                    f"unreachable Cartesian sample at waypoint {index}, fraction {f:.3f} "
+                    f"(pos_err={pos_err*1000:.1f}mm, rot_err={np.degrees(rot_err):.1f}deg; "
+                    f"try a different tool yaw or intermediate waypoint)")
+            step_dq = solution.x - q
+            max_j = int(np.argmax(np.abs(step_dq)))
+            if abs(step_dq[max_j]) > .25:
+                raise ValueError(
+                    f"joint jump at waypoint {index}, fraction {f:.3f} "
+                    f"({arm[max_j]} {step_dq[max_j]:+.2f}rad; try a different tool yaw or intermediate waypoint)")
             q = solution.x
             times.append(begin+(end-begin)*f)
             qs.append(q)

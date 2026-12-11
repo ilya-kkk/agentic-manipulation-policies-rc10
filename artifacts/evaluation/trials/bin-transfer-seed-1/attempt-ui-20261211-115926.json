@@ -1,0 +1,152 @@
+{
+  "trial_id": "bin-transfer-seed-1",
+  "scene_id": "bin-transfer",
+  "seed": 1,
+  "model_configuration": "google/gemini-4-argon / low",
+  "runtime_status": "completed",
+  "termination_reason": "timeout",
+  "agent_report": null,
+  "evaluation_result": "not_evaluated",
+  "measurements": {
+    "trial_started": true,
+    "reset_confirmed": true,
+    "reset_reason": "scene already matched the description",
+    "reset_commanded": false,
+    "reset_position_error_m": {
+      "cube_red": 0.00020042649057794976,
+      "cube_green": 0.00020042648953261244,
+      "cube_blue": 0.00020042648953266795
+    },
+    "reset_orientation_error_rad": {
+      "cube_red": 0.0,
+      "cube_green": 0.0,
+      "cube_blue": 0.0
+    },
+    "object_position_m": [
+      0.6400077545310559,
+      0.27561928224554433,
+      0.3399999451151749
+    ],
+    "object_orientation_xyzw": [
+      -3.872188526368523e-07,
+      -1.2929604754537668e-10,
+      -6.63950937541817e-06,
+      0.9999999999778835
+    ],
+    "tcp_position_m": [
+      0.6399999999934867,
+      0.27999999999879815,
+      0.5199999999892052
+    ],
+    "finger_gap_m": 0.051047886986207894,
+    "outside_m": 7.037884786065263e-08,
+    "in_container": true,
+    "still_held": false,
+    "thresholds": {
+      "max_outside_m": 0.005,
+      "still_held_tcp_distance_m": 0.04,
+      "pinch_gap_min_m": 0.032,
+      "pinch_gap_max_m": 0.046,
+      "reset_position_tolerance_m": 0.01,
+      "reset_orientation_tolerance_rad": 0.15,
+      "container_lo_m": [
+        0.535,
+        0.17500000000000002,
+        0.32
+      ],
+      "container_hi_m": [
+        0.745,
+        0.385,
+        0.37
+      ],
+      "cube_size_m": 0.04,
+      "success_rule": "every corner of the cube is inside the bin inner volume within max_outside_m, and the finger-gap measurement is not still_held"
+    },
+    "missing": [],
+    "phase_times_s": {
+      "lift": null,
+      "transfer": null,
+      "release": null
+    },
+    "fresh_final": true,
+    "samples": 2666,
+    "complete_stream": false,
+    "lift_min_m": 0.03,
+    "settle_s": 0.6,
+    "settle_radius_m": 0.0015,
+    "robot_start": {
+      "ready_q": [
+        0.0,
+        -0.45,
+        0.75,
+        0.0,
+        0.4,
+        0.0
+      ],
+      "measured_q": [
+        6.2232841737110616e-06,
+        -0.4499001686490018,
+        0.7500423639660345,
+        -2.845113096934726e-05,
+        0.39997166979101756,
+        -6.781546242834346e-05
+      ],
+      "fingers_m": [
+        0.024999999862440815,
+        0.024778672735213086
+      ],
+      "arm_ready": true,
+      "jaws_open": true
+    },
+    "initial_poses": {
+      "cube_red": {
+        "position": [
+          0.5899999999999916,
+          -0.23000000005233656,
+          0.31999957350942204
+        ],
+        "orientation": [
+          -2.4432055934611012e-12,
+          3.2499361460640793e-16,
+          -1.2763622879261648e-12,
+          1.0
+        ]
+      },
+      "cube_green": {
+        "position": [
+          0.7,
+          -0.19,
+          0.31999957351046737
+        ],
+        "orientation": [
+          5.585287400369246e-18,
+          5.297922233018152e-19,
+          -3.0083295734846346e-18,
+          1.0
+        ]
+      },
+      "cube_blue": {
+        "position": [
+          0.79,
+          -0.3,
+          0.3199995735104673
+        ],
+        "orientation": [
+          -3.2421908006383892e-18,
+          7.026565346980721e-18,
+          -5.418300299830337e-18,
+          1.0
+        ]
+      }
+    }
+  },
+  "failure_categories": [
+    "not_evaluated"
+  ],
+  "artifact_references": [
+    "sessions/20261211-115926/state.jsonl"
+  ],
+  "policy": "observed-lift-transfer-release-v1",
+  "evaluator_sha256": "19846daa38d216973c5e5ed0f13a895e4fad50291ed8cdbdd062fb79e9cf0a12",
+  "session_id": "20261211-115926"
+}
